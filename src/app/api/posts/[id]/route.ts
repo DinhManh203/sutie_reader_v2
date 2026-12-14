@@ -10,6 +10,7 @@ import { invalidateApiCache } from '@/lib/api-cache';
 import { signImageUrls } from '@/lib/image-signing';
 import { normalizeImages } from '@/lib/imageUrls';
 import { collectImageIds } from '@/lib/imageIds';
+import { deleteDriveImageFiles } from '@/lib/driveDirect';
 import { sendTelegramMessage, formatters, logApiError } from '@/lib/telegram';
 import { updatePostSchema } from '@/lib/validations';
 import { revalidatePath } from 'next/cache';
@@ -774,6 +775,11 @@ export async function PUT(
       updatePayload.description = data.description;
     }
 
+    // So sánh ID ảnh cũ/mới để dọn file mồ côi trên Drive sau khi cập nhật DB thành công
+    const oldImageIds = collectImageIds(existingPost.images, existingPost.chapters);
+    const nextImageIdSet = new Set(updatePayload.imageIds);
+    const candidateRemovedIds = oldImageIds.filter((fileId) => !nextImageIdSet.has(fileId));
+
     // So sánh-và-ghi theo updatedAt đã đọc: nếu có tiến trình khác ghi xen giữa (vd. thêm chương) thì không ghi đè mất dữ liệu
     const updated = await Post.findOneAndUpdate({ _id: id, updatedAt: existingPost.updatedAt }, updatePayload, {
       returnDocument: 'after',
@@ -812,9 +818,46 @@ export async function PUT(
     }
 
     // Các tác vụ Google Drive chạy nền qua after() của Next.js
-    if (titleChanged || chapterTitleChanges.length > 0) {
+    if (titleChanged || chapterTitleChanges.length > 0 || candidateRemovedIds.length > 0) {
       try {
         after(async () => {
+          if (candidateRemovedIds.length > 0) {
+            try {
+              const otherPosts = await Post.find({
+                _id: { $ne: id },
+                $or: [
+                  { imageIds: { $in: candidateRemovedIds } },
+                  { imageIds: { $exists: false } },
+                ],
+              })
+                .select('imageIds images chapters.images')
+                .lean();
+
+              const referencedIds = new Set<string>();
+              for (const other of otherPosts as { imageIds?: unknown; images?: unknown; chapters?: unknown }[]) {
+                if (Array.isArray(other.imageIds)) {
+                  for (const imgId of other.imageIds) {
+                    if (typeof imgId === 'string') referencedIds.add(imgId);
+                  }
+                } else {
+                  for (const imgId of collectImageIds(other.images, other.chapters)) {
+                    referencedIds.add(imgId);
+                  }
+                }
+              }
+
+              const idsToDelete = candidateRemovedIds.filter((fileId) => !referencedIds.has(fileId));
+              if (idsToDelete.length > 0) {
+                const res = await deleteDriveImageFiles(idsToDelete);
+                console.log(
+                  `[PUT /api/posts/${id}] Dọn ảnh Drive: deleted=${res.deleted.length}, skipped=${res.skipped.length}, failed=${res.failed.length}`
+                );
+              }
+            } catch (err) {
+              console.warn('Lỗi khi xóa ảnh cũ trên Google Drive:', err);
+            }
+          }
+
           if (titleChanged) {
             console.log(`Bắt đầu đổi tên folder Drive từ "${existingPost.title}" sang "${title}"...`);
             try {

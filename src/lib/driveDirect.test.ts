@@ -1,6 +1,11 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { isDirectDriveConfigured, fetchDirectDriveImageBuffer, type DirectDriveError } from './driveDirect';
+import {
+  isDirectDriveConfigured,
+  fetchDirectDriveImageBuffer,
+  deleteDriveImageFiles,
+  type DirectDriveError,
+} from './driveDirect';
 
 function hasStatus(err: unknown, status: number): boolean {
   return typeof err === 'object' && err !== null && (err as DirectDriveError).status === status;
@@ -150,5 +155,76 @@ describe('fetchDirectDriveImageBuffer', () => {
     );
     const ok = makeDrive(async () => ({ data: VALID_PNG }));
     assert.equal(await fetchDirectDriveImageBuffer('ANY', { driveInstance: ok, rootFolderId: null }), null);
+  });
+});
+
+describe('deleteDriveImageFiles', () => {
+  it('xóa ảnh hợp lệ trong thư mục gốc, bỏ qua ảnh trùng/404, chặn folder/avatar/file ngoài thư mục', async () => {
+    const deleted: string[] = [];
+    const metas: Record<string, Meta & { appProperties?: Record<string, string> }> = {
+      VALID_IMG_001: { mimeType: 'image/webp', parents: ['CHAP_DIR_01'] },
+      CHAP_DIR_01: { mimeType: FOLDER, parents: [ROOT] },
+      OUTSIDE_IMG01: { mimeType: 'image/webp', parents: ['OTHER_ROOT'] },
+      AVATAR_IMG_01: { mimeType: 'image/png', parents: [ROOT], appProperties: { sutieKind: 'avatar' } },
+      DOC_FILE_0001: { mimeType: 'application/pdf', parents: [ROOT] },
+      SOME_FOLDER01: { mimeType: FOLDER, parents: [ROOT] },
+    };
+    const drive = {
+      files: {
+        get: async (params: { fileId: string }) => {
+          if (params.fileId === 'MISSING_IMG01') {
+            const err: DirectDriveError = new Error('not found');
+            err.status = 404;
+            throw err;
+          }
+          return { data: metas[params.fileId] ?? { mimeType: 'image/png', parents: ['UNKNOWN'] } };
+        },
+        delete: async (params: { fileId: string }) => {
+          deleted.push(params.fileId);
+        },
+      },
+    };
+
+    const res = await deleteDriveImageFiles(
+      [
+        'VALID_IMG_001',
+        'VALID_IMG_001',
+        'MISSING_IMG01',
+        'OUTSIDE_IMG01',
+        'AVATAR_IMG_01',
+        'DOC_FILE_0001',
+        'SOME_FOLDER01',
+        'short',
+      ],
+      { driveInstance: drive, rootFolderId: ROOT, concurrency: 2 }
+    );
+
+    assert.deepEqual(deleted, ['VALID_IMG_001']);
+    assert.deepEqual(res.deleted, ['VALID_IMG_001']);
+    assert.deepEqual(res.failed, []);
+    assert.equal(res.skipped.length, 5);
+  });
+
+  it('fail-closed khi thiếu rootFolderId và ghi nhận failed khi Drive lỗi khác 404', async () => {
+    const drive = {
+      files: {
+        get: async (params: { fileId: string }) => ({
+          data: { mimeType: 'image/webp', parents: [ROOT], id: params.fileId },
+        }),
+        delete: async () => {
+          const err: DirectDriveError = new Error('rate limited');
+          err.status = 429;
+          throw err;
+        },
+      },
+    };
+
+    const skippedNoRoot = await deleteDriveImageFiles(['VALID_IMG_002'], { driveInstance: drive, rootFolderId: null });
+    assert.deepEqual(skippedNoRoot.deleted, []);
+    assert.deepEqual(skippedNoRoot.skipped, ['VALID_IMG_002']);
+
+    const failed = await deleteDriveImageFiles(['VALID_IMG_002'], { driveInstance: drive, rootFolderId: ROOT });
+    assert.deepEqual(failed.deleted, []);
+    assert.deepEqual(failed.failed, ['VALID_IMG_002']);
   });
 });

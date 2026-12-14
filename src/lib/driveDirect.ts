@@ -7,15 +7,26 @@ export interface DirectDriveClient {
       params: { fileId: string; alt?: 'media'; fields?: string; supportsAllDrives: boolean },
       options?: { responseType?: 'arraybuffer'; signal?: AbortSignal }
     ): Promise<{ data: unknown }>;
+    delete?(
+      params: { fileId: string; supportsAllDrives: boolean },
+      options?: { signal?: AbortSignal }
+    ): Promise<unknown>;
   };
 }
 
 const DRIVE_FOLDER_MIME_TYPE = 'application/vnd.google-apps.folder';
+const DRIVE_FILE_ID_PATTERN = /^[a-zA-Z0-9_-]{10,}$/;
 const MAX_FOLDER_DEPTH = 3;
 /** Thư mục cha đã xác minh nằm trong thư mục gốc truyện (giảm số lần gọi Drive API) */
 const allowedFolderCache = new Set<string>();
 
-type DriveFileMeta = { id?: string; mimeType?: string; parents?: string[]; trashed?: boolean };
+type DriveFileMeta = {
+  id?: string;
+  mimeType?: string;
+  parents?: string[];
+  trashed?: boolean;
+  appProperties?: Record<string, string>;
+};
 
 /** Thư mục gốc chứa ảnh truyện, cùng quy tắc với Cloudflare Worker (chấp nhận cả URL thư mục Drive) */
 export function getDriveRootFolderId(): string | null {
@@ -27,7 +38,7 @@ export function getDriveRootFolderId(): string | null {
 
 async function getFileMeta(drive: DirectDriveClient, fileId: string, signal: AbortSignal): Promise<DriveFileMeta> {
   const res = await drive.files.get(
-    { fileId, fields: 'id,mimeType,parents,trashed', supportsAllDrives: true },
+    { fileId, fields: 'id,mimeType,parents,trashed,appProperties', supportsAllDrives: true },
     { signal }
   );
   return (res.data || {}) as DriveFileMeta;
@@ -174,4 +185,83 @@ export async function fetchDirectDriveImageBuffer(
   } finally {
     clearTimeout(timer);
   }
+}
+
+export type DeleteDriveFilesResult = {
+  deleted: string[];
+  skipped: string[];
+  failed: string[];
+};
+
+/**
+ * Xóa vĩnh viễn các file ảnh đã bị gỡ khỏi bài viết trên Google Drive.
+ * Fail-closed: chỉ xóa file `image/*` không phải thư mục/avatar và phải nằm trong `GOOGLE_DRIVE_FOLDER_ID`.
+ */
+export async function deleteDriveImageFiles(
+  fileIds: string[],
+  options: {
+    concurrency?: number;
+    timeoutMs?: number;
+    driveInstance?: DirectDriveClient;
+    rootFolderId?: string | null;
+  } = {}
+): Promise<DeleteDriveFilesResult> {
+  const uniqueIds = [...new Set(fileIds.filter((id) => DRIVE_FILE_ID_PATTERN.test(id)))];
+  if (uniqueIds.length === 0) {
+    return { deleted: [], skipped: [], failed: [] };
+  }
+
+  const drive: DirectDriveClient | null = options.driveInstance || (await getDirectDriveService());
+  const rootFolderId = options.rootFolderId === undefined ? getDriveRootFolderId() : options.rootFolderId;
+  if (!drive || !rootFolderId || typeof drive.files.delete !== 'function') {
+    return { deleted: [], skipped: uniqueIds, failed: [] };
+  }
+
+  const timeoutMs = options.timeoutMs ?? 10_000;
+  const concurrency = Math.min(Math.max(Math.floor(options.concurrency ?? 4), 1), 8);
+  const deleted: string[] = [];
+  const skipped: string[] = [];
+  const failed: string[] = [];
+
+  let cursor = 0;
+  const worker = async () => {
+    while (cursor < uniqueIds.length) {
+      const fileId = uniqueIds[cursor++];
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        const meta = await getFileMeta(drive, fileId, controller.signal);
+        if (
+          !meta.mimeType ||
+          meta.mimeType === DRIVE_FOLDER_MIME_TYPE ||
+          !meta.mimeType.startsWith('image/') ||
+          meta.appProperties?.sutieKind === 'avatar'
+        ) {
+          console.warn(`[DirectDrive] Skipping non-comic delete for ${fileId} (mime=${meta.mimeType || 'unknown'})`);
+          skipped.push(fileId);
+          continue;
+        }
+        if (!(await isInAllowedFolder(drive, rootFolderId, meta, controller.signal))) {
+          console.warn(`[DirectDrive] Skipping delete outside allowed folder for ${fileId}`);
+          skipped.push(fileId);
+          continue;
+        }
+        await drive.files.delete!({ fileId, supportsAllDrives: true }, { signal: controller.signal });
+        deleted.push(fileId);
+      } catch (error: unknown) {
+        const driveErr = error as { status?: number; code?: number; message?: string } | null;
+        if (driveErr?.status === 404 || driveErr?.code === 404) {
+          skipped.push(fileId);
+        } else {
+          console.warn(`[DirectDrive] Failed to delete ${fileId}:`, driveErr?.message || error);
+          failed.push(fileId);
+        }
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+  };
+
+  await Promise.all(Array.from({ length: Math.min(concurrency, uniqueIds.length) }, () => worker()));
+  return { deleted, skipped, failed };
 }
