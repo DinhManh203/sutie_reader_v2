@@ -3,6 +3,7 @@ import { getAuthUser } from '@/lib/auth';
 import { connectDB } from '@/lib/db';
 import { Bookmark } from '@/models/Bookmark';
 import { signImageUrls } from '@/lib/image-signing';
+import { pickAccessibleCoverImage, type ImageOwnerPost } from '@/lib/imageAccess';
 import { canViewPost, type PostContext, type ChapterContext } from '@/lib/permissions';
 import { logApiError } from '@/lib/telegramLogger';
 
@@ -24,6 +25,12 @@ type PostLean = {
     tags?: string[];
     accessType?: 'restricted' | 'public';
     sharedWith?: Array<{ email: string; userId?: string }>;
+    chapters?: Array<{
+        chapterNumber?: number;
+        accessType?: 'inherit' | 'restricted' | 'public';
+        sharedWith?: Array<{ email?: string; userId?: string }>;
+        coverImage?: string | null;
+    }>;
 };
 
 export async function POST(request: NextRequest) {
@@ -122,7 +129,7 @@ export async function GET(request: NextRequest) {
                         tags: 1,
                         accessType: 1,
                         sharedWith: 1,
-                        // Chỉ giữ trường cần cho kiểm tra quyền: KHÔNG tải nội dung/ảnh của mọi chương (có thể hàng trăm ảnh mỗi chương)
+                        // Chỉ giữ trường kiểm tra quyền và ảnh đầu mỗi chương để chọn bìa hợp lệ (KHÔNG tải toàn bộ ảnh)
                         chapters: {
                             $map: {
                                 input: { $ifNull: ['$chapters', []] },
@@ -131,15 +138,11 @@ export async function GET(request: NextRequest) {
                                     chapterNumber: '$$c.chapterNumber',
                                     accessType: '$$c.accessType',
                                     sharedWith: '$$c.sharedWith',
+                                    coverImage: { $arrayElemAt: ['$$c.images', 0] },
                                 },
                             },
                         },
-                        coverImage: {
-                            $ifNull: [
-                                { $arrayElemAt: ['$images', 0] },
-                                { $arrayElemAt: [{ $arrayElemAt: ['$chapters.images', 0] }, 0] },
-                            ],
-                        },
+                        coverImage: { $arrayElemAt: ['$images', 0] },
                     },
                 },
             ])) as PostLean[])
@@ -151,9 +154,7 @@ export async function GET(request: NextRequest) {
                 if (!post) return null;
                 const decision = canViewPost(user, post as PostContext);
                 if (!decision.allowed) return null;
-                const coverImage = typeof post.coverImage === 'string' && post.coverImage.trim()
-                    ? post.coverImage
-                    : '';
+                const coverImage = pickAccessibleCoverImage(post as unknown as ImageOwnerPost, user);
                 let coverImages = coverImage ? [coverImage] : [];
                 if (user) {
                     coverImages = signImageUrls(coverImages, user.id, String(post._id));

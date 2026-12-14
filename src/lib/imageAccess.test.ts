@@ -5,6 +5,7 @@ import {
   authorizeReaderImage,
   authorizeThumbnailImage,
   locateImageInPost,
+  pickAccessibleCoverImage,
   type ImageOwnerPost,
 } from './imageAccess';
 import type { AuthUserContext } from './permissions';
@@ -189,5 +190,45 @@ describe('locateImageInPost', () => {
   it('so khớp chính xác theo file id, không so khớp chuỗi con', () => {
     assert.equal(locateImageInPost(publicPost, 'PUBLICIMG').found, false);
     assert.equal(locateImageInPost(publicPost, 'PUBLICIMG0001').found, true);
+  });
+});
+
+describe('pickAccessibleCoverImage — chọn bìa theo chương đầu tiên được xem', () => {
+  const ch2PublicPost: ImageOwnerPost = {
+    accessType: 'restricted',
+    sharedWith: [],
+    images: [url('LOCKEDCH1_001'), url('LOCKEDCH1_002')],
+    chapters: [
+      { chapterNumber: 1, accessType: 'restricted', sharedWith: [], images: [url('LOCKEDCH1_001'), url('LOCKEDCH1_002')] },
+      { chapterNumber: 2, accessType: 'public', images: [url('PUBLICCH2_001'), url('PUBLICCH2_002')] },
+    ],
+  };
+
+  it('guest và user đều lấy ảnh đầu Chương 2 làm bìa khi Chương 1 bị khóa, đồng thời chặn ảnh bìa Chương 1 và trang 2 Chương 2', () => {
+    assert.equal(pickAccessibleCoverImage(ch2PublicPost, guest), url('PUBLICCH2_001'));
+    assert.equal(pickAccessibleCoverImage(ch2PublicPost, member), url('PUBLICCH2_001'));
+    assert.equal(pickAccessibleCoverImage(ch2PublicPost, admin), url('LOCKEDCH1_001'));
+
+    assert.equal(authorizeThumbnailImage(guest, ch2PublicPost, 'PUBLICCH2_001'), true);
+    assert.equal(authorizeThumbnailImage(member, ch2PublicPost, 'PUBLICCH2_001'), true);
+    assert.equal(authorizeThumbnailImage(guest, ch2PublicPost, 'LOCKEDCH1_001'), false);
+    assert.equal(authorizeThumbnailImage(member, ch2PublicPost, 'LOCKEDCH1_001'), false);
+    assert.equal(authorizeThumbnailImage(guest, ch2PublicPost, 'PUBLICCH2_002'), false);
+  });
+
+  it('hỗ trợ dữ liệu rút gọn chỉ có coverImage từng chương (từ aggregation Trang chủ/Bookmarks)', () => {
+    const leanPost: ImageOwnerPost = {
+      accessType: 'restricted',
+      coverImage: url('LOCKEDCH1_001'),
+      chapters: [
+        { chapterNumber: 1, accessType: 'restricted', coverImage: url('LOCKEDCH1_001') },
+        { chapterNumber: 2, accessType: 'public', coverImage: url('PUBLICCH2_001') },
+      ],
+    };
+
+    assert.equal(pickAccessibleCoverImage(leanPost, guest), url('PUBLICCH2_001'));
+    assert.equal(pickAccessibleCoverImage(leanPost, null), '');
+    assert.equal(pickAccessibleCoverImage({ ...leanPost, accessType: 'public' }, null), url('PUBLICCH2_001'));
+    assert.equal(pickAccessibleCoverImage(leanPost, admin), url('LOCKEDCH1_001'));
   });
 });

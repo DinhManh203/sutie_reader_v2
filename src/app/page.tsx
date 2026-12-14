@@ -5,11 +5,12 @@ import { Tag } from '@/models/Tag';
 import { getCurrentUser, type AuthUser } from '@/lib/server-auth';
 import { getApiCache, setApiCache } from '@/lib/api-cache';
 import { signImageUrls } from '@/lib/image-signing';
+import { pickAccessibleCoverImage, type ImageOwnerPost } from '@/lib/imageAccess';
 import { filterPostsForUser, getAccessibleChapterInfo, type PostContext } from '@/lib/permissions';
 
 export const maxDuration = 60;
 
-const POSTS_CATALOG_CACHE_KEY = 'posts:catalog';
+const POSTS_CATALOG_CACHE_KEY = 'posts:catalog:v2';
 const POSTS_CATALOG_TTL_MS = 300_000;
 
 type InitialPost = {
@@ -53,6 +54,7 @@ type CatalogPostAggregate = {
     translator?: string;
     accessType?: 'inherit' | 'restricted' | 'public';
     sharedWith?: Array<{ email?: string; userId?: string | { toString: () => string } }>;
+    coverImage?: string | null;
   }>;
 };
 
@@ -93,12 +95,7 @@ async function getInitialCatalog(user: AuthUser | null): Promise<{
             sharedWith: 1,
             createdAt: 1,
             updatedAt: 1,
-            coverImage: {
-              $ifNull: [
-                { $arrayElemAt: ['$images', 0] },
-                { $arrayElemAt: [{ $arrayElemAt: ['$chapters.images', 0] }, 0] },
-              ],
-            },
+            coverImage: { $arrayElemAt: ['$images', 0] },
             chapterCount: { $size: { $ifNull: ['$chapters', []] } },
             chapters: {
               $map: {
@@ -110,6 +107,7 @@ async function getInitialCatalog(user: AuthUser | null): Promise<{
                   translator: '$$c.translator',
                   accessType: '$$c.accessType',
                   sharedWith: '$$c.sharedWith',
+                  coverImage: { $arrayElemAt: ['$$c.images', 0] },
                 },
               },
             },
@@ -127,10 +125,7 @@ async function getInitialCatalog(user: AuthUser | null): Promise<{
   return {
     initialPosts: visiblePosts.map((post) => {
       const postId = typeof post._id === 'string' ? post._id : post._id?.toString?.() || '';
-      const coverImage =
-        typeof post.coverImage === 'string' && post.coverImage.trim()
-          ? post.coverImage
-          : '';
+      const coverImage = pickAccessibleCoverImage(post as unknown as ImageOwnerPost, user);
 
       const chapterInfo = getAccessibleChapterInfo(post as unknown as PostContext, user);
       const rawImages = coverImage ? [coverImage] : [];

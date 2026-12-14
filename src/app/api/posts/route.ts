@@ -10,7 +10,7 @@ import { getApiCache, invalidateApiCache, setApiCache } from '@/lib/api-cache';
 import { logApiError, logApiAction } from '@/lib/telegramLogger';
 
 export const maxDuration = 60;
-const POSTS_LIST_CACHE_KEY = 'posts:list';
+const POSTS_LIST_CACHE_KEY = 'posts:list:v2';
 // Cache RAM theo instance, có chứa dữ liệu phân quyền: giữ ngắn để thay đổi quyền chia sẻ có hiệu lực nhanh trên mọi instance
 const POSTS_LIST_CACHE_TTL_MS = 30_000;
 
@@ -158,6 +158,7 @@ const serializePost = (postDoc: unknown) => {
 };
 
 import { signImageUrls } from '@/lib/image-signing';
+import { pickAccessibleCoverImage, type ImageOwnerPost } from '@/lib/imageAccess';
 
 interface RawShare {
   email?: string;
@@ -170,6 +171,7 @@ interface RawChapter {
   translator?: string;
   accessType?: 'inherit' | 'restricted' | 'public';
   sharedWith?: RawShare[];
+  coverImage?: string | null;
 }
 
 type PostListItem = {
@@ -184,12 +186,14 @@ type PostListItem = {
   createdAt: string | Date;
   updatedAt?: string | Date;
   chapterCount: number;
+  coverImage?: string | null;
   chapters?: Array<{
     chapterNumber?: number;
     title?: string;
     translator?: string;
     accessType?: 'inherit' | 'restricted' | 'public';
     sharedWith?: Array<{ email?: string; userId?: string }>;
+    coverImage?: string | null;
   }>;
   images: string[];
   accessibleChapterNumbers?: number[];
@@ -219,12 +223,7 @@ export async function GET(request: NextRequest) {
             sharedWith: 1,
             createdAt: 1,
             updatedAt: 1,
-            coverImage: {
-              $ifNull: [
-                { $arrayElemAt: ['$images', 0] },
-                { $arrayElemAt: [{ $arrayElemAt: ['$chapters.images', 0] }, 0] },
-              ],
-            },
+            coverImage: { $arrayElemAt: ['$images', 0] },
             chapterCount: { $size: { $ifNull: ['$chapters', []] } },
             chapters: {
               $map: {
@@ -236,6 +235,7 @@ export async function GET(request: NextRequest) {
                   translator: '$$c.translator',
                   accessType: '$$c.accessType',
                   sharedWith: '$$c.sharedWith',
+                  coverImage: { $arrayElemAt: ['$$c.images', 0] },
                 },
               },
             },
@@ -274,11 +274,13 @@ export async function GET(request: NextRequest) {
                       userId: s.userId ? s.userId.toString() : undefined,
                     }))
                   : [],
+                coverImage: typeof ch.coverImage === 'string' && ch.coverImage.trim() ? ch.coverImage.trim() : '',
               }))
             : [],
           createdAt: post.createdAt instanceof Date ? post.createdAt.toISOString() : post.createdAt,
           updatedAt: post.updatedAt instanceof Date ? post.updatedAt.toISOString() : post.updatedAt,
           chapterCount: post.chapterCount,
+          coverImage,
           images: coverImage ? [coverImage] : [],
         };
       });
@@ -291,10 +293,12 @@ export async function GET(request: NextRequest) {
 
     const finalPosts = filteredPosts.map((post) => {
       const chapterInfo = getAccessibleChapterInfo(post, user);
-      // Ẩn sharedWith và chi tiết chapters riêng tư trước khi gửi về client
+      const accessibleCover = pickAccessibleCoverImage(post as unknown as ImageOwnerPost, user);
+      // Ẩn sharedWith, chi tiết chapters riêng tư và coverImage nội bộ trước khi gửi về client
       const rest = { ...post };
       delete rest.sharedWith;
       delete rest.chapters;
+      delete rest.coverImage;
       return {
         ...rest,
         accessibleChapterNumbers: chapterInfo.accessibleChapterNumbers,
@@ -302,8 +306,8 @@ export async function GET(request: NextRequest) {
         isPartialAccess: chapterInfo.isPartialAccess,
         // Khách vãng lai chỉ thấy truyện công khai: dùng route OG công khai (ảnh bìa nhỏ), không lộ file id của Drive
         images: user
-          ? signImageUrls(post.images || [], user.id, post._id)
-          : (post.images || []).length > 0
+          ? (accessibleCover ? signImageUrls([accessibleCover], user.id, post._id) : [])
+          : accessibleCover
             ? [`/api/og-image/${post._id}`]
             : [],
       };

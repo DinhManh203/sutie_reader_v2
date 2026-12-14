@@ -9,10 +9,12 @@ import {
 
 export interface ImageChapter extends ChapterContext {
   images?: unknown;
+  coverImage?: string | null;
 }
 
 export interface ImageOwnerPost extends PostContext {
   images?: unknown;
+  coverImage?: string | null;
   chapters?: ImageChapter[];
 }
 
@@ -22,12 +24,80 @@ export interface ImageLocation {
   isCover: boolean;
 }
 
+function firstString(value: unknown): string {
+  if (typeof value === 'string') return value.trim();
+  if (!Array.isArray(value)) return '';
+  for (const item of value) {
+    if (typeof item === 'string' && item.trim()) return item.trim();
+  }
+  return '';
+}
+
+function getChapterCover(chapter: ImageChapter): string {
+  if (typeof chapter.coverImage === 'string' && chapter.coverImage.trim()) {
+    return chapter.coverImage.trim();
+  }
+  return firstString(chapter.images);
+}
+
 function toIds(images: unknown): string[] {
   if (!Array.isArray(images)) return [];
   return images
     .filter((img): img is string => typeof img === 'string')
     .map((img) => extractDriveImageId(img))
     .filter((id): id is string => Boolean(id));
+}
+
+function findOwnerChapterById(chapters: ImageChapter[], imageId: string): ImageChapter | null {
+  return (
+    chapters.find((ch) => {
+      if (Array.isArray(ch.images) && toIds(ch.images).includes(imageId)) return true;
+      const chCoverId = typeof ch.coverImage === 'string' ? extractDriveImageId(ch.coverImage) : null;
+      return chCoverId === imageId;
+    }) ?? null
+  );
+}
+
+/**
+ * Chọn ảnh bìa đầu tiên mà người dùng thực sự có quyền xem (dùng chung cho SSR trang chủ,
+ * `/api/posts`, `/api/bookmarks` và `authorizeThumbnailImage`).
+ * Nếu `post.images[0]` thuộc chương đang bị khóa (ví dụ chỉ mở công khai từ Chương 2),
+ * tự lùi về ảnh đầu tiên của chương đầu tiên mà người dùng đọc được.
+ */
+export function pickAccessibleCoverImage(
+  post: ImageOwnerPost,
+  user: AuthUserContext | null | undefined
+): string {
+  const chapters = Array.isArray(post.chapters) ? post.chapters : [];
+  const topLevelCover = firstString(post.coverImage) || firstString(post.images);
+
+  if (user?.role === 'admin') {
+    if (topLevelCover) return topLevelCover;
+    for (const ch of chapters) {
+      const candidate = getChapterCover(ch);
+      if (candidate) return candidate;
+    }
+    return '';
+  }
+
+  if (!canViewPost(user, post).allowed) return '';
+  if (chapters.length === 0) return topLevelCover;
+
+  if (topLevelCover) {
+    const topLevelId = extractDriveImageId(topLevelCover);
+    const ownerChapter = topLevelId ? findOwnerChapterById(chapters, topLevelId) : null;
+    if (!ownerChapter || canViewChapter(user, post, ownerChapter).allowed) {
+      return topLevelCover;
+    }
+  }
+
+  for (const ch of chapters) {
+    if (!canViewChapter(user, post, ch).allowed) continue;
+    const candidate = getChapterCover(ch);
+    if (candidate) return candidate;
+  }
+
+  return '';
 }
 
 /** Xác định ảnh `imageId` thuộc chương nào của bài (so khớp chính xác theo file id, không so chuỗi con). */
@@ -47,10 +117,8 @@ export function locateImageInPost(post: ImageOwnerPost, imageId: string): ImageL
 
 /**
  * Kiểm tra quyền nhận ảnh thumbnail không xáo trộn (`?thumb=1` / `?type=thumb`).
- * - Chỉ ảnh bìa thật sự của truyện (`location.isCover`) mới được phục vụ dưới dạng thumbnail không xáo trộn.
- * - Phải có quyền xem truyện (`canViewPost`).
- * - Nếu ảnh bìa thuộc một chương (`location.chapter !== null`, kể cả khi bìa rơi về `chapters[0].images[0]`),
- *   bắt buộc phải có quyền xem đúng chương đó (`canViewChapter`) để tránh lộ ảnh đầu chương bị khóa.
+ * - Chỉ ảnh bìa hợp lệ mà người dùng được phép xem (`pickAccessibleCoverImage`) mới được trả thumbnail không xáo trộn.
+ * - Phải có quyền xem truyện (`canViewPost`) và đúng chương chứa ảnh (`canViewChapter`).
  */
 export function authorizeThumbnailImage(
   user: AuthUserContext,
@@ -61,15 +129,17 @@ export function authorizeThumbnailImage(
   if (user.role === 'admin') return true;
 
   const location = locateImageInPost(post, imageId);
-  if (!location.found || !location.isCover) return false;
+  if (!location.found) return false;
 
   if (!canViewPost(user, post).allowed) return false;
 
-  if (location.chapter) {
-    return canViewChapter(user, post, location.chapter).allowed;
+  if (location.chapter && !canViewChapter(user, post, location.chapter).allowed) {
+    return false;
   }
 
-  return true;
+  const allowedCover = pickAccessibleCoverImage(post, user);
+  const allowedCoverId = allowedCover ? extractDriveImageId(allowedCover) : null;
+  return Boolean(allowedCoverId && allowedCoverId === imageId);
 }
 
 /**
