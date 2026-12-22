@@ -1,7 +1,8 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
+import { Menu as AnimatedMenu } from '@animate-ui/react/primitives/base-ui/menu';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import {
   AnimatedUser,
@@ -31,18 +32,20 @@ const INDICATOR_SPRING = { type: 'spring', stiffness: 420, damping: 32 } as cons
 export function SiteNav() {
   const { user, logout, isAdmin } = useAuth();
   const pathname = usePathname();
-  const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isAuthDialogOpen, setIsAuthDialogOpen] = useState(false);
   const [isProfileDialogOpen, setIsProfileDialogOpen] = useState(false);
-  
-  const profileButtonRef = useRef<HTMLButtonElement | null>(null);
-  const profileMenuRef = useRef<HTMLDivElement | null>(null);
 
   const isPostReaderPage = pathname.startsWith('/posts/');
   const isAdminPage = pathname === '/admin' || pathname.startsWith('/admin/');
   const isHomeGuest = pathname === '/' && !user;
-  const showProfileMenu = Boolean(user && isProfileMenuOpen);
+
+  const roleLabel =
+    user?.role === 'admin'
+      ? 'Quản trị viên'
+      : user?.role === 'user'
+        ? 'Thành viên'
+        : 'Khách';
 
   const navItems = [
     { href: '/', label: 'Trang chủ', Icon: AnimatedHome },
@@ -50,17 +53,6 @@ export function SiteNav() {
     { href: '/contact', label: 'Liên hệ', Icon: AnimatedMail },
     { href: '/donate', label: 'Ủng hộ', Icon: AnimatedHeart },
   ];
-
-  useEffect(() => {
-    if (!showProfileMenu) return;
-    const handlePointerDown = (event: PointerEvent) => {
-      const target = event.target as Node;
-      if (profileButtonRef.current?.contains(target) || profileMenuRef.current?.contains(target)) return;
-      setIsProfileMenuOpen(false);
-    };
-    document.addEventListener('pointerdown', handlePointerDown);
-    return () => document.removeEventListener('pointerdown', handlePointerDown);
-  }, [showProfileMenu]);
 
   useEffect(() => {
     if (isMobileMenuOpen) {
@@ -134,72 +126,97 @@ export function SiteNav() {
 
             {/* Profile / Auth Controls */}
             {user ? (
-              <div className="relative">
-                <motion.button
-                  ref={profileButtonRef}
-                  whileTap={{ scale: 0.93 }}
-                  transition={INDICATOR_SPRING}
-                  onClick={() => setIsProfileMenuOpen(!isProfileMenuOpen)}
-                  aria-expanded={showProfileMenu}
-                  aria-haspopup="menu"
-                  className="w-8 h-8 rounded-full overflow-hidden border border-border hover:border-primary transition-colors flex items-center justify-center cursor-pointer bg-secondary"
+              <AnimatedMenu.Root>
+                <AnimatedMenu.Trigger
+                  aria-label="Menu tài khoản"
+                  className="w-8 h-8 rounded-full overflow-hidden border border-border bg-secondary flex items-center justify-center cursor-pointer transition-[border-color,box-shadow,transform] duration-150 hover:border-primary/70 active:scale-[0.93] data-[popup-open]:border-primary data-[popup-open]:ring-2 data-[popup-open]:ring-primary/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
                 >
                   {user.avatar ? (
                     <Image src={user.avatar} alt={user.name} width={32} height={32} className="w-full h-full object-cover" unoptimized />
                   ) : (
                     <AnimatedUser className="w-4 h-4 text-primary" />
                   )}
-                </motion.button>
+                </AnimatedMenu.Trigger>
 
-                {/* Profile Dropdown Menu */}
-                <AnimatePresence>
-                  {showProfileMenu && (
-                    <motion.div
-                      key="profile-menu"
-                      ref={profileMenuRef}
-                      initial={{ opacity: 0, y: -6, scale: 0.97 }}
-                      animate={{ opacity: 1, y: 0, scale: 1 }}
-                      exit={{ opacity: 0, y: -4, scale: 0.97 }}
-                      transition={{ duration: 0.18, ease: APPLE_EASE }}
-                      className="absolute right-0 mt-2 origin-top-right bg-background border border-border rounded-[8px] shadow-2xl p-2 min-w-[240px] z-50"
+                <AnimatedMenu.Portal>
+                  <AnimatedMenu.Positioner
+                    side="bottom"
+                    align="end"
+                    sideOffset={8}
+                    collisionPadding={12}
+                    className="z-50"
+                  >
+                    <AnimatedMenu.Popup
+                      transition={{ type: 'spring', stiffness: 460, damping: 32 }}
+                      exitTransition={{ duration: 0.12, ease: APPLE_EASE }}
+                      className="w-[248px] max-w-[calc(100vw-24px)] origin-top-right rounded-[12px] border border-border/80 bg-popover/95 p-1.5 shadow-2xl backdrop-blur-md outline-none"
                     >
-                      <div className="px-3 py-2 border-b border-border mb-2">
-                        <p className="text-xs font-black text-foreground truncate tracking-tight">{user.name}</p>
-                        <p className="text-[10px] text-muted-foreground truncate font-medium">{user.email}</p>
-                      </div>
-                      <motion.button
-                        whileTap={{ scale: 0.98 }}
-                        transition={INDICATOR_SPRING}
-                        onClick={() => { setIsProfileMenuOpen(false); setIsProfileDialogOpen(true); }}
-                        className="w-full flex items-center gap-3 px-3 py-2 rounded-[8px] text-xs font-bold text-foreground hover:bg-muted transition-colors mb-1 cursor-pointer bg-transparent border-0 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
-                      >
-                        <AnimatedUser className="w-4 h-4" />
-                        <span>Hồ sơ cá nhân</span>
-                      </motion.button>
-                      {isAdmin && (
-                        <Link
-                          href="/admin"
-                          prefetch={false}
-                          onClick={() => setIsProfileMenuOpen(false)}
-                          className="w-full flex items-center gap-3 px-3 py-2 rounded-[8px] text-xs font-bold text-foreground hover:bg-muted transition-colors mb-1 active:scale-[0.98]"
+                      <AnimatedMenu.Group>
+                        <div className="flex items-center gap-2.5 px-2.5 py-2">
+                          <div className="relative h-9 w-9 shrink-0 overflow-hidden rounded-full border border-border/70 bg-secondary flex items-center justify-center">
+                            {user.avatar ? (
+                              <Image src={user.avatar} alt={user.name} width={36} height={36} className="h-full w-full object-cover" unoptimized />
+                            ) : (
+                              <AnimatedUser className="w-4 h-4 text-primary" />
+                            )}
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-sm font-semibold leading-tight text-foreground">
+                              {user.name}
+                            </p>
+                            <p className="mt-0.5 truncate text-xs text-muted-foreground leading-tight">
+                              {user.email}
+                            </p>
+                            <span className="mt-1 inline-flex rounded-[5px] bg-muted px-1.5 py-0.5 text-[11px] font-medium leading-none text-muted-foreground">
+                              {roleLabel}
+                            </span>
+                          </div>
+                        </div>
+                      </AnimatedMenu.Group>
+
+                      <AnimatedMenu.Separator className="my-1 h-px bg-border/70" />
+
+                      <AnimatedMenu.Group>
+                        <AnimatedMenu.Item
+                          onClick={() => setIsProfileDialogOpen(true)}
+                          className="relative flex w-full cursor-pointer select-none items-center rounded-[8px] px-2.5 py-2 text-[13px] font-medium text-foreground outline-none transition-colors data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground"
                         >
-                          <AnimatedDashboard className="w-4 h-4" />
-                          <span>Quản trị</span>
-                        </Link>
-                      )}
-                      <motion.button
-                        whileTap={{ scale: 0.98 }}
-                        transition={INDICATOR_SPRING}
-                        onClick={() => { setIsProfileMenuOpen(false); logout(); }}
-                        className="w-full flex items-center gap-3 px-3 py-2 rounded-[8px] text-xs font-bold text-destructive hover:bg-destructive/10 transition-colors mt-1 border-t border-border cursor-pointer bg-transparent text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
-                      >
-                        <AnimatedLogOut className="w-4 h-4 text-destructive" />
-                        <span>Đăng xuất</span>
-                      </motion.button>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </div>
+                          <span className="relative z-10 flex items-center gap-2.5">
+                            <AnimatedUser className="w-4 h-4 shrink-0 text-muted-foreground" />
+                            <span>Hồ sơ cá nhân</span>
+                          </span>
+                        </AnimatedMenu.Item>
+
+                        {isAdmin && (
+                          <AnimatedMenu.LinkItem
+                            render={<Link href="/admin" prefetch={false} />}
+                            className="relative flex w-full cursor-pointer select-none items-center rounded-[8px] px-2.5 py-2 text-[13px] font-medium text-foreground outline-none transition-colors data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground"
+                          >
+                            <span className="relative z-10 flex items-center gap-2.5">
+                              <AnimatedDashboard className="w-4 h-4 shrink-0 text-muted-foreground" />
+                              <span>Quản trị</span>
+                            </span>
+                          </AnimatedMenu.LinkItem>
+                        )}
+                      </AnimatedMenu.Group>
+
+                      <AnimatedMenu.Separator className="my-1 h-px bg-border/70" />
+
+                      <AnimatedMenu.Group>
+                        <AnimatedMenu.Item
+                          onClick={() => logout()}
+                          className="relative flex w-full cursor-pointer select-none items-center rounded-[8px] px-2.5 py-2 text-[13px] font-medium text-destructive outline-none transition-colors data-[highlighted]:bg-destructive/10 data-[highlighted]:text-destructive"
+                        >
+                          <span className="relative z-10 flex items-center gap-2.5">
+                            <AnimatedLogOut className="w-4 h-4 shrink-0 text-destructive" />
+                            <span>Đăng xuất</span>
+                          </span>
+                        </AnimatedMenu.Item>
+                      </AnimatedMenu.Group>
+                    </AnimatedMenu.Popup>
+                  </AnimatedMenu.Positioner>
+                </AnimatedMenu.Portal>
+              </AnimatedMenu.Root>
             ) : (
               <motion.button
                 whileTap={{ scale: 0.92 }}
