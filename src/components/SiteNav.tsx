@@ -40,6 +40,7 @@ export function SiteNav() {
   const profileMenuRef = useRef<HTMLDivElement | null>(null);
 
   const isPostReaderPage = pathname.startsWith('/posts/');
+  const isAdminPage = pathname === '/admin' || pathname.startsWith('/admin/');
   const isHomeGuest = pathname === '/' && !user;
   const showProfileMenu = Boolean(user && isProfileMenuOpen);
 
@@ -75,7 +76,7 @@ export function SiteNav() {
     return () => cancelAnimationFrame(frame);
   }, [pathname]);
 
-  if (isPostReaderPage || isHomeGuest) return null;
+  if (isPostReaderPage || isHomeGuest || isAdminPage) return null;
 
   return (
     <>

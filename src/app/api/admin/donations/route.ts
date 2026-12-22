@@ -1,10 +1,61 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
 import { connectDB } from '@/lib/db';
 import { isAdmin } from '@/lib/auth';
-import { logApiError } from '@/lib/telegramLogger';
+import { logApiAction, logApiError } from '@/lib/telegramLogger';
 import { Donation } from '@/models/Donation';
+import { DonationInvoice } from '@/models/DonationInvoice';
 
 export const dynamic = 'force-dynamic';
+
+const deleteDonationsSchema = z.object({
+  ids: z
+    .array(
+      z
+        .string()
+        .trim()
+        .regex(/^[0-9a-fA-F]{24}$/, 'ID giao dịch không hợp lệ')
+    )
+    .min(1, 'Cần chọn ít nhất 1 giao dịch')
+    .max(500, 'Tối đa xóa 500 giao dịch mỗi lần'),
+});
+
+async function queryDonationsSummary() {
+  const stats = await Donation.aggregate<{
+    totalCount: number;
+    totalAmount: number;
+    donateCount: number;
+    donateAmount: number;
+  }>([
+    {
+      $group: {
+        _id: null,
+        totalCount: { $sum: 1 },
+        totalAmount: { $sum: '$amount' },
+        donateCount: {
+          $sum: { $cond: [{ $eq: ['$matchedKeyword', true] }, 1, 0] },
+        },
+        donateAmount: {
+          $sum: { $cond: [{ $eq: ['$matchedKeyword', true] }, '$amount', 0] },
+        },
+      },
+    },
+  ]);
+
+  const summary = stats[0] || {
+    totalCount: 0,
+    totalAmount: 0,
+    donateCount: 0,
+    donateAmount: 0,
+  };
+
+  return {
+    totalCount: summary.totalCount,
+    totalAmount: summary.totalAmount,
+    donateCount: summary.donateCount,
+    donateAmount: summary.donateAmount,
+  };
+}
 
 export async function GET(request: NextRequest) {
   try {
@@ -19,50 +70,16 @@ export async function GET(request: NextRequest) {
 
     await connectDB();
 
-    const [donations, stats] = await Promise.all([
+    const [donations, summary] = await Promise.all([
       Donation.find()
         .select('-dedupeHash')
         .sort({ receivedAt: -1, createdAt: -1 })
         .limit(limit)
         .lean(),
-      Donation.aggregate<{
-        totalCount: number;
-        totalAmount: number;
-        donateCount: number;
-        donateAmount: number;
-      }>([
-        {
-          $group: {
-            _id: null,
-            totalCount: { $sum: 1 },
-            totalAmount: { $sum: '$amount' },
-            donateCount: {
-              $sum: { $cond: [{ $eq: ['$matchedKeyword', true] }, 1, 0] },
-            },
-            donateAmount: {
-              $sum: { $cond: [{ $eq: ['$matchedKeyword', true] }, '$amount', 0] },
-            },
-          },
-        },
-      ]),
+      queryDonationsSummary(),
     ]);
 
-    const summary = stats[0] || {
-      totalCount: 0,
-      totalAmount: 0,
-      donateCount: 0,
-      donateAmount: 0,
-    };
-
-    return NextResponse.json({
-      donations,
-      summary: {
-        totalCount: summary.totalCount,
-        totalAmount: summary.totalAmount,
-        donateCount: summary.donateCount,
-        donateAmount: summary.donateAmount,
-      },
-    });
+    return NextResponse.json({ donations, summary });
   } catch (error) {
     console.error('Lỗi lấy danh sách donate:', error);
     void logApiError({
@@ -73,6 +90,72 @@ export async function GET(request: NextRequest) {
     });
     return NextResponse.json(
       { error: 'Không thể lấy dữ liệu donate' },
+      { status: 500 }
+    );
+  }
+}
+
+export async function DELETE(request: NextRequest) {
+  try {
+    if (!(await isAdmin(request))) {
+      return NextResponse.json({ error: 'Không có quyền truy cập' }, { status: 403 });
+    }
+
+    let body: unknown;
+    try {
+      body = await request.json();
+    } catch {
+      return NextResponse.json({ error: 'Dữ liệu JSON không hợp lệ' }, { status: 400 });
+    }
+
+    const parsed = deleteDonationsSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: parsed.error.issues[0]?.message || 'Danh sách ID giao dịch không hợp lệ' },
+        { status: 400 }
+      );
+    }
+
+    const uniqueIds = Array.from(new Set(parsed.data.ids));
+
+    await connectDB();
+
+    const deleteResult = await Donation.deleteMany({ _id: { $in: uniqueIds } });
+    // Gỡ liên kết tham chiếu trên hóa đơn (giữ nguyên trạng thái đã thanh toán của hóa đơn)
+    if (deleteResult.deletedCount > 0) {
+      await DonationInvoice.updateMany(
+        { donationId: { $in: uniqueIds } },
+        { $set: { donationId: null } }
+      );
+    }
+
+    const summary = await queryDonationsSummary();
+
+    void logApiAction({
+      module: '[DELETE] /api/admin/donations',
+      action: 'Xóa giao dịch ủng hộ',
+      level: 'warn',
+      request,
+      details: {
+        requestedCount: uniqueIds.length,
+        deletedCount: deleteResult.deletedCount,
+      },
+    });
+
+    return NextResponse.json({
+      deletedCount: deleteResult.deletedCount,
+      summary,
+    });
+  } catch (error) {
+    console.error('Lỗi xóa giao dịch donate:', error);
+    void logApiError({
+      module: '[DELETE] /api/admin/donations',
+      error,
+      request,
+      statusCode: 500,
+    });
+    return NextResponse.json(
+      { error: 'Không thể xóa giao dịch ủng hộ' },
       { status: 500 }
     );
   }

@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { getSiteUrl } from "@/lib/siteUrl";
 import localFont from "next/font/local";
 import { Providers } from "@/providers/ThemeProvider";
@@ -41,6 +41,13 @@ const sfPro = localFont({
 });
 
 const siteUrl = getSiteUrl();
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  interactiveWidget: "resizes-content",
+};
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
@@ -115,7 +122,7 @@ export default async function RootLayout({
           Bỏ qua điều hướng, đến nội dung chính
         </a>
         <div
-          className="fixed top-14 inset-x-0 bottom-0 pointer-events-none z-0 transform-gpu [transform:translateZ(0)] will-change-transform"
+          className="fixed inset-0 pointer-events-none z-0 transform-gpu [transform:translateZ(0)] will-change-transform"
           aria-hidden="true"
           style={{ contain: 'strict' }}
         >
@@ -127,7 +134,7 @@ export default async function RootLayout({
           <UploadProgressProvider>
             <SmoothScrollProvider>
               <SitePreloader />
-              <div className="relative z-10 flex flex-col min-h-screen">
+              <div className="relative z-10 flex flex-col min-h-screen min-h-dvh">
                 <ServiceWorkerRegistration />
                 <DevPointerCaptureGuard />
                 <DevToolsProtection />

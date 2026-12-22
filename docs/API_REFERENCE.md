@@ -127,10 +127,12 @@ Tài liệu chi tiết toàn bộ **32 API Route Handlers** (`src/app/api/**/rou
 - **Cache:** `admin:deleted-accounts:<limit>` (TTL 60s).
 - **Response & Status Codes:** `200` mảng `DeletedAccount` sort `deletedAt: -1`; `403`, `500`.
 
-### 2.5. `GET /api/admin/donations`
+### 2.5. `GET /api/admin/donations` & `DELETE /api/admin/donations`
 - **Source:** [`src/app/api/admin/donations/route.ts`](../src/app/api/admin/donations/route.ts)
-- **Query Params:** `limit` *(optional, mặc định `50`, giới hạn `1..500`)*.
-- **Response & Status Codes:** `200` `{ donations, summary: { totalCount, totalAmount, donateCount, donateAmount } }` (ẩn trường `dedupeHash`, sort `receivedAt: -1, createdAt: -1`); `403`, `500`.
+- **`GET` Query Params:** `limit` *(optional, mặc định `50`, giới hạn `1..500`)*.
+- **`GET` Response:** `200` `{ donations, summary: { totalCount, totalAmount, donateCount, donateAmount } }` (ẩn trường `dedupeHash`, sort `receivedAt: -1, createdAt: -1`); `403`, `500`.
+- **`DELETE` Body JSON:** `{ ids: string[] }` (1–500 ObjectId hợp lệ). Xóa các bản ghi trong `Donation`, gỡ liên kết `donationId: null` trên `DonationInvoice` (giữ nguyên trạng thái `paid` của hóa đơn), ghi log Telegram mức `warn`.
+- **`DELETE` Response:** `200` `{ deletedCount, summary }`, `400`, `403`, `500`.
 
 ---
 

@@ -2,110 +2,97 @@
 
 import { useState, useEffect, useMemo, useCallback, useRef, useDeferredValue } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { useAuth } from '@/providers/AuthContext';
-import { useRouter } from 'next/navigation';
-import { Button } from '@/components/ui/button';
-import {
-    Plus,
-    FileText,
-    Home,
-    Loader2,
-    Search,
-    Users,
-    User,
-    Tag,
-    RefreshCw,
-    Share2,
-} from 'lucide-react';
-import Link from 'next/link';
-import Image from 'next/image';
 import dynamic from 'next/dynamic';
-import { Input } from '@/components/ui/input';
-import { getOptimizedImageUrl } from '@/lib/utils';
+import { useRouter } from 'next/navigation';
+import { Loader2 } from 'lucide-react';
+import { useAuth } from '@/providers/AuthContext';
 import { notify } from '@/lib/notify';
 import type { UpdatedPostPayload } from '@/components/EditPostForm';
+import './admin.css';
 import {
-    AdminTabKey,
-    Post,
-    AdminUser,
-    DeletedAccountRecord,
-    SharedStoryPost,
-    SharesStats,
+    ADMIN_EASE_OUT,
+    EMPTY_DONATIONS_SUMMARY,
+    EMPTY_SHARES_STATS,
+    formatVnd,
+    type AdminTabKey,
+    type AdminUser,
+    type DeletedAccountRecord,
+    type DonationRecord,
+    type DonationsSummary,
+    type Post,
+    type SharedStoryPost,
+    type SharesStats,
 } from './types';
+import { AdminSidebar, type AdminNavBadgeMap } from './components/AdminSidebar';
+import { AdminMobileTabs } from './components/AdminMobileTabs';
+import { AdminHeader } from './components/AdminHeader';
 import { PostsTab } from './tabs/PostsTab';
 
 function TabLoadingFallback() {
     return (
-        <div className="min-h-[360px] lg:min-h-[540px] flex flex-col items-center justify-center rounded-[8px] border border-border/60 bg-card/60 px-4 py-12 text-center text-muted-foreground">
-            <Loader2 className="w-8 h-8 animate-spin mb-3 text-primary" />
-            <p className="text-sm">Đang tải giao diện...</p>
+        <div className="min-h-[340px] flex flex-col items-center justify-center px-4 py-16 text-center text-muted-foreground">
+            <Loader2 className="w-6 h-6 animate-spin mb-2.5 text-foreground/70" />
+            <p className="text-xs">Đang tải giao diện...</p>
         </div>
     );
 }
 
-const SharesTab = dynamic(() => import('./tabs/SharesTab').then(m => ({ default: m.SharesTab })), {
+const SharesTab = dynamic(() => import('./tabs/SharesTab').then((m) => ({ default: m.SharesTab })), {
     ssr: false,
     loading: () => <TabLoadingFallback />,
 });
-const UsersTab = dynamic(() => import('./tabs/UsersTab').then(m => ({ default: m.UsersTab })), {
+const UsersTab = dynamic(() => import('./tabs/UsersTab').then((m) => ({ default: m.UsersTab })), {
     ssr: false,
     loading: () => <TabLoadingFallback />,
 });
-const TagsTab = dynamic(() => import('./tabs/TagsTab').then(m => ({ default: m.TagsTab })), {
+const TagsTab = dynamic(() => import('./tabs/TagsTab').then((m) => ({ default: m.TagsTab })), {
+    ssr: false,
+    loading: () => <TabLoadingFallback />,
+});
+const DonationsTab = dynamic(() => import('./tabs/DonationsTab').then((m) => ({ default: m.DonationsTab })), {
     ssr: false,
     loading: () => <TabLoadingFallback />,
 });
 
-const CreatePostForm = dynamic(() => import('@/components/CreatePostForm').then(m => ({ default: m.CreatePostForm })), { ssr: false });
-const EditPostForm = dynamic(() => import('@/components/EditPostForm').then(m => ({ default: m.EditPostForm })), { ssr: false });
-const DeleteConfirmDialog = dynamic(() => import('@/components/DeleteConfirmDialog').then(m => ({ default: m.DeleteConfirmDialog })), { ssr: false });
-const ShareDialog = dynamic(() => import('@/components/ShareDialog').then(m => ({ default: m.ShareDialog })), { ssr: false });
+const CreatePostForm = dynamic(() => import('@/components/CreatePostForm').then((m) => ({ default: m.CreatePostForm })), { ssr: false });
+const EditPostForm = dynamic(() => import('@/components/EditPostForm').then((m) => ({ default: m.EditPostForm })), { ssr: false });
+const DeleteConfirmDialog = dynamic(() => import('@/components/DeleteConfirmDialog').then((m) => ({ default: m.DeleteConfirmDialog })), { ssr: false });
+const ShareDialog = dynamic(() => import('@/components/ShareDialog').then((m) => ({ default: m.ShareDialog })), { ssr: false });
 
-const EASE_OUT = [0.16, 1, 0.3, 1] as const;
-const TAB_INDICATOR_SPRING = { type: 'spring' as const, stiffness: 420, damping: 32 };
-const TAP_SPRING = { type: 'spring' as const, stiffness: 500, damping: 30 };
-
-const formatSessionTime = (sec: number) => {
-    const h = Math.floor(sec / 3600);
-    const m = Math.floor((sec % 3600) / 60);
-    const s = sec % 60;
-    if (h > 0) return `${h}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
-    return `${m}:${s.toString().padStart(2, '0')}`;
-};
-
-function SessionElapsedTime({
-    as: Component = 'span',
-    className,
-}: {
-    as?: 'p' | 'span';
-    className?: string;
-}) {
-    const [sessionSeconds, setSessionSeconds] = useState(0);
-
-    useEffect(() => {
-        const start = Date.now();
-        const timer = setInterval(() => setSessionSeconds(Math.floor((Date.now() - start) / 1000)), 1000);
-        return () => clearInterval(timer);
-    }, []);
-
-    return <Component className={className}>{formatSessionTime(sessionSeconds)}</Component>;
-}
+const CACHE_TTL_MS = 60_000;
 
 interface AdminClientProps {
     initialPosts?: Post[];
     initialTags?: { _id: string; name: string }[];
+    initialTab?: AdminTabKey;
     hasInitialData?: boolean;
 }
+
+const TAB_PANEL_LABELS: Record<AdminTabKey, string> = {
+    posts: 'Nội dung mục Bài viết',
+    shares: 'Nội dung mục Chia sẻ',
+    tags: 'Nội dung mục Thẻ Tag',
+    users: 'Nội dung mục Người dùng',
+    donations: 'Nội dung mục Ủng hộ',
+};
+
+const INITIAL_SEARCH_QUERIES: Record<AdminTabKey, string> = {
+    posts: '',
+    shares: '',
+    tags: '',
+    users: '',
+    donations: '',
+};
 
 export default function AdminClient({
     initialPosts = [],
     initialTags = [],
+    initialTab = 'posts',
     hasInitialData = false,
 }: AdminClientProps) {
     const { user, isLoading: isAuthLoading, checkAuth } = useAuth();
     const router = useRouter();
 
-    // Trạng thái đã kiểm tra xác thực bổ sung (khi token cũ chưa cập nhật role mới)
     const [hasRecheckedAuth, setHasRecheckedAuth] = useState(false);
     const isRecheckingAuth = !isAuthLoading && (!user || user.role !== 'admin') && !hasRecheckedAuth;
 
@@ -121,37 +108,35 @@ export default function AdminClient({
     }, [isRecheckingAuth, checkAuth]);
 
     useEffect(() => {
-        // Chỉ redirect khi CHẮC CHẮN đã hoàn thành tất cả việc kiểm tra auth
         if (isAuthLoading || isRecheckingAuth) return;
-
         if (!user || user.role !== 'admin') {
             router.replace('/');
         }
     }, [user, isAuthLoading, isRecheckingAuth, router]);
 
-    // Tab Navigation: Synchronous 0ms switch
-    const [activeTab, setActiveTab] = useState<AdminTabKey>('posts');
-    const [hasVisitedShares, setHasVisitedShares] = useState(false);
+    // Active tab + URL sync (?tab=...)
+    const [activeTab, setActiveTab] = useState<AdminTabKey>(initialTab);
+    const [loadedTabs, setLoadedTabs] = useState<{
+        shares: boolean;
+        users: boolean;
+        donations: boolean;
+    }>({ shares: false, users: false, donations: false });
 
-    // Core Data States
+    // Core data states
     const [posts, setPosts] = useState<Post[]>(initialPosts);
     const [isLoadingPosts, setIsLoadingPosts] = useState(!hasInitialData);
 
     const [sharedPosts, setSharedPosts] = useState<SharedStoryPost[]>([]);
-    const [sharesStats, setSharesStats] = useState<SharesStats>({
-        totalStoriesWithGuests: 0,
-        totalUniqueGuests: 0,
-        totalGuestVisits: 0,
-    });
-    const [isSharesLoading, setIsSharesLoading] = useState(false);
+    const [sharesStats, setSharesStats] = useState<SharesStats>(EMPTY_SHARES_STATS);
+    const [isSharesLoading, setIsSharesLoading] = useState(initialTab === 'shares');
 
     const [usersList, setUsersList] = useState<AdminUser[]>([]);
     const [usersLoadError, setUsersLoadError] = useState<string | null>(null);
-    const [isUsersLoading, setIsUsersLoading] = useState(false);
+    const [isUsersLoading, setIsUsersLoading] = useState(initialTab === 'users');
     const [updatingRoleId, setUpdatingRoleId] = useState<string | null>(null);
 
     const [deletedAccounts, setDeletedAccounts] = useState<DeletedAccountRecord[]>([]);
-    const [isDeletedAccountsLoading, setIsDeletedAccountsLoading] = useState(false);
+    const [isDeletedAccountsLoading, setIsDeletedAccountsLoading] = useState(initialTab === 'users');
 
     const [standaloneTags, setStandaloneTags] = useState<{ _id: string; name: string }[]>(initialTags);
     const [editingTag, setEditingTag] = useState<{ oldName: string; newName: string } | null>(null);
@@ -159,7 +144,17 @@ export default function AdminClient({
     const [newTagName, setNewTagName] = useState('');
     const [isCreatingTag, setIsCreatingTag] = useState(false);
 
-    // Preserved per-tab pagination/filter states (allows unmounting inactive tabs without losing scroll/page state)
+    const [donations, setDonations] = useState<DonationRecord[]>([]);
+    const [donationsSummary, setDonationsSummary] = useState<DonationsSummary>(EMPTY_DONATIONS_SUMMARY);
+    const [donationsLoadError, setDonationsLoadError] = useState<string | null>(null);
+    const [isDonationsLoading, setIsDonationsLoading] = useState(initialTab === 'donations');
+    const [donationsLimit, setDonationsLimit] = useState(50);
+
+    // Preserved per-tab pagination/filter/search states
+    const [searchQueries, setSearchQueries] = useState<Record<AdminTabKey, string>>(INITIAL_SEARCH_QUERIES);
+    const activeSearchQuery = searchQueries[activeTab];
+    const deferredActiveSearch = useDeferredValue(activeSearchQuery);
+
     const [postsPage, setPostsPage] = useState(1);
     const [postsPerPage, setPostsPerPage] = useState<number | 'all'>(15);
     const [sharesPage, setSharesPage] = useState(1);
@@ -167,11 +162,7 @@ export default function AdminClient({
     const [usersPage, setUsersPage] = useState(1);
     const [deletedAccountsPage, setDeletedAccountsPage] = useState(1);
 
-    // Search Query (deferred for zero keystroke lag)
-    const [searchQuery, setSearchQuery] = useState('');
-    const deferredSearchQuery = useDeferredValue(searchQuery);
-
-    // Dialog States
+    // Dialog states
     const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
     const [isEditOpen, setIsEditOpen] = useState(false);
     const [selectedPost, setSelectedPost] = useState<Post | null>(null);
@@ -179,13 +170,14 @@ export default function AdminClient({
         | { type: 'post'; id: string; title: string }
         | { type: 'user'; id: string; email: string }
         | { type: 'tag'; id: string; name: string }
+        | { type: 'donations'; ids: string[]; label: string; totalAmount: number }
         | null
     >(null);
     const [isDeletingTarget, setIsDeletingTarget] = useState(false);
     const [selectedSharePost, setSelectedSharePost] = useState<{ id: string; title: string } | null>(null);
     const [isShareDialogOpen, setIsShareDialogOpen] = useState(false);
 
-    // Data Fetchers with On-Demand Caching
+    const searchInputRef = useRef<HTMLInputElement | null>(null);
     const lastFetchRef = useRef<Record<string, number>>({});
     const didSeedInitialRef = useRef(false);
 
@@ -198,13 +190,41 @@ export default function AdminClient({
         }
     }, [hasInitialData]);
 
-    const handleTabChange = useCallback((newTab: AdminTabKey) => {
-        if (newTab === 'shares') {
-            setHasVisitedShares(true);
-            if (!lastFetchRef.current['shares']) {
-                setIsSharesLoading(true);
+    const anyDialogOpen = isCreateDialogOpen || isEditOpen || Boolean(deleteTarget) || isShareDialogOpen;
+
+    // Keyboard shortcut "/" focuses search input on active tab
+    useEffect(() => {
+        const handleKeyDown = (event: KeyboardEvent) => {
+            if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey) return;
+            if (anyDialogOpen) return;
+            const target = event.target as HTMLElement | null;
+            if (
+                target &&
+                (target.tagName === 'INPUT' ||
+                    target.tagName === 'TEXTAREA' ||
+                    target.tagName === 'SELECT' ||
+                    target.isContentEditable)
+            ) {
+                return;
             }
-        } else if (newTab === 'users') {
+            event.preventDefault();
+            searchInputRef.current?.focus();
+        };
+        window.addEventListener('keydown', handleKeyDown);
+        return () => window.removeEventListener('keydown', handleKeyDown);
+    }, [anyDialogOpen]);
+
+    const setActiveTabSearch = useCallback(
+        (value: string) => {
+            setSearchQueries((prev) => ({ ...prev, [activeTab]: value }));
+        },
+        [activeTab]
+    );
+
+    const handleTabChange = useCallback((nextTab: AdminTabKey) => {
+        if (nextTab === 'shares' && !lastFetchRef.current['shares']) {
+            setIsSharesLoading(true);
+        } else if (nextTab === 'users') {
             if (!lastFetchRef.current['users']) {
                 setIsUsersLoading(true);
                 setUsersLoadError(null);
@@ -212,55 +232,49 @@ export default function AdminClient({
             if (!lastFetchRef.current['deletedAccounts']) {
                 setIsDeletedAccountsLoading(true);
             }
+        } else if (nextTab === 'donations' && !lastFetchRef.current['donations']) {
+            setIsDonationsLoading(true);
+            setDonationsLoadError(null);
         }
-        setActiveTab(newTab);
+
+        setActiveTab(nextTab);
+
+        if (typeof window !== 'undefined') {
+            const url = new URL(window.location.href);
+            if (nextTab === 'posts') {
+                url.searchParams.delete('tab');
+            } else {
+                url.searchParams.set('tab', nextTab);
+            }
+            window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+        }
     }, []);
 
+    // Data fetchers with 60s on-demand cache
     const fetchPosts = useCallback(async (force = false) => {
-        if (!force && lastFetchRef.current['posts'] && Date.now() - lastFetchRef.current['posts'] < 60000) {
+        if (!force && lastFetchRef.current['posts'] && Date.now() - lastFetchRef.current['posts'] < CACHE_TTL_MS) {
             return;
         }
-        if (!lastFetchRef.current['posts']) setIsLoadingPosts(true);
+        setIsLoadingPosts(true);
         try {
             const res = await fetch('/api/posts', { credentials: 'same-origin' });
             if (res.ok) {
                 const data = await res.json();
                 setPosts(data);
                 lastFetchRef.current['posts'] = Date.now();
+            } else {
+                notify.error('Không thể tải danh sách bài viết');
             }
         } catch (error) {
             console.error('Error fetching posts:', error);
+            notify.error('Lỗi kết nối khi tải bài viết');
         } finally {
             setIsLoadingPosts(false);
         }
     }, []);
 
-    const fetchShares = useCallback(async (force = false) => {
-        if (!force && lastFetchRef.current['shares'] && Date.now() - lastFetchRef.current['shares'] < 60000) {
-            return;
-        }
-        if (!lastFetchRef.current['shares']) setIsSharesLoading(true);
-        try {
-            const res = await fetch('/api/admin/shares', { credentials: 'same-origin' });
-            if (res.ok) {
-                const data = await res.json();
-                setSharedPosts(data.posts || []);
-                setSharesStats(data.stats || { totalStoriesWithGuests: 0, totalUniqueGuests: 0, totalGuestVisits: 0 });
-                lastFetchRef.current['shares'] = Date.now();
-            } else {
-                const err = await res.json().catch(() => ({}));
-                notify.error(err.error || 'Không thể tải danh sách chia sẻ');
-            }
-        } catch (error) {
-            console.error('Error fetching shares:', error);
-            notify.error('Lỗi kết nối khi tải danh sách chia sẻ');
-        } finally {
-            setIsSharesLoading(false);
-        }
-    }, []);
-
     const fetchTags = useCallback(async (force = false) => {
-        if (!force && lastFetchRef.current['tags'] && Date.now() - lastFetchRef.current['tags'] < 60000) {
+        if (!force && lastFetchRef.current['tags'] && Date.now() - lastFetchRef.current['tags'] < CACHE_TTL_MS) {
             return;
         }
         try {
@@ -275,41 +289,65 @@ export default function AdminClient({
         }
     }, []);
 
-    const fetchUsers = useCallback(async (force = false) => {
-        if (!force && lastFetchRef.current['users'] && Date.now() - lastFetchRef.current['users'] < 60000) {
+    const fetchShares = useCallback(async (force = false) => {
+        if (!force && lastFetchRef.current['shares'] && Date.now() - lastFetchRef.current['shares'] < CACHE_TTL_MS) {
             return;
         }
-        if (!lastFetchRef.current['users']) setIsUsersLoading(true);
+        setIsSharesLoading(true);
+        try {
+            const res = await fetch('/api/admin/shares', { credentials: 'same-origin' });
+            if (res.ok) {
+                const data = await res.json();
+                setSharedPosts(data.posts || []);
+                setSharesStats(data.stats || EMPTY_SHARES_STATS);
+                setLoadedTabs((prev) => (prev.shares ? prev : { ...prev, shares: true }));
+                lastFetchRef.current['shares'] = Date.now();
+            } else {
+                const err = await res.json().catch(() => ({}));
+                notify.error(err.error || 'Không thể tải danh sách chia sẻ');
+            }
+        } catch (error) {
+            console.error('Error fetching shares:', error);
+            notify.error('Lỗi kết nối khi tải danh sách chia sẻ');
+        } finally {
+            setIsSharesLoading(false);
+        }
+    }, []);
+
+    const fetchUsers = useCallback(async (force = false) => {
+        if (!force && lastFetchRef.current['users'] && Date.now() - lastFetchRef.current['users'] < CACHE_TTL_MS) {
+            return;
+        }
+        setIsUsersLoading(true);
         setUsersLoadError(null);
         try {
             const res = await fetch('/api/admin/users');
             if (res.ok) {
                 const data = await res.json();
                 setUsersList(data);
+                setLoadedTabs((prev) => (prev.users ? prev : { ...prev, users: true }));
                 lastFetchRef.current['users'] = Date.now();
                 return;
             }
-            let errorMessage = 'Không thể tải danh sách người dùng.';
-            try {
-                const data = await res.json();
-                if (data?.error) errorMessage = data.error;
-            } catch { }
-            setUsersLoadError(errorMessage);
-            notify.error(errorMessage);
+            const err = await res.json().catch(() => ({}));
+            const msg = err?.error || 'Không thể tải danh sách người dùng.';
+            setUsersLoadError(msg);
+            notify.error(msg);
         } catch (error) {
             console.error('Error fetching users:', error);
-            setUsersLoadError('Không thể tải danh sách người dùng do lỗi mạng.');
-            notify.error('Không thể tải danh sách người dùng do lỗi mạng.');
+            const msg = 'Không thể tải danh sách người dùng do lỗi mạng.';
+            setUsersLoadError(msg);
+            notify.error(msg);
         } finally {
             setIsUsersLoading(false);
         }
     }, []);
 
     const fetchDeletedAccounts = useCallback(async (force = false) => {
-        if (!force && lastFetchRef.current['deletedAccounts'] && Date.now() - lastFetchRef.current['deletedAccounts'] < 60000) {
+        if (!force && lastFetchRef.current['deletedAccounts'] && Date.now() - lastFetchRef.current['deletedAccounts'] < CACHE_TTL_MS) {
             return;
         }
-        if (!lastFetchRef.current['deletedAccounts']) setIsDeletedAccountsLoading(true);
+        setIsDeletedAccountsLoading(true);
         try {
             const res = await fetch('/api/admin/deleted-accounts?limit=200');
             if (res.ok) {
@@ -324,19 +362,51 @@ export default function AdminClient({
         }
     }, []);
 
-    // On-demand load based on activeTab
+    const fetchDonations = useCallback(
+        async (force = false, limitOverride?: number) => {
+            const targetLimit = limitOverride ?? donationsLimit;
+            const cacheKey = `donations:${targetLimit}`;
+            if (!force && lastFetchRef.current[cacheKey] && Date.now() - lastFetchRef.current[cacheKey] < CACHE_TTL_MS) {
+                return;
+            }
+            setIsDonationsLoading(true);
+            setDonationsLoadError(null);
+            try {
+                const res = await fetch(`/api/admin/donations?limit=${targetLimit}`, { credentials: 'same-origin' });
+                if (res.ok) {
+                    const data = await res.json();
+                    setDonations(data.donations || []);
+                    setDonationsSummary(data.summary || EMPTY_DONATIONS_SUMMARY);
+                    setLoadedTabs((prev) => (prev.donations ? prev : { ...prev, donations: true }));
+                    lastFetchRef.current['donations'] = Date.now();
+                    lastFetchRef.current[cacheKey] = Date.now();
+                    return;
+                }
+                const err = await res.json().catch(() => ({}));
+                const msg = err?.error || 'Không thể tải dữ liệu ủng hộ.';
+                setDonationsLoadError(msg);
+                notify.error(msg);
+            } catch (error) {
+                console.error('Error fetching donations:', error);
+                const msg = 'Lỗi kết nối khi tải dữ liệu ủng hộ.';
+                setDonationsLoadError(msg);
+                notify.error(msg);
+            } finally {
+                setIsDonationsLoading(false);
+            }
+        },
+        [donationsLimit]
+    );
+
+    // Load data on demand when activeTab changes (async-only setState to avoid cascading renders)
     useEffect(() => {
         if (isAuthLoading || !user || user.role !== 'admin') return;
         let cancelled = false;
         const isFresh = (key: string) =>
-            Boolean(lastFetchRef.current[key] && Date.now() - lastFetchRef.current[key] < 60000);
+            Boolean(lastFetchRef.current[key] && Date.now() - lastFetchRef.current[key] < CACHE_TTL_MS);
 
         const loadPosts = async () => {
-            if (hasInitialData && !lastFetchRef.current['posts']) {
-                lastFetchRef.current['posts'] = Date.now();
-                return;
-            }
-            if (isFresh('posts')) return;
+            if ((hasInitialData && !lastFetchRef.current['posts']) || isFresh('posts')) return;
             try {
                 const res = await fetch('/api/posts', { credentials: 'same-origin' });
                 if (res.ok && !cancelled) {
@@ -354,11 +424,7 @@ export default function AdminClient({
         };
 
         const loadTags = async () => {
-            if (hasInitialData && !lastFetchRef.current['tags']) {
-                lastFetchRef.current['tags'] = Date.now();
-                return;
-            }
-            if (isFresh('tags')) return;
+            if ((hasInitialData && !lastFetchRef.current['tags']) || isFresh('tags')) return;
             try {
                 const res = await fetch('/api/tags', { credentials: 'same-origin' });
                 if (res.ok && !cancelled) {
@@ -381,7 +447,8 @@ export default function AdminClient({
                     const data = await res.json();
                     if (!cancelled) {
                         setSharedPosts(data.posts || []);
-                        setSharesStats(data.stats || { totalStoriesWithGuests: 0, totalUniqueGuests: 0, totalGuestVisits: 0 });
+                        setSharesStats(data.stats || EMPTY_SHARES_STATS);
+                        setLoadedTabs((prev) => (prev.shares ? prev : { ...prev, shares: true }));
                         lastFetchRef.current['shares'] = Date.now();
                     }
                 } else if (!cancelled) {
@@ -405,24 +472,23 @@ export default function AdminClient({
                     if (!cancelled) {
                         setUsersList(data);
                         setUsersLoadError(null);
+                        setLoadedTabs((prev) => (prev.users ? prev : { ...prev, users: true }));
                         lastFetchRef.current['users'] = Date.now();
                     }
                     return;
                 }
                 if (!cancelled) {
-                    let errorMessage = 'Không thể tải danh sách người dùng.';
-                    try {
-                        const data = await res.json();
-                        if (data?.error) errorMessage = data.error;
-                    } catch { }
-                    setUsersLoadError(errorMessage);
-                    notify.error(errorMessage);
+                    const err = await res.json().catch(() => ({}));
+                    const msg = err?.error || 'Không thể tải danh sách người dùng.';
+                    setUsersLoadError(msg);
+                    notify.error(msg);
                 }
             } catch (error) {
                 console.error('Error fetching users:', error);
                 if (!cancelled) {
-                    setUsersLoadError('Không thể tải danh sách người dùng do lỗi mạng.');
-                    notify.error('Không thể tải danh sách người dùng do lỗi mạng.');
+                    const msg = 'Không thể tải danh sách người dùng do lỗi mạng.';
+                    setUsersLoadError(msg);
+                    notify.error(msg);
                 }
             } finally {
                 if (!cancelled) setIsUsersLoading(false);
@@ -447,24 +513,61 @@ export default function AdminClient({
             }
         };
 
+        const loadDonations = async () => {
+            const cacheKey = `donations:${donationsLimit}`;
+            if (isFresh(cacheKey)) return;
+            try {
+                const res = await fetch(`/api/admin/donations?limit=${donationsLimit}`, { credentials: 'same-origin' });
+                if (res.ok && !cancelled) {
+                    const data = await res.json();
+                    if (!cancelled) {
+                        setDonations(data.donations || []);
+                        setDonationsSummary(data.summary || EMPTY_DONATIONS_SUMMARY);
+                        setDonationsLoadError(null);
+                        setLoadedTabs((prev) => (prev.donations ? prev : { ...prev, donations: true }));
+                        lastFetchRef.current['donations'] = Date.now();
+                        lastFetchRef.current[cacheKey] = Date.now();
+                    }
+                    return;
+                }
+                if (!cancelled) {
+                    const err = await res.json().catch(() => ({}));
+                    const msg = err?.error || 'Không thể tải dữ liệu ủng hộ.';
+                    setDonationsLoadError(msg);
+                    notify.error(msg);
+                }
+            } catch (error) {
+                console.error('Error fetching donations:', error);
+                if (!cancelled) {
+                    const msg = 'Lỗi kết nối khi tải dữ liệu ủng hộ.';
+                    setDonationsLoadError(msg);
+                    notify.error(msg);
+                }
+            } finally {
+                if (!cancelled) setIsDonationsLoading(false);
+            }
+        };
+
         if (activeTab === 'posts') {
             void loadPosts();
             void loadTags();
+        } else if (activeTab === 'tags') {
+            void loadTags();
+        } else if (activeTab === 'shares') {
+            void loadShares();
         } else if (activeTab === 'users') {
             void loadUsers();
             void loadDeletedAccounts();
-        } else if (activeTab === 'shares') {
-            void loadShares();
-        } else if (activeTab === 'tags') {
-            void loadTags();
+        } else if (activeTab === 'donations') {
+            void loadDonations();
         }
 
         return () => {
             cancelled = true;
         };
-    }, [user, isAuthLoading, activeTab, hasInitialData]);
+    }, [user, isAuthLoading, activeTab, hasInitialData, donationsLimit]);
 
-    // Computed Metadata
+    // Computed metadata
     const availablePostTags = useMemo(() => {
         const postTags = posts.flatMap((post) => (post.tags || []).map((tag) => tag.trim().toLowerCase()).filter(Boolean));
         const standaloneNames = standaloneTags.map((t) => t.name.trim().toLowerCase()).filter(Boolean);
@@ -483,30 +586,55 @@ export default function AdminClient({
 
     const tagCounts = useMemo(() => {
         const counts: Record<string, number> = {};
-        posts.forEach((post) => {
-            (post.tags || []).forEach((tag) => {
+        for (const post of posts) {
+            for (const tag of post.tags || []) {
                 const normalized = tag.trim().toLowerCase();
-                if (normalized) {
-                    counts[normalized] = (counts[normalized] || 0) + 1;
-                }
-            });
-        });
+                if (normalized) counts[normalized] = (counts[normalized] || 0) + 1;
+            }
+        }
         return counts;
     }, [posts]);
 
-    const userRoleStats = useMemo(() => {
-        let adminCount = 0;
-        for (const u of usersList) {
-            if (u.role === 'admin') adminCount += 1;
-        }
-        return {
-            total: usersList.length,
-            adminCount,
-            nonAdminCount: usersList.length - adminCount,
-        };
-    }, [usersList]);
+    const navBadges = useMemo<AdminNavBadgeMap>(
+        () => ({
+            posts: posts.length,
+            tags: availablePostTags.length,
+            shares: loadedTabs.shares ? sharesStats.totalStoriesWithGuests : undefined,
+            users: loadedTabs.users ? usersList.length : undefined,
+            donations: loadedTabs.donations ? donationsSummary.totalCount : undefined,
+        }),
+        [posts.length, availablePostTags.length, loadedTabs, sharesStats.totalStoriesWithGuests, usersList.length, donationsSummary.totalCount]
+    );
 
-    // Memoized Handlers
+    const isActiveRefreshing =
+        activeTab === 'posts'
+            ? isLoadingPosts
+            : activeTab === 'shares'
+                ? isSharesLoading
+                : activeTab === 'users'
+                    ? isUsersLoading || isDeletedAccountsLoading
+                    : activeTab === 'donations'
+                        ? isDonationsLoading
+                        : isCreatingTag || isUpdatingTag;
+
+    const handleHeaderRefresh = useCallback(() => {
+        if (activeTab === 'posts') {
+            void fetchPosts(true);
+            void fetchTags(true);
+        } else if (activeTab === 'shares') {
+            void fetchShares(true);
+        } else if (activeTab === 'users') {
+            void fetchUsers(true);
+            void fetchDeletedAccounts(true);
+        } else if (activeTab === 'tags') {
+            void fetchTags(true);
+            void fetchPosts(true);
+        } else if (activeTab === 'donations') {
+            void fetchDonations(true);
+        }
+    }, [activeTab, fetchPosts, fetchTags, fetchShares, fetchUsers, fetchDeletedAccounts, fetchDonations]);
+
+    // CRUD Handlers
     const handleEditPost = useCallback((p: Post) => {
         setSelectedPost(p);
         setIsEditOpen(true);
@@ -514,10 +642,6 @@ export default function AdminClient({
 
     const handleDeletePost = useCallback((post: Post) => {
         setDeleteTarget({ type: 'post', id: post._id, title: post.title });
-    }, []);
-
-    const handleSearchTagClick = useCallback((tag: string) => {
-        setSearchQuery(tag);
     }, []);
 
     const handleOpenShareDialog = useCallback((p: { id: string; title: string }) => {
@@ -537,69 +661,78 @@ export default function AdminClient({
         void fetchPosts(true);
     }, [fetchPosts]);
 
-    const handlePostUpdated = useCallback((updatedPost?: UpdatedPostPayload | null) => {
-        setIsEditOpen(false);
-        setSelectedPost(null);
-        if (updatedPost && updatedPost._id) {
-            setPosts((prev) =>
-                prev.map((p) =>
-                    p._id === updatedPost._id
-                        ? {
-                              ...p,
-                              title: updatedPost.title ?? p.title,
-                              description: updatedPost.description ?? p.description,
-                              tags: updatedPost.tags ?? p.tags,
-                              author: updatedPost.author ?? p.author,
-                              translator: updatedPost.translator ?? p.translator,
-                              accessType: updatedPost.accessType ?? p.accessType,
-                              images:
-                                  Array.isArray(updatedPost.images) && updatedPost.images.length > 0
-                                      ? [updatedPost.images[0]]
-                                      : p.images,
-                          }
-                        : p
-                )
-            );
-        }
-        delete lastFetchRef.current['posts'];
-        void fetchPosts(true);
-    }, [fetchPosts]);
-
-    const handleDeleteUser = useCallback((targetUser: AdminUser) => {
-        if (targetUser.email === user?.email) {
-            notify.warning('Bạn không thể xóa tài khoản của chính mình.');
-            return;
-        }
-        setDeleteTarget({ type: 'user', id: targetUser._id, email: targetUser.email });
-    }, [user?.email]);
-
-    const handleChangeRole = useCallback(async (targetUser: AdminUser, newRole: 'guest' | 'user' | 'admin') => {
-        if (targetUser.email === user?.email) {
-            notify.warning('Không thể thay đổi vai trò của chính mình.');
-            return;
-        }
-        setUpdatingRoleId(targetUser._id);
-        try {
-            const res = await fetch(`/api/admin/users/${targetUser._id}`, {
-                method: 'PATCH',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ role: newRole }),
-            });
-            if (res.ok) {
-                setUsersList((prev) =>
-                    prev.map((u) => (u._id === targetUser._id ? { ...u, role: newRole } : u))
+    const handlePostUpdated = useCallback(
+        (updatedPost?: UpdatedPostPayload | null) => {
+            setIsEditOpen(false);
+            setSelectedPost(null);
+            if (updatedPost && updatedPost._id) {
+                setPosts((prev) =>
+                    prev.map((p) =>
+                        p._id === updatedPost._id
+                            ? {
+                                  ...p,
+                                  title: updatedPost.title ?? p.title,
+                                  description: updatedPost.description ?? p.description,
+                                  tags: updatedPost.tags ?? p.tags,
+                                  author: updatedPost.author ?? p.author,
+                                  translator: updatedPost.translator ?? p.translator,
+                                  accessType: updatedPost.accessType ?? p.accessType,
+                                  images:
+                                      Array.isArray(updatedPost.images) && updatedPost.images.length > 0
+                                          ? [updatedPost.images[0]]
+                                          : p.images,
+                              }
+                            : p
+                    )
                 );
-                notify.success(`Cập nhật vai trò cho ${targetUser.email} thành công`);
-            } else {
-                const data = await res.json();
-                notify.error(data.error || 'Cập nhật vai trò thất bại');
             }
-        } catch {
-            notify.error('Lỗi kết nối khi cập nhật vai trò');
-        } finally {
-            setUpdatingRoleId(null);
-        }
-    }, [user?.email]);
+            delete lastFetchRef.current['posts'];
+            void fetchPosts(true);
+        },
+        [fetchPosts]
+    );
+
+    const handleDeleteUser = useCallback(
+        (targetUser: AdminUser) => {
+            if (targetUser.email === user?.email) {
+                notify.warning('Bạn không thể xóa tài khoản của chính mình.');
+                return;
+            }
+            setDeleteTarget({ type: 'user', id: targetUser._id, email: targetUser.email });
+        },
+        [user?.email]
+    );
+
+    const handleChangeRole = useCallback(
+        async (targetUser: AdminUser, newRole: 'guest' | 'user' | 'admin') => {
+            if (targetUser.email === user?.email) {
+                notify.warning('Không thể thay đổi vai trò của chính mình.');
+                return;
+            }
+            setUpdatingRoleId(targetUser._id);
+            try {
+                const res = await fetch(`/api/admin/users/${targetUser._id}`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ role: newRole }),
+                });
+                if (res.ok) {
+                    setUsersList((prev) =>
+                        prev.map((u) => (u._id === targetUser._id ? { ...u, role: newRole } : u))
+                    );
+                    notify.success(`Cập nhật vai trò cho ${targetUser.email} thành công`);
+                } else {
+                    const data = await res.json().catch(() => ({}));
+                    notify.error(data.error || 'Cập nhật vai trò thất bại');
+                }
+            } catch {
+                notify.error('Lỗi kết nối khi cập nhật vai trò');
+            } finally {
+                setUpdatingRoleId(null);
+            }
+        },
+        [user?.email]
+    );
 
     const handleConfirmDelete = useCallback(async () => {
         if (!deleteTarget) return;
@@ -623,7 +756,7 @@ export default function AdminClient({
                     notify.success('Đã xóa người dùng');
                     setDeleteTarget(null);
                 } else {
-                    const data = await res.json();
+                    const data = await res.json().catch(() => ({}));
                     notify.error(data.error || 'Xóa thất bại');
                 }
             } else if (deleteTarget.type === 'tag') {
@@ -633,8 +766,30 @@ export default function AdminClient({
                     notify.success(`Đã xóa tag #${deleteTarget.name}`);
                     setDeleteTarget(null);
                 } else {
-                    const data = await res.json();
+                    const data = await res.json().catch(() => ({}));
                     notify.error(data.error || 'Xóa tag thất bại');
+                }
+            } else if (deleteTarget.type === 'donations') {
+                const res = await fetch('/api/admin/donations', {
+                    method: 'DELETE',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ ids: deleteTarget.ids }),
+                });
+                if (res.ok) {
+                    const data = await res.json().catch(() => ({}));
+                    const idSet = new Set(deleteTarget.ids);
+                    setDonations((prev) => prev.filter((item) => !idSet.has(item._id)));
+                    if (data?.summary) {
+                        setDonationsSummary(data.summary);
+                    }
+                    Object.keys(lastFetchRef.current).forEach((key) => {
+                        if (key.startsWith('donations')) delete lastFetchRef.current[key];
+                    });
+                    notify.success(`Đã xóa ${data?.deletedCount ?? deleteTarget.ids.length} giao dịch ủng hộ`);
+                    setDeleteTarget(null);
+                } else {
+                    const data = await res.json().catch(() => ({}));
+                    notify.error(data.error || 'Xóa giao dịch thất bại');
                 }
             }
         } catch (error) {
@@ -663,633 +818,209 @@ export default function AdminClient({
             });
             if (res.ok) {
                 await Promise.all([fetchPosts(true), fetchTags(true)]);
+                notify.success(`Đã đổi tag #${editingTag.oldName} → #${editingTag.newName.trim()}`);
                 setEditingTag(null);
             } else {
-                const data = await res.json();
+                const data = await res.json().catch(() => ({}));
                 notify.error(data.error || 'Cập nhật tag thất bại');
             }
         } catch (error) {
-            console.error('Lỗi khi sửa tag:', error);
+            console.error('Error updating tag:', error);
             notify.error('Đã xảy ra lỗi mạng');
         } finally {
             setIsUpdatingTag(false);
         }
     }, [editingTag, fetchPosts, fetchTags]);
 
-    const handleCreateTag = useCallback(async (e: React.FormEvent) => {
-        e.preventDefault();
-        const tagValue = newTagName.trim();
-        if (!tagValue) return;
-        setIsCreatingTag(true);
-        try {
-            const res = await fetch('/api/tags', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ name: tagValue }),
-            });
-            if (res.ok) {
-                setNewTagName('');
-                await fetchTags(true);
-            } else {
-                const data = await res.json();
-                notify.error(data.error || 'Tạo tag thất bại');
+    const handleCreateTag = useCallback(
+        async (e: React.FormEvent) => {
+            e.preventDefault();
+            const tagValue = newTagName.trim();
+            if (!tagValue) return;
+            setIsCreatingTag(true);
+            try {
+                const res = await fetch('/api/tags', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name: tagValue }),
+                });
+                if (res.ok) {
+                    setNewTagName('');
+                    await fetchTags(true);
+                    notify.success(`Đã tạo tag #${tagValue.toLowerCase()}`);
+                } else {
+                    const data = await res.json().catch(() => ({}));
+                    notify.error(data.error || 'Tạo tag thất bại');
+                }
+            } catch (error) {
+                console.error('Error creating tag:', error);
+                notify.error('Đã xảy ra lỗi mạng');
+            } finally {
+                setIsCreatingTag(false);
             }
-        } catch (error) {
-            console.error('Lỗi khi tạo tag:', error);
-            notify.error('Đã xảy ra lỗi mạng');
-        } finally {
-            setIsCreatingTag(false);
-        }
-    }, [newTagName, fetchTags]);
+        },
+        [newTagName, fetchTags]
+    );
 
     const handleDeleteTag = useCallback((tag: string) => {
         setDeleteTarget({ type: 'tag', id: tag, name: tag });
     }, []);
 
-    const handleNewTagNameChange = useCallback((val: string) => {
-        setNewTagName(val);
+    const handleDonationsLimitChange = useCallback((nextLimit: number) => {
+        if (!lastFetchRef.current[`donations:${nextLimit}`]) {
+            setIsDonationsLoading(true);
+            setDonationsLoadError(null);
+        }
+        setDonationsLimit(nextLimit);
     }, []);
 
-    const handleEditingTagChange = useCallback((val: { oldName: string; newName: string } | null) => {
-        setEditingTag(val);
-    }, []);
-
-    const handleRefreshUsers = useCallback(() => {
-        void fetchUsers(true);
-    }, [fetchUsers]);
-
-    const handleRefreshDeletedAccounts = useCallback(() => {
-        void fetchDeletedAccounts(true);
-    }, [fetchDeletedAccounts]);
-
-    const statCards = useMemo(() => {
-        if (activeTab === 'posts') {
-            return [
-                { label: 'Tổng bài viết', value: posts.length },
-                { label: 'Tác giả', value: availableAuthors.length },
-                { label: 'Trạng thái', value: 'Hoạt động' as const },
-            ];
-        }
-        if (activeTab === 'shares') {
-            return [
-                { label: 'Truyện có khách đọc', value: sharesStats.totalStoriesWithGuests },
-                { label: 'Tài khoản khách', value: sharesStats.totalUniqueGuests },
-                { label: 'Lượt khách đọc', value: sharesStats.totalGuestVisits },
-            ];
-        }
-        return [
-            { label: 'Tổng người dùng', value: userRoleStats.total },
-            { label: 'Quản trị viên', value: userRoleStats.adminCount },
-            { label: 'Người dùng', value: userRoleStats.nonAdminCount },
-        ];
-    }, [activeTab, posts.length, availableAuthors.length, sharesStats, userRoleStats]);
+    const handleRequestDeleteDonations = useCallback(
+        (payload: { ids: string[]; totalAmount: number; label: string }) => {
+            if (payload.ids.length === 0) return;
+            setDeleteTarget({
+                type: 'donations',
+                ids: payload.ids,
+                label: payload.label,
+                totalAmount: payload.totalAmount,
+            });
+        },
+        []
+    );
 
     if (isAuthLoading || isRecheckingAuth || !user || user.role !== 'admin') {
         return (
-            <div className="min-h-screen flex items-center justify-center text-foreground">
-                <Loader2 className="w-8 h-8 animate-spin text-primary" />
+            <div className="min-h-screen min-h-dvh flex items-center justify-center text-foreground">
+                <Loader2 className="w-7 h-7 animate-spin text-muted-foreground" />
             </div>
         );
     }
 
     return (
-        <div className="min-h-screen pt-16 pb-[calc(6rem+env(safe-area-inset-bottom))] lg:pb-0 [scrollbar-gutter:stable] font-sans selection:bg-primary/20">
-            <div className="mx-auto flex w-full max-w-[1600px] gap-4 px-2 py-2 sm:px-4 sm:py-4">
-                {/* Desktop Sidebar */}
-                <aside className="hidden lg:flex w-56 shrink-0 self-start lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto rounded-[8px] border border-border/70 bg-card/95 flex-col z-20">
-                    <div className="p-6">
-                        <h2 className="font-semibold text-lg text-foreground">Quản trị</h2>
-                    </div>
-                    <nav className="px-3 pb-3 space-y-0.5">
-                        <Link
-                            href="/"
-                            className="flex items-center gap-3 px-3 py-2.5 rounded-[8px] text-foreground/90 hover:bg-secondary hover:text-primary transition-colors cursor-pointer"
-                        >
-                            <Home className="w-5 h-5" />
-                            <span>Trang chủ</span>
-                        </Link>
-                        <motion.button
-                            type="button"
-                            onClick={() => handleTabChange('posts')}
-                            whileTap={{ scale: 0.98 }}
-                            transition={TAP_SPRING}
-                            className={`relative w-full flex items-center justify-start gap-3 px-3 py-2.5 rounded-[8px] font-medium transition-colors cursor-pointer ${
-                                activeTab === 'posts'
-                                    ? 'text-primary-foreground'
-                                    : 'text-foreground/90 hover:bg-secondary hover:text-primary'
-                            }`}
-                        >
-                            {activeTab === 'posts' && (
-                                <motion.span
-                                    layoutId="admin-sidebar-active-tab"
-                                    transition={TAB_INDICATOR_SPRING}
-                                    aria-hidden="true"
-                                    className="absolute inset-0 rounded-[8px] bg-primary shadow-lg shadow-primary/20"
-                                />
-                            )}
-                            <span className="relative z-10 flex items-center gap-3">
-                                <FileText className="w-5 h-5" />
-                                <span>Bài viết</span>
-                            </span>
-                        </motion.button>
-                        <motion.button
-                            type="button"
-                            onClick={() => handleTabChange('shares')}
-                            whileTap={{ scale: 0.98 }}
-                            transition={TAP_SPRING}
-                            className={`relative w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-[8px] font-medium transition-colors cursor-pointer ${
-                                activeTab === 'shares'
-                                    ? 'text-primary-foreground'
-                                    : 'text-foreground/90 hover:bg-secondary hover:text-primary'
-                            }`}
-                        >
-                            {activeTab === 'shares' && (
-                                <motion.span
-                                    layoutId="admin-sidebar-active-tab"
-                                    transition={TAB_INDICATOR_SPRING}
-                                    aria-hidden="true"
-                                    className="absolute inset-0 rounded-[8px] bg-primary shadow-lg shadow-primary/20"
-                                />
-                            )}
-                            <div className="relative z-10 flex items-center gap-3">
-                                <Share2 className="w-5 h-5" />
-                                <span>Chia sẻ</span>
-                            </div>
-                            {sharesStats.totalStoriesWithGuests > 0 && (
-                                <span
-                                    className={`relative z-10 text-[11px] px-1.5 py-0.5 rounded-full font-semibold ${
-                                        activeTab === 'shares'
-                                            ? 'bg-primary-foreground text-primary'
-                                            : 'bg-primary/10 text-primary'
-                                    }`}
-                                >
-                                    {sharesStats.totalStoriesWithGuests}
-                                </span>
-                            )}
-                        </motion.button>
-                        <motion.button
-                            type="button"
-                            onClick={() => handleTabChange('tags')}
-                            whileTap={{ scale: 0.98 }}
-                            transition={TAP_SPRING}
-                            className={`relative w-full flex items-center justify-start gap-3 px-3 py-2.5 rounded-[8px] font-medium transition-colors cursor-pointer ${
-                                activeTab === 'tags'
-                                    ? 'text-primary-foreground'
-                                    : 'text-foreground/90 hover:bg-secondary hover:text-primary'
-                            }`}
-                        >
-                            {activeTab === 'tags' && (
-                                <motion.span
-                                    layoutId="admin-sidebar-active-tab"
-                                    transition={TAB_INDICATOR_SPRING}
-                                    aria-hidden="true"
-                                    className="absolute inset-0 rounded-[8px] bg-primary shadow-lg shadow-primary/20"
-                                />
-                            )}
-                            <span className="relative z-10 flex items-center gap-3">
-                                <Tag className="w-5 h-5" />
-                                <span>Quản lý Tag</span>
-                            </span>
-                        </motion.button>
-                        <motion.button
-                            type="button"
-                            onClick={() => handleTabChange('users')}
-                            whileTap={{ scale: 0.98 }}
-                            transition={TAP_SPRING}
-                            className={`relative w-full flex items-center justify-start gap-3 px-3 py-2.5 rounded-[8px] font-medium transition-colors cursor-pointer ${
-                                activeTab === 'users'
-                                    ? 'text-primary-foreground'
-                                    : 'text-foreground/90 hover:bg-secondary hover:text-primary'
-                            }`}
-                        >
-                            {activeTab === 'users' && (
-                                <motion.span
-                                    layoutId="admin-sidebar-active-tab"
-                                    transition={TAB_INDICATOR_SPRING}
-                                    aria-hidden="true"
-                                    className="absolute inset-0 rounded-[8px] bg-primary shadow-lg shadow-primary/20"
-                                />
-                            )}
-                            <span className="relative z-10 flex items-center gap-3">
-                                <Users className="w-5 h-5" />
-                                <span>Người dùng</span>
-                            </span>
-                        </motion.button>
-                    </nav>
-                    <div className="p-4 border-t border-border/70">
-                        <p className="text-xs font-medium text-muted-foreground mb-2">Tài khoản đang hoạt động</p>
-                        <div className="flex items-center gap-3 p-3 rounded-[8px] bg-secondary/70 dark:bg-primary/10">
-                            <div className="relative w-10 h-10 rounded-[8px] overflow-hidden bg-secondary shrink-0">
-                                {user.avatar ? (
-                                    <Image src={getOptimizedImageUrl(user.avatar)} alt={user.name || 'Avatar'} fill className="object-cover" unoptimized />
-                                ) : (
-                                    <User className="w-5 h-5 m-2.5 text-primary/80" />
+        <div className="admin-root font-sans selection:bg-primary/20">
+            <div className="admin-shell">
+                <AdminSidebar
+                    activeTab={activeTab}
+                    onTabChange={handleTabChange}
+                    badges={navBadges}
+                    user={user}
+                />
+
+                <main id="main-content" className="flex-1 min-w-0 flex flex-col">
+                    <AdminHeader
+                        activeTab={activeTab}
+                        isRefreshing={isActiveRefreshing}
+                        onRefresh={handleHeaderRefresh}
+                        onCreatePost={() => setIsCreateDialogOpen(true)}
+                    />
+
+                    <AdminMobileTabs
+                        activeTab={activeTab}
+                        onTabChange={handleTabChange}
+                        badges={navBadges}
+                    />
+
+                    <div className="flex-1 min-w-0" role="tabpanel" aria-label={TAB_PANEL_LABELS[activeTab]}>
+                        <AnimatePresence mode="wait" initial={false}>
+                            <motion.div
+                                key={activeTab}
+                                initial={{ opacity: 0, y: 4 }}
+                                animate={{ opacity: 1, y: 0, transition: { duration: 0.16, ease: ADMIN_EASE_OUT } }}
+                                exit={{ opacity: 0, y: -3, transition: { duration: 0.1, ease: ADMIN_EASE_OUT } }}
+                                className="min-w-0"
+                            >
+                                {activeTab === 'posts' && (
+                                    <PostsTab
+                                        posts={posts}
+                                        isLoading={isLoadingPosts}
+                                        searchQuery={activeTab === 'posts' ? deferredActiveSearch : ''}
+                                        onSearchChange={setActiveTabSearch}
+                                        searchInputRef={searchInputRef}
+                                        availablePostTags={availablePostTags}
+                                        onEditPost={handleEditPost}
+                                        onDeletePost={handleDeletePost}
+                                        onOpenShareDialog={handleOpenShareDialog}
+                                        page={postsPage}
+                                        onPageChange={setPostsPage}
+                                        perPage={postsPerPage}
+                                        onPerPageChange={setPostsPerPage}
+                                    />
                                 )}
-                            </div>
-                            <div className="min-w-0 flex-1">
-                                <p className="text-sm font-medium text-foreground truncate">{user.name || 'Quản trị viên'}</p>
-                                <p className="text-xs text-muted-foreground truncate">{user.email}</p>
-                                <SessionElapsedTime as="p" className="text-xs font-mono text-primary mt-1 tabular-nums" />
-                            </div>
-                        </div>
-                    </div>
-                </aside>
 
-                {/* Main Content Area */}
-                <main className="flex-1 min-w-0 min-h-[calc(100vh-5rem)] rounded-[8px] border border-border/70 bg-card/90 shadow-sm">
-                    {/* Header */}
-                    <header className="min-h-16 bg-card/95 border-b border-border/70 px-3 py-3 sm:px-8 lg:px-10 flex items-start sm:items-center justify-between gap-3 sticky top-14 z-30 rounded-t-[8px]">
-                        <div className="flex min-w-0 flex-1 items-center gap-6">
-                            <div className="min-w-0 lg:hidden">
-                                <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Quản trị</p>
-                                <AnimatePresence mode="wait" initial={false}>
-                                    <motion.h1
-                                        key={activeTab}
-                                        initial={{ opacity: 0, y: 4 }}
-                                        animate={{ opacity: 1, y: 0 }}
-                                        exit={{ opacity: 0, y: -4 }}
-                                        transition={{ duration: 0.14, ease: EASE_OUT }}
-                                        className="truncate text-base font-semibold text-foreground"
-                                    >
-                                        {activeTab === 'posts'
-                                            ? 'Quản lý bài viết'
-                                            : activeTab === 'shares'
-                                                ? 'Quản lý chia sẻ (Khách truy cập)'
-                                                : activeTab === 'users'
-                                                    ? 'Quản lý người dùng'
-                                                    : 'Quản lý thẻ Tag'}
-                                    </motion.h1>
-                                </AnimatePresence>
-                                <p className="mt-0.5 truncate text-[11px] text-muted-foreground">{user.email}</p>
-                            </div>
-                            <div className="hidden lg:flex items-center gap-4">
-                                <AnimatePresence mode="wait" initial={false}>
-                                    <motion.h1
-                                        key={activeTab}
-                                        initial={{ opacity: 0, y: 4 }}
-                                        animate={{ opacity: 1, y: 0 }}
-                                        exit={{ opacity: 0, y: -4 }}
-                                        transition={{ duration: 0.14, ease: EASE_OUT }}
-                                        className="text-lg font-semibold text-foreground"
-                                    >
-                                        {activeTab === 'posts'
-                                            ? 'Quản lý bài viết'
-                                            : activeTab === 'shares'
-                                                ? 'Quản lý chia sẻ (Khách truy cập)'
-                                                : activeTab === 'users'
-                                                    ? 'Quản lý người dùng'
-                                                    : 'Quản lý thẻ Tag'}
-                                    </motion.h1>
-                                </AnimatePresence>
-                                <div className="flex items-center gap-2 px-3 py-1.5 rounded-[8px] bg-card">
-                                    <div className="w-2 h-2 rounded-full bg-emerald-500" />
-                                    <span className="text-xs font-medium text-muted-foreground">Tài khoản đang hoạt động</span>
-                                </div>
-                            </div>
-                        </div>
-                        <div className="flex shrink-0 items-center gap-2">
-                            {activeTab === 'posts' && (
-                                <>
-                                    <motion.div
-                                        whileTap={isLoadingPosts ? undefined : { scale: 0.96 }}
-                                        transition={TAP_SPRING}
-                                        className="inline-flex shrink-0"
-                                    >
-                                        <Button
-                                            type="button"
-                                            variant="outline"
-                                            size="sm"
-                                            onClick={() => { void fetchPosts(true); void fetchTags(true); }}
-                                            disabled={isLoadingPosts}
-                                            className="h-9 rounded-[8px] border-border text-foreground hover:bg-secondary px-2.5 sm:px-3 text-xs"
-                                            title="Tải lại danh sách bài viết"
-                                        >
-                                            <RefreshCw className={`w-3.5 h-3.5 ${isLoadingPosts ? 'animate-spin' : ''} sm:mr-1.5`} />
-                                            <span className="hidden sm:inline">Làm mới</span>
-                                        </Button>
-                                    </motion.div>
-                                    <motion.div
-                                        whileTap={{ scale: 0.96 }}
-                                        transition={TAP_SPRING}
-                                        className="inline-flex shrink-0"
-                                    >
-                                        <Button
-                                            onClick={() => setIsCreateDialogOpen(true)}
-                                            className="h-9 rounded-[8px] bg-primary text-primary-foreground shadow-lg shadow-primary/20 hover:bg-primary/90 px-3 sm:px-5 text-xs sm:text-sm font-medium transition-colors"
-                                        >
-                                            <Plus className="w-4 h-4 sm:mr-2" />
-                                            <span className="hidden min-[380px]:inline">Tạo bài mới</span>
-                                        </Button>
-                                    </motion.div>
-                                </>
-                            )}
-                            {activeTab === 'shares' && (
-                                <motion.div
-                                    whileTap={isSharesLoading ? undefined : { scale: 0.96 }}
-                                    transition={TAP_SPRING}
-                                    className="inline-flex shrink-0"
-                                >
-                                    <Button
-                                        type="button"
-                                        variant="outline"
-                                        size="sm"
-                                        onClick={() => { void fetchShares(true); }}
-                                        disabled={isSharesLoading}
-                                        className="h-9 rounded-[8px] border-border text-foreground hover:bg-secondary px-2.5 sm:px-3 text-xs"
-                                        title="Tải lại danh sách truyện có khách truy cập"
-                                    >
-                                        <RefreshCw className={`w-3.5 h-3.5 ${isSharesLoading ? 'animate-spin' : ''} sm:mr-1.5`} />
-                                        <span className="hidden sm:inline">Làm mới</span>
-                                    </Button>
-                                </motion.div>
-                            )}
-                            {activeTab === 'users' && (
-                                <motion.div
-                                    whileTap={isUsersLoading || isDeletedAccountsLoading ? undefined : { scale: 0.96 }}
-                                    transition={TAP_SPRING}
-                                    className="inline-flex shrink-0"
-                                >
-                                    <Button
-                                        type="button"
-                                        variant="outline"
-                                        size="sm"
-                                        onClick={() => { void fetchUsers(true); void fetchDeletedAccounts(true); }}
-                                        disabled={isUsersLoading || isDeletedAccountsLoading}
-                                        className="h-9 rounded-[8px] border-border text-foreground hover:bg-secondary px-2.5 sm:px-3 text-xs"
-                                        title="Tải lại danh sách người dùng"
-                                    >
-                                        <RefreshCw className={`w-3.5 h-3.5 ${isUsersLoading || isDeletedAccountsLoading ? 'animate-spin' : ''} sm:mr-1.5`} />
-                                        <span className="hidden sm:inline">Làm mới</span>
-                                    </Button>
-                                </motion.div>
-                            )}
-                            {activeTab === 'tags' && (
-                                <motion.div
-                                    whileTap={{ scale: 0.96 }}
-                                    transition={TAP_SPRING}
-                                    className="inline-flex shrink-0"
-                                >
-                                    <Button
-                                        type="button"
-                                        variant="outline"
-                                        size="sm"
-                                        onClick={() => { void fetchTags(true); void fetchPosts(true); }}
-                                        className="h-9 rounded-[8px] border-border text-foreground hover:bg-secondary px-2.5 sm:px-3 text-xs"
-                                        title="Tải lại danh sách thẻ tag"
-                                    >
-                                        <RefreshCw className="w-3.5 h-3.5 sm:mr-1.5" />
-                                        <span className="hidden sm:inline">Làm mới</span>
-                                    </Button>
-                                </motion.div>
-                            )}
-                        </div>
-                    </header>
+                                {activeTab === 'shares' && (
+                                    <SharesTab
+                                        sharedPosts={sharedPosts}
+                                        stats={sharesStats}
+                                        isLoading={isSharesLoading}
+                                        searchQuery={activeTab === 'shares' ? deferredActiveSearch : ''}
+                                        onSearchChange={setActiveTabSearch}
+                                        searchInputRef={searchInputRef}
+                                        onOpenShareDialog={handleOpenShareDialog}
+                                        page={sharesPage}
+                                        onPageChange={setSharesPage}
+                                        accessFilter={sharesAccessFilter}
+                                        onAccessFilterChange={setSharesAccessFilter}
+                                    />
+                                )}
 
-                    {/* Content Body */}
-                    <div className="p-3 sm:p-8 lg:p-10 space-y-4 sm:space-y-6">
-                        {/* Stat Cards */}
-                        {activeTab !== 'tags' && (
-                            <div className="grid grid-cols-3 gap-2 sm:gap-4">
-                                {statCards.map((stat, i) => (
-                                    <motion.div
-                                        key={`${activeTab}-${stat.label}`}
-                                        initial={{ opacity: 0, y: 6 }}
-                                        animate={{ opacity: 1, y: 0 }}
-                                        transition={{ duration: 0.2, delay: i * 0.03, ease: EASE_OUT }}
-                                        className="bg-card p-3 sm:p-5 rounded-[8px] border border-border shadow-sm"
-                                    >
-                                        <p className="text-[10px] sm:text-xs font-medium text-muted-foreground mb-1.5 sm:mb-2 leading-tight">
-                                            {stat.label}
-                                        </p>
-                                        {typeof stat.value === 'number' ? (
-                                            <p className="text-lg sm:text-2xl font-semibold text-foreground">{stat.value}</p>
-                                        ) : (
-                                            <div className="flex items-center gap-1.5 sm:gap-2">
-                                                <div className="w-2 h-2 rounded-full bg-emerald-500" />
-                                                <span className="text-xs sm:text-base font-medium text-foreground">{stat.value}</span>
-                                            </div>
-                                        )}
-                                    </motion.div>
-                                ))}
-                            </div>
-                        )}
+                                {activeTab === 'tags' && (
+                                    <TagsTab
+                                        availablePostTags={availablePostTags}
+                                        tagCounts={tagCounts}
+                                        newTagName={newTagName}
+                                        onNewTagNameChange={setNewTagName}
+                                        isCreatingTag={isCreatingTag}
+                                        onCreateTag={handleCreateTag}
+                                        editingTag={editingTag}
+                                        onEditingTagChange={setEditingTag}
+                                        isUpdatingTag={isUpdatingTag}
+                                        onUpdateTag={handleUpdateTag}
+                                        onDeleteTag={handleDeleteTag}
+                                        searchQuery={activeTab === 'tags' ? deferredActiveSearch : ''}
+                                        onSearchChange={setActiveTabSearch}
+                                        searchInputRef={searchInputRef}
+                                    />
+                                )}
 
-                        {/* Search Input Filter Container */}
-                        <div className="bg-card rounded-[8px] border border-border p-3 sm:p-5">
-                            <div className="relative w-full sm:w-[400px]">
-                                <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-foreground/70 dark:text-neutral-300">
-                                    <Search className="h-4 w-4" />
-                                </span>
-                                <Input
-                                    placeholder={
-                                        activeTab === 'posts'
-                                            ? 'Tìm bài viết, tác giả, tag...'
-                                            : activeTab === 'shares'
-                                                ? 'Tìm tên truyện, tác giả, email khách...'
-                                                : activeTab === 'users'
-                                                    ? 'Tìm tên, email...'
-                                                    : 'Tìm thẻ tag...'
-                                    }
-                                    className="h-10 pl-10 pr-3 py-0 leading-10 bg-background border border-border rounded-[8px] focus-visible:ring-1 focus-visible:ring-primary text-sm text-foreground placeholder:text-foreground/90 dark:placeholder:text-neutral-300"
-                                    value={searchQuery}
-                                    onChange={(e) => setSearchQuery(e.target.value)}
-                                />
-                            </div>
-                        </div>
+                                {activeTab === 'users' && (
+                                    <UsersTab
+                                        currentUserEmail={user.email}
+                                        usersList={usersList}
+                                        isUsersLoading={isUsersLoading}
+                                        usersLoadError={usersLoadError}
+                                        updatingRoleId={updatingRoleId}
+                                        onChangeRole={handleChangeRole}
+                                        onDeleteUser={handleDeleteUser}
+                                        deletedAccounts={deletedAccounts}
+                                        isDeletedAccountsLoading={isDeletedAccountsLoading}
+                                        searchQuery={activeTab === 'users' ? deferredActiveSearch : ''}
+                                        onSearchChange={setActiveTabSearch}
+                                        searchInputRef={searchInputRef}
+                                        usersPage={usersPage}
+                                        onUsersPageChange={setUsersPage}
+                                        deletedAccountsPage={deletedAccountsPage}
+                                        onDeletedAccountsPageChange={setDeletedAccountsPage}
+                                    />
+                                )}
 
-                        {/* Active Tab Only (preserves pagination/filter state without keeping inactive DOM & timers mounted) */}
-                        <div className="w-full">
-                            <AnimatePresence mode="wait" initial={false}>
-                                <motion.div
-                                    key={activeTab}
-                                    initial={{ opacity: 0, y: 4 }}
-                                    animate={{ opacity: 1, y: 0, transition: { duration: 0.18, ease: EASE_OUT } }}
-                                    exit={{ opacity: 0, y: -3, transition: { duration: 0.12, ease: EASE_OUT } }}
-                                    className="w-full"
-                                >
-                                    {activeTab === 'posts' && (
-                                        <PostsTab
-                                            isActive
-                                            posts={posts}
-                                            isLoading={isLoadingPosts}
-                                            searchQuery={deferredSearchQuery}
-                                            onSearchTagClick={handleSearchTagClick}
-                                            availablePostTags={availablePostTags}
-                                            onEditPost={handleEditPost}
-                                            onDeletePost={handleDeletePost}
-                                            onOpenShareDialog={handleOpenShareDialog}
-                                            page={postsPage}
-                                            onPageChange={setPostsPage}
-                                            perPage={postsPerPage}
-                                            onPerPageChange={setPostsPerPage}
-                                        />
-                                    )}
-
-                                    {activeTab === 'shares' && (
-                                        <SharesTab
-                                            isActive
-                                            sharedPosts={sharedPosts}
-                                            isLoading={isSharesLoading}
-                                            searchQuery={deferredSearchQuery}
-                                            onOpenShareDialog={handleOpenShareDialog}
-                                            page={sharesPage}
-                                            onPageChange={setSharesPage}
-                                            accessFilter={sharesAccessFilter}
-                                            onAccessFilterChange={setSharesAccessFilter}
-                                        />
-                                    )}
-
-                                    {activeTab === 'users' && (
-                                        <UsersTab
-                                            isActive
-                                            currentUserEmail={user?.email}
-                                            usersList={usersList}
-                                            isUsersLoading={isUsersLoading}
-                                            usersLoadError={usersLoadError}
-                                            onRefreshUsers={handleRefreshUsers}
-                                            updatingRoleId={updatingRoleId}
-                                            onChangeRole={handleChangeRole}
-                                            onDeleteUser={handleDeleteUser}
-                                            deletedAccounts={deletedAccounts}
-                                            isDeletedAccountsLoading={isDeletedAccountsLoading}
-                                            onRefreshDeletedAccounts={handleRefreshDeletedAccounts}
-                                            searchQuery={deferredSearchQuery}
-                                            usersPage={usersPage}
-                                            onUsersPageChange={setUsersPage}
-                                            deletedAccountsPage={deletedAccountsPage}
-                                            onDeletedAccountsPageChange={setDeletedAccountsPage}
-                                        />
-                                    )}
-
-                                    {activeTab === 'tags' && (
-                                        <TagsTab
-                                            isActive
-                                            availablePostTags={availablePostTags}
-                                            tagCounts={tagCounts}
-                                            newTagName={newTagName}
-                                            onNewTagNameChange={handleNewTagNameChange}
-                                            isCreatingTag={isCreatingTag}
-                                            onCreateTag={handleCreateTag}
-                                            editingTag={editingTag}
-                                            onEditingTagChange={handleEditingTagChange}
-                                            isUpdatingTag={isUpdatingTag}
-                                            onUpdateTag={handleUpdateTag}
-                                            onDeleteTag={handleDeleteTag}
-                                            searchQuery={deferredSearchQuery}
-                                        />
-                                    )}
-                                </motion.div>
-                            </AnimatePresence>
-                        </div>
+                                {activeTab === 'donations' && (
+                                    <DonationsTab
+                                        donations={donations}
+                                        summary={donationsSummary}
+                                        isLoading={isDonationsLoading}
+                                        loadError={donationsLoadError}
+                                        limit={donationsLimit}
+                                        onLimitChange={handleDonationsLimitChange}
+                                        onRequestDelete={handleRequestDeleteDonations}
+                                        searchQuery={activeTab === 'donations' ? deferredActiveSearch : ''}
+                                        onSearchChange={setActiveTabSearch}
+                                        searchInputRef={searchInputRef}
+                                    />
+                                )}
+                            </motion.div>
+                        </AnimatePresence>
                     </div>
                 </main>
             </div>
-
-            {/* Mobile Bottom Navigation */}
-            <nav className="lg:hidden fixed bottom-[calc(0.75rem+env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-40 w-[calc(100%-1rem)] max-w-md rounded-[8px] bg-card/95 border border-border/70 shadow-[0_10px_30px_rgba(0,0,0,0.18)] px-2 py-1.5">
-                <div className="grid grid-cols-5 gap-1">
-                    <Link
-                        href="/"
-                        className="flex flex-col items-center justify-center gap-0.5 rounded-[8px] py-1.5 text-[10px] font-medium text-foreground/80 hover:bg-secondary/70 hover:text-primary transition-colors"
-                        title="Trang chủ"
-                    >
-                        <Home className="w-4 h-4" />
-                        <span>Trang chủ</span>
-                    </Link>
-                    <motion.button
-                        type="button"
-                        onClick={() => handleTabChange('posts')}
-                        whileTap={{ scale: 0.94 }}
-                        transition={TAP_SPRING}
-                        className={`relative flex flex-col items-center justify-center gap-0.5 rounded-[8px] py-1.5 text-[10px] font-medium transition-colors ${
-                            activeTab === 'posts' ? 'text-primary' : 'text-foreground/80 hover:bg-secondary/70 hover:text-primary'
-                        }`}
-                        title="Bài viết"
-                    >
-                        {activeTab === 'posts' && (
-                            <motion.span
-                                layoutId="admin-mobile-active-tab"
-                                transition={TAB_INDICATOR_SPRING}
-                                aria-hidden="true"
-                                className="absolute inset-0 rounded-[8px] bg-secondary"
-                            />
-                        )}
-                        <span className="relative z-10 flex flex-col items-center gap-0.5">
-                            <FileText className="w-4 h-4" />
-                            <span>Bài viết</span>
-                        </span>
-                    </motion.button>
-                    <motion.button
-                        type="button"
-                        onClick={() => handleTabChange('shares')}
-                        whileTap={{ scale: 0.94 }}
-                        transition={TAP_SPRING}
-                        className={`relative flex flex-col items-center justify-center gap-0.5 rounded-[8px] py-1.5 text-[10px] font-medium transition-colors ${
-                            activeTab === 'shares' ? 'text-primary' : 'text-foreground/80 hover:bg-secondary/70 hover:text-primary'
-                        }`}
-                        title="Chia sẻ"
-                    >
-                        {activeTab === 'shares' && (
-                            <motion.span
-                                layoutId="admin-mobile-active-tab"
-                                transition={TAB_INDICATOR_SPRING}
-                                aria-hidden="true"
-                                className="absolute inset-0 rounded-[8px] bg-secondary"
-                            />
-                        )}
-                        <span className="relative z-10 flex flex-col items-center gap-0.5">
-                            <Share2 className="w-4 h-4" />
-                            <span>Chia sẻ</span>
-                        </span>
-                    </motion.button>
-                    <motion.button
-                        type="button"
-                        onClick={() => handleTabChange('tags')}
-                        whileTap={{ scale: 0.94 }}
-                        transition={TAP_SPRING}
-                        className={`relative flex flex-col items-center justify-center gap-0.5 rounded-[8px] py-1.5 text-[10px] font-medium transition-colors ${
-                            activeTab === 'tags' ? 'text-primary' : 'text-foreground/80 hover:bg-secondary/70 hover:text-primary'
-                        }`}
-                        title="Tag"
-                    >
-                        {activeTab === 'tags' && (
-                            <motion.span
-                                layoutId="admin-mobile-active-tab"
-                                transition={TAB_INDICATOR_SPRING}
-                                aria-hidden="true"
-                                className="absolute inset-0 rounded-[8px] bg-secondary"
-                            />
-                        )}
-                        <span className="relative z-10 flex flex-col items-center gap-0.5">
-                            <Tag className="w-4 h-4" />
-                            <span>Tag</span>
-                        </span>
-                    </motion.button>
-                    <motion.button
-                        type="button"
-                        onClick={() => handleTabChange('users')}
-                        whileTap={{ scale: 0.94 }}
-                        transition={TAP_SPRING}
-                        className={`relative flex flex-col items-center justify-center gap-0.5 rounded-[8px] py-1.5 text-[10px] font-medium transition-colors ${
-                            activeTab === 'users' ? 'text-primary' : 'text-foreground/80 hover:bg-secondary/70 hover:text-primary'
-                        }`}
-                        title="Người dùng"
-                    >
-                        {activeTab === 'users' && (
-                            <motion.span
-                                layoutId="admin-mobile-active-tab"
-                                transition={TAB_INDICATOR_SPRING}
-                                aria-hidden="true"
-                                className="absolute inset-0 rounded-[8px] bg-secondary"
-                            />
-                        )}
-                        <span className="relative z-10 flex flex-col items-center gap-0.5">
-                            <Users className="w-4 h-4" />
-                            <span>Người dùng</span>
-                        </span>
-                    </motion.button>
-                </div>
-            </nav>
 
             {/* Dialogs */}
             {isCreateDialogOpen && (
@@ -1318,25 +1049,27 @@ export default function AdminClient({
                 <DeleteConfirmDialog
                     open={!!deleteTarget}
                     onOpenChange={(open) => {
-                        if (!open && !isDeletingTarget) {
-                            setDeleteTarget(null);
-                        }
+                        if (!open && !isDeletingTarget) setDeleteTarget(null);
                     }}
                     onConfirm={handleConfirmDelete}
                     isLoading={isDeletingTarget}
                     title={
-                        deleteTarget?.type === 'user'
+                        deleteTarget.type === 'user'
                             ? 'Xóa người dùng?'
-                            : deleteTarget?.type === 'post'
+                            : deleteTarget.type === 'post'
                                 ? 'Xóa bài viết?'
-                                : 'Xóa thẻ tag?'
+                                : deleteTarget.type === 'donations'
+                                    ? 'Xóa giao dịch ủng hộ?'
+                                    : 'Xóa thẻ tag?'
                     }
                     description={
-                        deleteTarget?.type === 'user'
+                        deleteTarget.type === 'user'
                             ? `Bạn có chắc chắn muốn xóa người dùng "${deleteTarget.email}"? Hành động này không thể hoàn tác.`
-                            : deleteTarget?.type === 'post'
-                                ? `Bạn có chắc chắn muốn xóa bài viết "${deleteTarget?.title || ''}"? Hành động này không thể hoàn tác.`
-                                : `Bạn có chắc muốn xóa thẻ tag "#${deleteTarget?.name || ''}" khỏi toàn bộ ${tagCounts[deleteTarget?.name || ''] || 0} bài viết? Hành động này không thể hoàn tác.`
+                            : deleteTarget.type === 'post'
+                                ? `Bạn có chắc chắn muốn xóa bài viết "${deleteTarget.title}"? Hành động này không thể hoàn tác.`
+                                : deleteTarget.type === 'donations'
+                                    ? `Bạn có chắc chắn muốn xóa ${deleteTarget.label} (tổng ${formatVnd(deleteTarget.totalAmount)})? Liên kết trên hóa đơn sẽ được gỡ nhưng trạng thái đã thanh toán vẫn giữ nguyên. Hành động này không thể hoàn tác.`
+                                    : `Bạn có chắc muốn xóa thẻ tag "#${deleteTarget.name}" khỏi toàn bộ ${tagCounts[deleteTarget.name] || 0} bài viết? Hành động này không thể hoàn tác.`
                     }
                     confirmLabel={isDeletingTarget ? 'Đang xóa...' : 'Xóa'}
                 />
@@ -1348,7 +1081,7 @@ export default function AdminClient({
                         setIsShareDialogOpen(open);
                         if (!open) {
                             setSelectedSharePost(null);
-                            if (hasVisitedShares) {
+                            if (loadedTabs.shares) {
                                 void fetchShares(true);
                             }
                         }

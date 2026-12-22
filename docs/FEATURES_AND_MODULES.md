@@ -81,10 +81,10 @@ Tài liệu tổng hợp toàn bộ tính năng hướng người dùng, tính n
 
 ### 1.7. Quản trị `/admin` ([`AdminClient.tsx`](../src/app/admin/AdminClient.tsx)) & `/products` ([`products/page.tsx`](../src/app/products/page.tsx), [`ProductsClient.tsx`](../src/app/products/ProductsClient.tsx))
 
-Trang `/admin` được bảo vệ bởi [`proxy.ts`](../src/proxy.ts) (tự chuyển qua `/api/auth/refresh` nếu token cookie cũ chưa cập nhật role `admin`) và kiểm tra lại `verifySiteAccessToken` + `getCurrentUser()` trên server trước khi load dữ liệu ban đầu qua [`getInitialAdminData`](../src/lib/adminCatalog.ts). Giao diện gồm **4 tab**:
+Trang `/admin` được bảo vệ bởi [`proxy.ts`](../src/proxy.ts) (tự chuyển qua `/api/auth/refresh` nếu token cookie cũ chưa cập nhật role `admin`) và kiểm tra lại `verifySiteAccessToken` + `getCurrentUser()` trên server trước khi load dữ liệu ban đầu qua [`getInitialAdminData`](../src/lib/adminCatalog.ts). Giao diện thiết kế lại theo hướng **Editorial Studio Console** (`src/app/admin/admin.css` + `src/app/admin/components/*`, sử dụng CSS container queries `@container` theo nội dung thay cho `useIsDesktop()`, range media queries `em` 3 hình dạng: thanh tab ngang `< 46em` / icon rail `46em–68em` / sidebar `>= 68em`, fluid `clamp()` zoom-safe, đồng bộ URL `?tab=`, tìm kiếm riêng theo từng tab kèm phím tắt `/`), gồm **5 tab**:
 
 1. **Tab `Bài viết` ([`PostsTab.tsx`](../src/app/admin/tabs/PostsTab.tsx)):**
-   - Bảng/thẻ danh sách truyện (desktop table / mobile cards), lọc nhanh theo tag hoặc tìm kiếm deferred, đổi số dòng (`10`/`15`/`30`/`Tất cả`), chuyển nhanh trạng thái Công khai/Hạn chế, mở Chia sẻ, Sửa, Xóa.
+   - KPI strip (Tổng · Công khai · Hạn chế), lọc nhanh `Tất cả / Công khai / Hạn chế`, sắp xếp (`Mới nhất`, `Cũ nhất`, `A→Z`, `Z→A`), bộ lọc tag dạng dải đóng/mở gọn, đổi số dòng qua `@base-ui/react` `Select` (`10`/`15`/`30`/`Tất cả`), bảng hairline (`>= 43rem`) hoặc card (`< 43rem`) với bìa chuẩn `aspect-[3/4] object-top`.
    - **Tạo bài viết ([`CreatePostForm.tsx`](../src/components/CreatePostForm.tsx)):** Quy trình 2 bước: (1) Tạo metadata truyện (`POST /api/posts`) -> (2) Thêm từng chương có thể chạy ngầm (`processBackgroundChapterSave` hiển thị trên [`UploadProgressWidget`](../src/components/UploadProgressWidget.tsx) + báo tiến độ Telegram qua `/api/telegram/progress`). Nếu đóng dialog khi chưa lưu chương nào, tự động dọn truyện nháp qua `DELETE /api/posts/[id]?isDraft=true`.
    - **Chỉnh sửa truyện ([`EditPostForm.tsx`](../src/components/EditPostForm.tsx)):**
      - **Upload ảnh lên Cloudflare Worker ([`uploadService.ts`](../src/lib/uploadService.ts)):** Nén WebP trên trình duyệt (`browser-image-compression`, tối đa 0.8MB / 2048px, `COMPRESS_CONCURRENCY = 4`), lấy JWT ngắn hạn `scope: 'upload'` từ `/api/auth/token`, chia batch 6 ảnh gửi song song tối đa 3 batch tới `POST <worker>/upload` (batch 0 chạy trước để tạo đúng 1 thư mục Drive), lưu về DB dưới dạng `/api/image/<fileId>`.
@@ -93,12 +93,13 @@ Trang `/admin` được bảo vệ bởi [`proxy.ts`](../src/proxy.ts) (tự chu
      - **"Chuẩn hoá & Tải lại" (`handleReuploadChapterImages`):** Tải các ảnh cũ trong chương qua `/api/image/<id>?raw=1`, đổi tên chuẩn `<ten_truyen>_chap_<so_chuong>_<001>.webp` (gắn cờ `skipCompression = true`) và đánh dấu là ảnh mới để admin bấm "Lưu thay đổi" tải lại gọn gàng.
      - **Optimistic Locking:** Gửi kèm `expectedUpdatedAt` trong `PUT /api/posts/[id]` để phát hiện xung đột (`409 Conflict`) nếu bài bị chỉnh sửa đồng thời; tự động đổi tên thư mục truyện/chương hoặc xóa thư mục Drive ở nền qua `after()`.
 2. **Tab `Chia sẻ` ([`SharesTab.tsx`](../src/app/admin/tabs/SharesTab.tsx)):**
-   - Gọi `GET /api/admin/shares` hiển thị thống kê khách (`guest`) đã truy cập: tổng truyện có khách đọc, số tài khoản khách duy nhất, tổng lượt truy cập, thời gian đọc tích lũy (`formatReadingTime`) và lần truy cập gần nhất; lọc theo `Tất cả` / `Hạn chế` / `Công khai`, mở nhanh [`ShareDialog`](../src/components/ShareDialog.tsx) để cấp/thu hồi quyền theo toàn truyện hoặc từng chương.
-3. **Tab `Quản lý Tag` ([`TagsTab.tsx`](../src/app/admin/tabs/TagsTab.tsx)):**
-   - CRUD thẻ thể loại qua `/api/tags`. Đổi tên hoặc xóa tag tự động cập nhật hàng loạt trên toàn bộ truyện (`Post.collection.updateMany`) và xóa cache liên quan.
+   - Gọi `GET /api/admin/shares` hiển thị thống kê khách (`guest`) đã truy cập: tổng truyện có khách đọc, số tài khoản khách duy nhất, tổng lượt truy cập, thời gian đọc tích lũy (`formatReadingTime`) và lần truy cập gần nhất; lọc theo `Tất cả` / `Hạn chế` / `Công khai`, container query `49rem`, mở nhanh [`ShareDialog`](../src/components/ShareDialog.tsx) để cấp/thu hồi quyền theo toàn truyện hoặc từng chương.
+3. **Tab `Thẻ Tag` ([`TagsTab.tsx`](../src/app/admin/tabs/TagsTab.tsx)):**
+   - CRUD thẻ thể loại qua `/api/tags` trên lưới responsive tự co giãn (`auto-fill minmax(min(17rem, 100%), 1fr)`), KPI 3 ô (Tổng · Đang dùng · Chưa dùng), sửa inline hỗ trợ `Enter`/`Escape`, nút thao tác chỉ ẩn chờ hover trên thiết bị có chuột. Đổi tên hoặc xóa tag tự động cập nhật hàng loạt trên toàn bộ truyện (`Post.collection.updateMany`) và xóa cache liên quan.
 4. **Tab `Người dùng` ([`UsersTab.tsx`](../src/app/admin/tabs/UsersTab.tsx)):**
-   - Quản lý danh sách tài khoản (`GET /api/admin/users`), đổi vai trò RBAC (`guest` / `user` / `admin` qua `UserRoleSelect` -> `PATCH /api/admin/users/[id]`, chặn tự hạ quyền hoặc đụng root admin `ADMIN_USERNAME`), xóa người dùng (kèm dọn `Bookmark`).
-   - Bảng **Tài khoản bị xóa tự động (chưa xác thực)** (`GET /api/admin/deleted-accounts`) lưu lịch sử các tài khoản quá hạn 24h (`login` / `verify` / `system`).
+   - Tách 2 sub-tab gọn gàng: **Hiện tại** (`GET /api/admin/users`, lọc vai trò `Tất cả / Admin / User / Guest`, container query `53rem`, gộp email dưới tên, đổi vai trò RBAC qua `UserRoleSelect` -> `PATCH /api/admin/users/[id]`, xóa kèm dọn `Bookmark`) và **Đã xóa tự động** (`GET /api/admin/deleted-accounts`, container query `48.75rem`, lưu lịch sử tài khoản chưa xác thực quá hạn 24h).
+5. **Tab `Ủng hộ` ([`DonationsTab.tsx`](../src/app/admin/tabs/DonationsTab.tsx)):**
+   - Gọi `GET /api/admin/donations?limit=...` hiển thị KPI (Tổng giao dịch · Tổng tiền nhận · Khớp mã `ST`), tìm kiếm theo tên/lời nhắn/mã `ST`, lọc `Tất cả / Khớp mã / Khác`, chọn giới hạn `50 / 100 / 200 / 500` bản ghi, hỗ trợ chọn nhiều / xóa từng dòng / xóa đang lọc qua `DELETE /api/admin/donations` kèm hộp thoại xác nhận, container query `49.75rem`.
 
 ---
 
@@ -120,7 +121,7 @@ Trang `/admin` được bảo vệ bởi [`proxy.ts`](../src/proxy.ts) (tự chu
 | [`src/app/contact/page.tsx`](../src/app/contact/page.tsx) | Client Page | Public | Form liên hệ gửi qua `POST /api/contact`. |
 | [`src/app/donate/page.tsx`](../src/app/donate/page.tsx) & [`DonateClient.tsx`](../src/app/donate/DonateClient.tsx) | Server + Client Page | Public | Trang ủng hộ VietQR BIDV 3 bước + polling thanh toán tự động. |
 | [`src/app/products/page.tsx`](../src/app/products/page.tsx) & [`ProductsClient.tsx`](../src/app/products/ProductsClient.tsx) | Server + Client Page | Admin (`proxy.ts` + Server Component + client guard) | Trang "Quản lý danh sách" dành cho Admin: xác minh `verifySiteAccessToken` + `getCurrentUser()` trên server, tìm kiếm, tạo truyện mới, sửa/xóa nhanh qua `PostCard`. |
-| [`src/app/admin/page.tsx`](../src/app/admin/page.tsx), [`AdminClient.tsx`](../src/app/admin/AdminClient.tsx), [`types.ts`](../src/app/admin/types.ts) & [`tabs/*`](../src/app/admin/tabs/PostsTab.tsx) | Server + Client Page | Admin | Bảng điều khiển quản trị 4 tab ([`PostsTab`](../src/app/admin/tabs/PostsTab.tsx), [`SharesTab`](../src/app/admin/tabs/SharesTab.tsx), [`TagsTab`](../src/app/admin/tabs/TagsTab.tsx), [`UsersTab`](../src/app/admin/tabs/UsersTab.tsx)). |
+| [`src/app/admin/page.tsx`](../src/app/admin/page.tsx), [`AdminClient.tsx`](../src/app/admin/AdminClient.tsx), [`admin.css`](../src/app/admin/admin.css), [`types.ts`](../src/app/admin/types.ts), [`components/*`](../src/app/admin/components/AdminSidebar.tsx) & [`tabs/*`](../src/app/admin/tabs/PostsTab.tsx) | Server + Client Page | Admin | Bảng điều khiển quản trị 5 tab ([`PostsTab`](../src/app/admin/tabs/PostsTab.tsx), [`SharesTab`](../src/app/admin/tabs/SharesTab.tsx), [`TagsTab`](../src/app/admin/tabs/TagsTab.tsx), [`UsersTab`](../src/app/admin/tabs/UsersTab.tsx), [`DonationsTab`](../src/app/admin/tabs/DonationsTab.tsx)) với CSS container queries theo nội dung, URL `?tab=` sync và responsive 3 hình dạng. |
 
 ---
 
@@ -152,7 +153,7 @@ Trang `/admin` được bảo vệ bởi [`proxy.ts`](../src/proxy.ts) (tự chu
 
 | Component | File | Sử dụng tại & Mô tả |
 | :--- | :--- | :--- |
-| `SiteNav` | [`src/components/SiteNav.tsx`](../src/components/SiteNav.tsx) | Header cố định (ẩn trên `/posts/*` và trang chủ khi chưa đăng nhập), thanh tiến trình cuộn (`ScrollProgress`), menu tài khoản, mobile drawer. |
+| `SiteNav` | [`src/components/SiteNav.tsx`](../src/components/SiteNav.tsx) | Header cố định (ẩn trên `/posts/*`, `/admin` và trang chủ khi chưa đăng nhập), thanh tiến trình cuộn (`ScrollProgress`), menu tài khoản, mobile drawer. |
 | `SitePreloader` | [`src/components/SitePreloader.tsx`](../src/components/SitePreloader.tsx) | Màn hình chờ lần đầu trong phiên (`sessionStorage` `lubu:preloader-seen`), sticker hoạt ảnh + bong bóng chat + `SakugaProgressBar`. |
 | `SakugaProgressBar` | [`src/components/SakugaProgressBar.tsx`](../src/components/SakugaProgressBar.tsx) | Thanh tiến trình Canvas anime VFX (mây cuộn, sỏi nảy, chữ SFX manga `gogo`/`don`, tia sáng). Dùng bởi `SitePreloader`. |
 | `AuthDialog` | [`src/components/AuthDialog.tsx`](../src/components/AuthDialog.tsx) | Dialog đăng nhập, đăng ký OTP, xác thực OTP, bước nhập mã PIN và mascot tương tác. |

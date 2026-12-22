@@ -187,7 +187,7 @@ export function Pagination({
             value={jumpValue}
             onChange={(e) => setJumpValue(e.target.value)}
             placeholder={`1-${totalPages}`}
-            className="h-8 w-20 rounded-[8px] border border-border bg-background px-2 text-center text-xs tabular-nums text-foreground focus:outline-none focus:ring-1 focus:ring-primary [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+            className="h-8 w-20 rounded-[8px] border border-border bg-background px-2 text-center text-base [@media(pointer:fine)]:text-xs tabular-nums text-foreground focus:outline-none focus:ring-1 focus:ring-primary [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
           />
           <motion.div
             whileTap={jumpValue === '' ? undefined : { scale: 0.95 }}

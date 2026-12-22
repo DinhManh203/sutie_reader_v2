@@ -1,0 +1,369 @@
+@layer components {
+  /* Fluid tokens (zoom-safe, 360px -> 1280px, generated via responsive-strategy CLI) */
+  .admin-root {
+    --admin-gutter: clamp(0.5rem, 0.3043rem + 0.8696vw, 1rem);
+    --admin-header-px: clamp(1rem, 0.8043rem + 0.8696vw, 1.5rem);
+    --admin-section-pad: clamp(0.75rem, 0.4565rem + 1.3043vw, 1.5rem);
+    --admin-gap: clamp(0.75rem, 0.6522rem + 0.4348vw, 1rem);
+    --admin-title-size: clamp(1.125rem, 1.0272rem + 0.4348vw, 1.375rem);
+    --admin-header-h: 4rem;
+
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding-top: max(var(--admin-gutter), env(safe-area-inset-top));
+    padding-left: max(var(--admin-gutter), env(safe-area-inset-left));
+    padding-right: max(var(--admin-gutter), env(safe-area-inset-right));
+    padding-bottom: max(var(--admin-gutter), env(safe-area-inset-bottom));
+    scrollbar-gutter: stable;
+  }
+
+  /* Single hairline workspace shell: mobile-first stacked, rail at 46em, full sidebar at 68em */
+  .admin-shell {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: 90rem;
+    min-height: calc(100vh - var(--admin-gutter) * 2);
+    min-height: calc(
+      100dvh - max(var(--admin-gutter), env(safe-area-inset-top)) -
+        max(var(--admin-gutter), env(safe-area-inset-bottom))
+    );
+    margin-inline: auto;
+    border-radius: 8px;
+    border: 1px solid color-mix(in oklab, var(--border) 75%, transparent);
+    background-color: color-mix(in oklab, var(--card) 92%, transparent);
+  }
+
+  .admin-sidebar {
+    display: none;
+  }
+
+  .admin-mobile-tabs {
+    display: block;
+    position: sticky;
+    top: calc(env(safe-area-inset-top, 0px) + var(--admin-header-h, 4rem));
+    z-index: 20;
+  }
+
+  .admin-header {
+    position: sticky;
+    top: env(safe-area-inset-top, 0px);
+    padding-inline: var(--admin-header-px);
+    padding-block: 0.75rem;
+    min-height: var(--admin-header-h);
+  }
+
+  .admin-title {
+    font-size: var(--admin-title-size);
+    line-height: 1.25;
+  }
+
+  .admin-section {
+    padding: var(--admin-section-pad);
+  }
+
+  .admin-kpi-strip {
+    padding-inline: var(--admin-header-px);
+    padding-block: 0.875rem;
+  }
+
+  .admin-toolbar {
+    padding-inline: var(--admin-header-px);
+    padding-block: 0.75rem;
+    gap: var(--admin-gap);
+  }
+
+  /* Rail shell: 46em (736px) = 64px rail + 640px min workspace + 32px outer gutter */
+  @media (width >= 46em) {
+    .admin-shell {
+      flex-direction: row;
+      align-items: stretch;
+    }
+
+    .admin-sidebar {
+      display: flex;
+      flex-direction: column;
+      flex: 0 0 4rem;
+      width: 4rem;
+      position: sticky;
+      top: max(var(--admin-gutter), env(safe-area-inset-top));
+      align-self: flex-start;
+      height: calc(100vh - var(--admin-gutter) * 2);
+      height: calc(
+        100dvh - max(var(--admin-gutter), env(safe-area-inset-top)) -
+          max(var(--admin-gutter), env(safe-area-inset-bottom))
+      );
+      overflow-y: auto;
+      border-right: 1px solid color-mix(in oklab, var(--border) 65%, transparent);
+      border-top-left-radius: 8px;
+      border-bottom-left-radius: 8px;
+    }
+
+    .admin-sidebar-expanded-only {
+      display: none;
+    }
+
+    .admin-sidebar-item {
+      justify-content: center;
+      padding-inline: 0.5rem;
+    }
+
+    .admin-sidebar-section-label {
+      display: none;
+    }
+
+    .admin-sidebar-footer-card {
+      justify-content: center;
+      padding: 0.5rem;
+    }
+
+    .admin-sidebar-rail-mark {
+      display: flex;
+    }
+
+    .admin-mobile-tabs {
+      display: none;
+    }
+  }
+
+  /* Full sidebar: 68em (1088px) = 232px sidebar + 800px workspace + 32px gutter + 24px headroom */
+  @media (width >= 68em) {
+    .admin-sidebar {
+      flex: 0 0 14.5rem;
+      width: 14.5rem;
+    }
+
+    .admin-sidebar-expanded-only {
+      display: revert;
+    }
+
+    .admin-sidebar-expanded-flex {
+      display: flex;
+    }
+
+    .admin-sidebar-item {
+      justify-content: space-between;
+      padding-inline: 0.75rem;
+    }
+
+    .admin-sidebar-section-label {
+      display: block;
+    }
+
+    .admin-sidebar-footer-card {
+      justify-content: flex-start;
+      padding: 0.625rem;
+    }
+
+    .admin-sidebar-rail-mark {
+      display: none;
+    }
+  }
+
+  @media (width < 68em) {
+    .admin-sidebar-expanded-flex {
+      display: none;
+    }
+  }
+
+  /* Short landscape viewports (e.g. phone 844x390): keep fixed chrome compact */
+  @media (height < 30em) {
+    .admin-root {
+      --admin-header-h: 3rem;
+    }
+
+    .admin-header {
+      padding-block: 0.375rem;
+    }
+
+    .admin-mobile-tabs-inner {
+      padding-block: 0.25rem;
+    }
+  }
+
+  /* Input modality: hover reveals only on fine pointers, coarse pointers get comfortable targets */
+  .admin-hover-reveal {
+    opacity: 1;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .admin-hover-reveal {
+      opacity: 0;
+      transition: opacity 0.16s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .admin-reveal-parent:hover .admin-hover-reveal,
+    .admin-reveal-parent:focus-within .admin-hover-reveal {
+      opacity: 1;
+    }
+  }
+
+  @media (any-pointer: coarse) {
+    .admin-touch-target {
+      min-width: 2.75rem;
+      min-height: 2.75rem;
+    }
+
+    .admin-touch-row-btn {
+      min-height: 2.5rem;
+    }
+  }
+
+  /* Content-measured container queries (tables <-> cards) */
+  .admin-cq-posts {
+    container: posts / inline-size;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .admin-posts-table {
+    display: none;
+  }
+
+  .admin-posts-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 0.625rem;
+  }
+
+  @container posts (width >= 43rem) {
+    .admin-posts-table {
+      display: block;
+    }
+
+    .admin-posts-cards {
+      display: none;
+    }
+  }
+
+  .admin-cq-shares {
+    container: shares / inline-size;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .admin-shares-table {
+    display: none;
+  }
+
+  .admin-shares-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  @container shares (width >= 49rem) {
+    .admin-shares-table {
+      display: block;
+    }
+
+    .admin-shares-cards {
+      display: none;
+    }
+  }
+
+  .admin-cq-users {
+    container: users / inline-size;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .admin-users-table {
+    display: none;
+  }
+
+  .admin-users-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 0.625rem;
+  }
+
+  @container users (width >= 53rem) {
+    .admin-users-table {
+      display: block;
+    }
+
+    .admin-users-cards {
+      display: none;
+    }
+  }
+
+  .admin-cq-deleted {
+    container: deleted / inline-size;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .admin-deleted-table {
+    display: none;
+  }
+
+  .admin-deleted-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 0.625rem;
+  }
+
+  @container deleted (width >= 48.75rem) {
+    .admin-deleted-table {
+      display: block;
+    }
+
+    .admin-deleted-cards {
+      display: none;
+    }
+  }
+
+  .admin-cq-donations {
+    container: donations / inline-size;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .admin-donations-table {
+    display: none;
+  }
+
+  .admin-donations-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 0.625rem;
+  }
+
+  @container donations (width >= 49.75rem) {
+    .admin-donations-table {
+      display: block;
+    }
+
+    .admin-donations-cards {
+      display: none;
+    }
+  }
+
+  .admin-sidebar-rail-mark {
+    display: none;
+  }
+
+  /* Safe text wrapping for user-supplied emails, codes, URLs */
+  .admin-wrap-anywhere {
+    overflow-wrap: anywhere;
+  }
+
+  /* Print cleanup */
+  @media print {
+    .admin-root {
+      padding: 0;
+    }
+
+    .admin-shell {
+      border: 0;
+      background: transparent;
+      max-width: none;
+    }
+
+    .admin-sidebar,
+    .admin-mobile-tabs {
+      display: none;
+    }
+  }
+}

@@ -1,486 +1,469 @@
 'use client';
 
-import { useState, useMemo, memo } from 'react';
+import { useMemo, memo, type RefObject } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { motion } from 'motion/react';
-import { Button } from '@/components/ui/button';
-import { Pagination } from '@/components/Pagination';
 import {
-    Share2,
-    Lock,
-    Globe,
-    ExternalLink,
     Clock,
-    UserCheck,
-    Users,
+    ExternalLink,
     FileText,
     Loader2,
+    Share2,
+    UserCheck,
+    Users,
 } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Pagination } from '@/components/Pagination';
 import { getOptimizedImageUrl } from '@/lib/utils';
-import { useIsDesktop } from '@/hooks/use-media-query';
-import { SharedStoryPost, formatGuestAccessTime, formatReadingTime } from '../types';
-
-const EASE_OUT = [0.16, 1, 0.3, 1] as const;
-const FILTER_SPRING = { type: 'spring' as const, stiffness: 420, damping: 32 };
-const TAP_SPRING = { type: 'spring' as const, stiffness: 500, damping: 30 };
+import {
+    ADMIN_EASE_OUT,
+    formatGuestAccessTime,
+    formatReadingTime,
+    type SharedStoryPost,
+    type SharesStats,
+} from '../types';
+import {
+    AccessBadge,
+    AdminEmptyState,
+    KpiStrip,
+    SearchField,
+    SegmentedFilter,
+} from '../components/AdminControls';
 
 interface SharesTabProps {
-    isActive: boolean;
     sharedPosts: SharedStoryPost[];
+    stats: SharesStats;
     isLoading: boolean;
     searchQuery: string;
+    onSearchChange: (val: string) => void;
+    searchInputRef?: RefObject<HTMLInputElement | null>;
     onOpenShareDialog: (post: { id: string; title: string }) => void;
-    page?: number;
-    onPageChange?: (page: number) => void;
-    accessFilter?: 'all' | 'restricted' | 'public';
-    onAccessFilterChange?: (filter: 'all' | 'restricted' | 'public') => void;
+    page: number;
+    onPageChange: (page: number) => void;
+    accessFilter: 'all' | 'restricted' | 'public';
+    onAccessFilterChange: (filter: 'all' | 'restricted' | 'public') => void;
 }
 
-export const SharesTab = memo(
-    function SharesTab({
-        isActive,
-        sharedPosts,
-        isLoading,
-        searchQuery,
-        onOpenShareDialog,
-        page: controlledPage,
-        onPageChange,
-        accessFilter: controlledAccessFilter,
-        onAccessFilterChange,
-    }: SharesTabProps) {
-        const isDesktop = useIsDesktop();
-        const [internalPage, setInternalPage] = useState(1);
-        const [internalAccessFilter, setInternalAccessFilter] = useState<'all' | 'restricted' | 'public'>('all');
+const ROWS_PER_PAGE = 10;
 
-        const sharesPage = controlledPage ?? internalPage;
-        const setSharesPage = onPageChange ?? setInternalPage;
-        const sharesAccessFilter = controlledAccessFilter ?? internalAccessFilter;
-        const setSharesAccessFilter = onAccessFilterChange ?? setInternalAccessFilter;
+export const SharesTab = memo(function SharesTab({
+    sharedPosts,
+    stats,
+    isLoading,
+    searchQuery,
+    onSearchChange,
+    searchInputRef,
+    onOpenShareDialog,
+    page,
+    onPageChange,
+    accessFilter,
+    onAccessFilterChange,
+}: SharesTabProps) {
+    const lowercaseSearch = useMemo(() => searchQuery.trim().toLowerCase(), [searchQuery]);
 
-        const lowercaseSearch = useMemo(() => searchQuery.trim().toLowerCase(), [searchQuery]);
+    const kpiItems = useMemo(
+        () => [
+            { label: 'Truyện có khách đọc', value: stats.totalStoriesWithGuests },
+            { label: 'Tài khoản khách', value: stats.totalUniqueGuests },
+            { label: 'Lượt khách đọc', value: stats.totalGuestVisits },
+        ],
+        [stats]
+    );
 
-        const indexedSharedPosts = useMemo(
-            () =>
-                sharedPosts.map((post) => ({
-                    post,
-                    searchText: [
-                        post.title,
-                        post.author,
-                        post.translator || '',
-                        ...post.guestUsers.flatMap((u) => [u.email, u.name]),
-                    ]
-                        .join(' ')
-                        .toLowerCase(),
-                })),
-            [sharedPosts]
-        );
+    const indexedSharedPosts = useMemo(
+        () =>
+            sharedPosts.map((post) => ({
+                post,
+                searchText: [
+                    post.title,
+                    post.author,
+                    post.translator || '',
+                    ...post.guestUsers.flatMap((u) => [u.email, u.name]),
+                ]
+                    .join(' ')
+                    .toLowerCase(),
+            })),
+        [sharedPosts]
+    );
 
-        const filteredSharedPosts = useMemo(() => {
-            return indexedSharedPosts
-                .filter(({ post, searchText }) => {
-                    const matchesFilter =
-                        sharesAccessFilter === 'all' || post.accessType === sharesAccessFilter;
-                    if (!matchesFilter) return false;
-                    return !lowercaseSearch || searchText.includes(lowercaseSearch);
-                })
-                .map(({ post }) => post);
-        }, [indexedSharedPosts, lowercaseSearch, sharesAccessFilter]);
+    const filterCounts = useMemo(() => {
+        let restricted = 0;
+        let pub = 0;
+        for (const p of sharedPosts) {
+            if (p.accessType === 'public') pub += 1;
+            else restricted += 1;
+        }
+        return { restricted, pub };
+    }, [sharedPosts]);
 
-        const totalSharesPages = Math.max(1, Math.ceil(filteredSharedPosts.length / 10));
-        const activePage = Math.min(sharesPage, totalSharesPages);
-        const paginatedSharedPosts = useMemo(() => {
-            return filteredSharedPosts.slice((activePage - 1) * 10, activePage * 10);
-        }, [filteredSharedPosts, activePage]);
+    const filteredSharedPosts = useMemo(() => {
+        return indexedSharedPosts
+            .filter(({ post, searchText }) => {
+                if (accessFilter !== 'all' && post.accessType !== accessFilter) return false;
+                return !lowercaseSearch || searchText.includes(lowercaseSearch);
+            })
+            .map(({ post }) => post);
+    }, [indexedSharedPosts, lowercaseSearch, accessFilter]);
 
-        return (
-            <div className={isActive ? 'space-y-4' : 'hidden'} aria-hidden={!isActive}>
-                {/* Filter mode bar */}
-                <div className="flex items-center justify-between gap-3 px-3 py-2 sm:px-4 rounded-[8px] bg-card/60 border border-border/60">
-                    <span className="text-xs text-muted-foreground font-medium">Chế độ hiển thị:</span>
-                    <div className="flex items-center gap-1.5">
-                        {(['all', 'restricted', 'public'] as const).map((filterVal) => (
-                            <motion.button
-                                key={filterVal}
-                                type="button"
-                                whileTap={{ scale: 0.96 }}
-                                transition={TAP_SPRING}
-                                onClick={() => {
-                                    setSharesAccessFilter(filterVal);
-                                    setSharesPage(1);
-                                }}
-                                className={`relative px-3 py-1.5 rounded-[8px] text-xs font-medium transition-colors cursor-pointer ${
-                                    sharesAccessFilter === filterVal
-                                        ? 'text-primary-foreground'
-                                        : 'bg-secondary/70 text-foreground/80 hover:bg-secondary hover:text-foreground border border-border/60'
-                                }`}
-                            >
-                                {sharesAccessFilter === filterVal && (
-                                    <motion.span
-                                        layoutId="shares-access-filter-active"
-                                        transition={FILTER_SPRING}
-                                        aria-hidden="true"
-                                        className="absolute inset-0 rounded-[8px] bg-primary shadow-sm"
-                                    />
-                                )}
-                                <span className="relative z-10">
-                                    {filterVal === 'all' ? 'Tất cả' : filterVal === 'restricted' ? 'Hạn chế' : 'Công khai'}
-                                </span>
-                            </motion.button>
-                        ))}
+    const totalPages = Math.max(1, Math.ceil(filteredSharedPosts.length / ROWS_PER_PAGE));
+    const activePage = Math.min(page, totalPages);
+    const paginatedPosts = useMemo(
+        () => filteredSharedPosts.slice((activePage - 1) * ROWS_PER_PAGE, activePage * ROWS_PER_PAGE),
+        [filteredSharedPosts, activePage]
+    );
+
+    const hasFilter = Boolean(lowercaseSearch) || accessFilter !== 'all';
+
+    return (
+        <div className="min-w-0">
+            <KpiStrip items={kpiItems} />
+
+            {/* Toolbar */}
+            <div className="admin-toolbar border-b border-border/60 flex flex-wrap items-center justify-between">
+                <SearchField
+                    value={searchQuery}
+                    onChange={(val) => {
+                        onSearchChange(val);
+                        onPageChange(1);
+                    }}
+                    placeholder="Tìm tên truyện, tác giả, email khách..."
+                    ariaLabel="Tìm kiếm truyện chia sẻ"
+                    inputRef={searchInputRef}
+                    className="sm:max-w-xs lg:max-w-sm flex-1 min-w-[200px]"
+                />
+
+                <SegmentedFilter
+                    layoutId="shares-access-filter"
+                    ariaLabel="Lọc quyền truy cập truyện chia sẻ"
+                    value={accessFilter}
+                    onChange={(next) => {
+                        onAccessFilterChange(next);
+                        onPageChange(1);
+                    }}
+                    options={[
+                        { value: 'all', label: 'Tất cả', count: sharedPosts.length },
+                        { value: 'restricted', label: 'Hạn chế', count: filterCounts.restricted },
+                        { value: 'public', label: 'Công khai', count: filterCounts.pub },
+                    ]}
+                />
+            </div>
+
+            {/* Data Surface */}
+            <div className="admin-section min-w-0">
+                {isLoading ? (
+                    <div className="flex flex-col items-center justify-center py-20 text-muted-foreground">
+                        <Loader2 className="w-6 h-6 animate-spin mb-2.5 text-foreground/70" />
+                        <p className="text-xs">Đang tải danh sách chia sẻ...</p>
                     </div>
-                </div>
-
-                <div className="min-h-[360px] lg:min-h-[680px]">
-                    {!isDesktop ? (
-                        /* Mobile card view */
-                        <div className="p-3 space-y-3">
-                            {isLoading ? (
-                                <div className="flex flex-col items-center justify-center rounded-[8px] border border-border/60 bg-card/40 px-4 py-12 text-center text-neutral-500">
-                                    <Loader2 className="w-8 h-8 animate-spin mb-3 text-primary" />
-                                    <p className="text-sm">Đang tải danh sách chia sẻ...</p>
-                                </div>
-                            ) : filteredSharedPosts.length === 0 ? (
-                                <div className="flex flex-col items-center justify-center rounded-[8px] border border-border/60 bg-card/40 px-4 py-12 text-center">
-                                    <Share2 className="w-10 h-10 mb-3 text-primary/80" />
-                                    <p className="text-sm font-medium text-foreground/90">
-                                        {searchQuery ? 'Không tìm thấy kết quả phù hợp' : 'Chưa có truyện nào được khách truy cập'}
-                                    </p>
-                                    <p className="text-xs text-muted-foreground mt-1 max-w-xs">
-                                        {searchQuery
-                                            ? 'Thử tìm kiếm với từ khóa khác hoặc xóa bộ lọc.'
-                                            : 'Khi người dùng có vai trò Khách (guest) truy cập đọc truyện, danh sách sẽ hiển thị tại đây.'}
-                                    </p>
-                                </div>
-                            ) : (
-                                paginatedSharedPosts.map((post, index) => (
-                                    <motion.article
-                                        key={post._id}
-                                        initial={{ opacity: 0, y: 5 }}
-                                        animate={{ opacity: 1, y: 0 }}
-                                        transition={{
-                                            duration: 0.18,
-                                            delay: Math.min(index, 6) * 0.025,
-                                            ease: EASE_OUT,
-                                        }}
-                                        className="rounded-[8px] border border-border/70 bg-card/75 p-3.5 shadow-sm space-y-3"
-                                    >
-                                        <div className="flex items-start gap-3">
-                                            <div className="relative w-14 h-20 rounded-[8px] overflow-hidden bg-secondary shrink-0 border border-border/50">
-                                                {post.thumbnail ? (
-                                                    <Image
-                                                        src={getOptimizedImageUrl(post.thumbnail)}
-                                                        alt={post.title}
-                                                        fill
-                                                        loading="lazy"
-                                                        decoding="async"
-                                                        className="object-cover"
-                                                        unoptimized
-                                                    />
-                                                ) : (
-                                                    <div className="w-full h-full flex items-center justify-center text-muted-foreground">
-                                                        <FileText className="w-6 h-6" />
-                                                    </div>
-                                                )}
-                                            </div>
-                                            <div className="min-w-0 flex-1">
-                                                <div className="flex items-center gap-1.5 flex-wrap">
-                                                    <span
-                                                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-[6px] text-[10px] font-medium ${
-                                                            post.accessType === 'restricted'
-                                                                ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20'
-                                                                : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20'
-                                                        }`}
-                                                    >
-                                                        {post.accessType === 'restricted' ? (
-                                                            <>
-                                                                <Lock className="w-2.5 h-2.5" />
-                                                                Hạn chế
-                                                            </>
+                ) : filteredSharedPosts.length === 0 ? (
+                    <AdminEmptyState
+                        icon={<Share2 className="w-5 h-5" aria-hidden="true" />}
+                        title={hasFilter ? 'Không tìm thấy truyện phù hợp' : 'Chưa có truyện nào được khách truy cập'}
+                        description={
+                            hasFilter
+                                ? 'Thử xóa từ khóa tìm kiếm hoặc đổi bộ lọc hiển thị.'
+                                : 'Khi tài khoản Khách (guest) mở đọc truyện, thống kê sẽ hiển thị tại đây.'
+                        }
+                        action={
+                            hasFilter ? (
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => {
+                                        onSearchChange('');
+                                        onAccessFilterChange('all');
+                                        onPageChange(1);
+                                    }}
+                                    className="rounded-[8px] text-xs"
+                                >
+                                    Đặt lại bộ lọc
+                                </Button>
+                            ) : undefined
+                        }
+                    />
+                ) : (
+                    <div className="admin-cq-shares">
+                        {/* Desktop Table */}
+                        <div className="admin-shares-table overflow-x-auto">
+                            <table className="w-full text-left border-collapse">
+                                <thead>
+                                    <tr className="border-b border-border/70 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+                                        <th className="py-2.5 pr-4 pl-2 font-medium min-w-[240px]">Bộ truyện</th>
+                                        <th className="py-2.5 px-3 font-medium min-w-[240px]">Khách truy cập</th>
+                                        <th className="py-2.5 px-3 font-medium text-right whitespace-nowrap">Gần nhất</th>
+                                        <th className="py-2.5 pl-3 pr-2 font-medium text-right whitespace-nowrap">Thao tác</th>
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y divide-border/50">
+                                    {paginatedPosts.map((post, index) => (
+                                        <motion.tr
+                                            key={post._id}
+                                            initial={{ opacity: 0, y: 4 }}
+                                            animate={{ opacity: 1, y: 0 }}
+                                            transition={{
+                                                duration: 0.16,
+                                                delay: Math.min(index, 6) * 0.02,
+                                                ease: ADMIN_EASE_OUT,
+                                            }}
+                                            className="scroll-mt-32 transition-colors [@media(hover:hover)]:hover:bg-muted/35"
+                                        >
+                                            <td className="py-3 pr-4 pl-2">
+                                                <div className="flex items-center gap-3 min-w-0">
+                                                    <div className="relative aspect-[3/4] w-10 shrink-0 overflow-hidden rounded-[6px] border border-border/60 bg-muted/40">
+                                                        {post.thumbnail ? (
+                                                            <Image
+                                                                src={getOptimizedImageUrl(post.thumbnail)}
+                                                                alt={post.title}
+                                                                fill
+                                                                sizes="40px"
+                                                                loading="lazy"
+                                                                decoding="async"
+                                                                className="object-cover object-top"
+                                                                unoptimized
+                                                            />
                                                         ) : (
-                                                            <>
-                                                                <Globe className="w-2.5 h-2.5" />
-                                                                Công khai
-                                                            </>
+                                                            <div className="flex h-full w-full items-center justify-center text-muted-foreground">
+                                                                <FileText className="w-4 h-4" aria-hidden="true" />
+                                                            </div>
                                                         )}
-                                                    </span>
-                                                    <span className="text-[10px] text-muted-foreground">
-                                                        {post.guestUsers.length} khách đọc
-                                                    </span>
-                                                </div>
-                                                <h4 className="text-sm font-semibold text-foreground mt-1 line-clamp-2">{post.title}</h4>
-                                                <p className="text-xs text-muted-foreground mt-0.5 truncate">{post.author}</p>
-                                                <div className="flex items-center gap-1 text-[11px] text-muted-foreground mt-1">
-                                                    <Clock className="w-3 h-3 text-primary/70" />
-                                                    <span>Gần nhất: {formatGuestAccessTime(post.lastGuestAccess)}</span>
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                        <div className="bg-secondary/40 rounded-[8px] p-2.5 space-y-2 border border-border/40">
-                                            <p className="text-[11px] font-medium text-foreground/80 flex items-center gap-1.5">
-                                                <Users className="w-3.5 h-3.5 text-primary" />
-                                                Khách đã truy cập ({post.guestUsers.length})
-                                            </p>
-                                            <div className="space-y-1.5 max-h-36 overflow-y-auto pr-1">
-                                                {post.guestUsers.map((guest, idx) => (
-                                                    <div key={idx} className="flex items-center justify-between gap-2 text-xs py-1 border-b border-border/30 last:border-0">
-                                                        <div className="flex items-center gap-2 min-w-0">
-                                                            <div className="relative w-6 h-6 rounded-full overflow-hidden bg-secondary border border-border shrink-0">
-                                                                {guest.avatar ? (
-                                                                    <Image src={getOptimizedImageUrl(guest.avatar)} alt={guest.name} fill loading="lazy" decoding="async" className="object-cover" unoptimized />
-                                                                ) : (
-                                                                    <div className="w-full h-full flex items-center justify-center text-[10px] font-semibold text-primary">
-                                                                        {(guest.name || guest.email || '?').charAt(0).toUpperCase()}
-                                                                    </div>
-                                                                )}
-                                                            </div>
-                                                            <div className="min-w-0">
-                                                                <p className="font-medium text-foreground truncate leading-tight">{guest.name}</p>
-                                                                <p className="text-[10px] text-muted-foreground truncate leading-tight">{guest.email}</p>
-                                                            </div>
-                                                        </div>
-                                                        <div className="text-right shrink-0">
-                                                            <span className="inline-block px-1.5 py-0.5 rounded text-[9px] bg-primary/10 text-primary font-medium">
-                                                                {guest.readingTime && guest.readingTime > 0
-                                                                    ? `⏱ ${formatReadingTime(guest.readingTime)}`
-                                                                    : 'Khách'}
-                                                            </span>
-                                                            <p className="text-[9px] text-muted-foreground mt-0.5">{formatGuestAccessTime(guest.lastAccessedAt)}</p>
-                                                        </div>
                                                     </div>
-                                                ))}
-                                            </div>
-                                        </div>
-
-                                        <div className="grid grid-cols-2 gap-2 pt-1">
-                                            <motion.div whileTap={{ scale: 0.96 }} transition={TAP_SPRING} className="flex">
-                                                <Button
-                                                    type="button"
-                                                    size="sm"
-                                                    variant="outline"
-                                                    onClick={() => onOpenShareDialog({ id: post._id, title: post.title })}
-                                                    className="h-8 w-full text-xs rounded-[8px] border-primary/40 text-primary hover:bg-primary/10"
-                                                >
-                                                    <Share2 className="w-3.5 h-3.5 mr-1.5" />
-                                                    Quản lý chia sẻ
-                                                </Button>
-                                            </motion.div>
-                                            <motion.div whileTap={{ scale: 0.96 }} transition={TAP_SPRING} className="flex">
-                                                <Link
-                                                    href={`/posts/${post._id}`}
-                                                    prefetch={false}
-                                                    target="_blank"
-                                                    className="inline-flex w-full items-center justify-center h-8 text-xs font-medium rounded-[8px] bg-secondary text-foreground hover:bg-secondary/80 transition-colors"
-                                                >
-                                                    <ExternalLink className="w-3.5 h-3.5 mr-1.5" />
-                                                    Xem truyện
-                                                </Link>
-                                            </motion.div>
-                                        </div>
-                                    </motion.article>
-                                ))
-                            )}
+                                                    <div className="min-w-0 flex-1">
+                                                        <AccessBadge accessType={post.accessType} />
+                                                        <p className="mt-1 truncate text-sm font-medium text-foreground">
+                                                            {post.title}
+                                                        </p>
+                                                        <p className="truncate text-[11px] text-muted-foreground">
+                                                            {post.author}
+                                                        </p>
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td className="py-3 px-3">
+                                                <div className="space-y-1.5">
+                                                    <span className="inline-flex items-center gap-1 rounded-[5px] bg-muted/60 px-2 py-0.5 text-[11px] font-medium text-foreground tabular-nums">
+                                                        <UserCheck className="w-3 h-3 text-muted-foreground" aria-hidden="true" />
+                                                        {post.guestUsers.length} khách
+                                                    </span>
+                                                    <div className="flex flex-col gap-1">
+                                                        {post.guestUsers.slice(0, 3).map((guest, i) => (
+                                                            <div key={`${post._id}-${guest.email}-${i}`} className="flex items-center gap-2 text-xs min-w-0">
+                                                                <div className="relative h-5 w-5 shrink-0 overflow-hidden rounded-full border border-border/70 bg-muted">
+                                                                    {guest.avatar ? (
+                                                                        <Image
+                                                                            src={getOptimizedImageUrl(guest.avatar)}
+                                                                            alt={guest.name}
+                                                                            fill
+                                                                            sizes="20px"
+                                                                            loading="lazy"
+                                                                            decoding="async"
+                                                                            className="object-cover"
+                                                                            unoptimized
+                                                                        />
+                                                                    ) : (
+                                                                        <span className="flex h-full w-full items-center justify-center text-[11px] font-medium text-muted-foreground">
+                                                                            {(guest.name || guest.email || '?').charAt(0).toUpperCase()}
+                                                                        </span>
+                                                                    )}
+                                                                </div>
+                                                                <span className="font-medium text-foreground truncate max-w-[130px]">
+                                                                    {guest.name}
+                                                                </span>
+                                                                <span className="admin-wrap-anywhere text-[11px] text-muted-foreground truncate max-w-[160px]">
+                                                                    {guest.email}
+                                                                </span>
+                                                                {guest.readingTime && guest.readingTime > 0 ? (
+                                                                    <span className="ml-auto shrink-0 rounded-[5px] bg-muted/60 px-1.5 py-0.5 text-[11px] text-muted-foreground tabular-nums whitespace-nowrap">
+                                                                        {formatReadingTime(guest.readingTime)}
+                                                                    </span>
+                                                                ) : null}
+                                                            </div>
+                                                        ))}
+                                                        {post.guestUsers.length > 3 && (
+                                                            <p className="text-[11px] text-muted-foreground tabular-nums">
+                                                                +{post.guestUsers.length - 3} khách khác
+                                                            </p>
+                                                        )}
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td className="py-3 px-3 text-right text-xs text-muted-foreground tabular-nums whitespace-nowrap">
+                                                {formatGuestAccessTime(post.lastGuestAccess)}
+                                            </td>
+                                            <td className="py-3 pl-3 pr-2 whitespace-nowrap">
+                                                <div className="flex items-center justify-end gap-1.5">
+                                                    <Button
+                                                        type="button"
+                                                        size="sm"
+                                                        variant="outline"
+                                                        onClick={() => onOpenShareDialog({ id: post._id, title: post.title })}
+                                                        className="admin-touch-row-btn h-8 rounded-[7px] text-xs"
+                                                    >
+                                                        <Share2 className="w-3.5 h-3.5 mr-1.5" aria-hidden="true" />
+                                                        Quản lý
+                                                    </Button>
+                                                    <Link
+                                                        href={`/posts/${post._id}`}
+                                                        prefetch={false}
+                                                        target="_blank"
+                                                        rel="noopener noreferrer"
+                                                        aria-label={`Mở truyện ${post.title} ở tab mới`}
+                                                        title="Xem truyện (tab mới)"
+                                                        className="admin-touch-target inline-flex h-8 w-8 items-center justify-center rounded-[7px] text-muted-foreground transition-colors [@media(hover:hover)]:hover:bg-muted [@media(hover:hover)]:hover:text-foreground"
+                                                    >
+                                                        <ExternalLink className="w-4 h-4" aria-hidden="true" />
+                                                    </Link>
+                                                </div>
+                                            </td>
+                                        </motion.tr>
+                                    ))}
+                                </tbody>
+                            </table>
                         </div>
-                    ) : (
-                        /* Desktop table view */
-                        <div className="overflow-x-auto">
-                            {isLoading ? (
-                                <div className="flex flex-col items-center justify-center py-24 text-neutral-500">
-                                    <Loader2 className="w-8 h-8 animate-spin mb-3 text-primary" />
-                                    <p className="text-sm">Đang tải danh sách chia sẻ...</p>
-                                </div>
-                            ) : filteredSharedPosts.length === 0 ? (
-                                <div className="flex flex-col items-center justify-center py-24 text-center px-4">
-                                    <Share2 className="w-12 h-12 mb-3 text-primary/70" />
-                                    <h3 className="text-base font-semibold text-foreground">
-                                        {searchQuery ? 'Không tìm thấy truyện phù hợp' : 'Chưa có truyện nào được khách truy cập'}
-                                    </h3>
-                                    <p className="text-sm text-muted-foreground mt-1 max-w-md">
-                                        {searchQuery
-                                            ? 'Vui lòng kiểm tra lại từ khóa tìm kiếm hoặc đổi chế độ lọc.'
-                                            : 'Khi người dùng với vai trò Khách (guest) truy cập link đọc truyện, hệ thống sẽ tự động cập nhật danh sách tại đây.'}
-                                    </p>
-                                </div>
-                            ) : (
-                                <table className="w-full text-left border-collapse border-b border-border/60">
-                                    <thead>
-                                        <tr className="border-b border-border/60 text-xs font-semibold text-muted-foreground uppercase tracking-wider bg-secondary/30">
-                                            <th className="px-5 py-3.5 text-center w-16 border-r border-border/40 last:border-r-0">STT</th>
-                                            <th className="px-5 py-3.5 min-w-[280px] border-r border-border/40 last:border-r-0">Bộ truyện</th>
-                                            <th className="px-5 py-3.5 min-w-[280px] border-r border-border/40 last:border-r-0">Khách truy cập</th>
-                                            <th className="px-5 py-3.5 text-center min-w-[150px] border-r border-border/40 last:border-r-0">Lần đọc gần nhất</th>
-                                            <th className="px-5 py-3.5 text-center w-48 border-r border-border/40 last:border-r-0">Thao tác</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody className="divide-y divide-border/40 text-sm">
-                                        {paginatedSharedPosts.map((post, index) => (
-                                            <motion.tr
-                                                key={post._id}
-                                                initial={{ opacity: 0, y: 5 }}
-                                                animate={{ opacity: 1, y: 0 }}
-                                                transition={{
-                                                    duration: 0.18,
-                                                    delay: Math.min(index, 6) * 0.025,
-                                                    ease: EASE_OUT,
-                                                }}
-                                                className="hover:bg-secondary/40 transition-colors"
-                                            >
-                                                <td className="px-5 py-4 text-center text-muted-foreground font-medium border-r border-border/40 last:border-r-0">
-                                                    {(activePage - 1) * 10 + index + 1}
-                                                </td>
-                                                <td className="px-5 py-4 border-r border-border/40 last:border-r-0">
-                                                    <div className="flex items-center gap-3">
-                                                        <div className="relative w-12 h-16 rounded-[8px] overflow-hidden bg-secondary shrink-0 border border-border/50">
-                                                            {post.thumbnail ? (
+
+                        {/* Narrow Container Cards */}
+                        <div className="admin-shares-cards">
+                            {paginatedPosts.map((post, index) => (
+                                <motion.article
+                                    key={post._id}
+                                    initial={{ opacity: 0, y: 4 }}
+                                    animate={{ opacity: 1, y: 0 }}
+                                    transition={{
+                                        duration: 0.16,
+                                        delay: Math.min(index, 6) * 0.02,
+                                        ease: ADMIN_EASE_OUT,
+                                    }}
+                                    className="rounded-[8px] border border-border/65 bg-background/60 p-3 space-y-3 min-w-0"
+                                >
+                                    <div className="flex items-start gap-3 min-w-0">
+                                        <div className="relative aspect-[3/4] w-14 shrink-0 overflow-hidden rounded-[6px] border border-border/60 bg-muted/40">
+                                            {post.thumbnail ? (
+                                                <Image
+                                                    src={getOptimizedImageUrl(post.thumbnail)}
+                                                    alt={post.title}
+                                                    fill
+                                                    sizes="56px"
+                                                    loading="lazy"
+                                                    decoding="async"
+                                                    className="object-cover object-top"
+                                                    unoptimized
+                                                />
+                                            ) : (
+                                                <div className="flex h-full w-full items-center justify-center text-muted-foreground">
+                                                    <FileText className="w-5 h-5" aria-hidden="true" />
+                                                </div>
+                                            )}
+                                        </div>
+                                        <div className="min-w-0 flex-1">
+                                            <div className="flex flex-wrap items-center gap-1.5">
+                                                <AccessBadge accessType={post.accessType} />
+                                                <span className="text-[11px] text-muted-foreground tabular-nums">
+                                                    {post.guestUsers.length} khách
+                                                </span>
+                                            </div>
+                                            <p className="mt-1 line-clamp-2 text-sm font-medium text-foreground">
+                                                {post.title}
+                                            </p>
+                                            <p className="truncate text-xs text-muted-foreground">{post.author}</p>
+                                            <p className="mt-1 inline-flex items-center gap-1 text-[11px] text-muted-foreground tabular-nums">
+                                                <Clock className="w-3 h-3" aria-hidden="true" />
+                                                {formatGuestAccessTime(post.lastGuestAccess)}
+                                            </p>
+                                        </div>
+                                    </div>
+
+                                    <div className="rounded-[6px] border border-border/50 bg-muted/25 p-2.5 space-y-2">
+                                        <p className="flex items-center gap-1.5 text-[11px] font-medium text-foreground">
+                                            <Users className="w-3.5 h-3.5 text-muted-foreground" aria-hidden="true" />
+                                            Khách đã truy cập ({post.guestUsers.length})
+                                        </p>
+                                        <div className="space-y-1.5 max-h-40 overflow-y-auto custom-scrollbar pr-1">
+                                            {post.guestUsers.map((guest, idx) => (
+                                                <div
+                                                    key={`${post._id}-m-${guest.email}-${idx}`}
+                                                    className="flex items-center justify-between gap-2 border-b border-border/40 pb-1.5 last:border-0 last:pb-0 text-xs"
+                                                >
+                                                    <div className="flex items-center gap-2 min-w-0">
+                                                        <div className="relative h-6 w-6 shrink-0 overflow-hidden rounded-full border border-border/60 bg-muted">
+                                                            {guest.avatar ? (
                                                                 <Image
-                                                                    src={getOptimizedImageUrl(post.thumbnail)}
-                                                                    alt={post.title}
+                                                                    src={getOptimizedImageUrl(guest.avatar)}
+                                                                    alt={guest.name}
                                                                     fill
+                                                                    sizes="24px"
                                                                     loading="lazy"
                                                                     decoding="async"
                                                                     className="object-cover"
                                                                     unoptimized
                                                                 />
                                                             ) : (
-                                                                <div className="w-full h-full flex items-center justify-center text-muted-foreground">
-                                                                    <FileText className="w-5 h-5" />
-                                                                </div>
-                                                            )}
-                                                        </div>
-                                                        <div className="min-w-0 flex-1">
-                                                            <div className="flex items-center gap-2 mb-1">
-                                                                <span
-                                                                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-[6px] text-[10px] font-medium ${
-                                                                        post.accessType === 'restricted'
-                                                                            ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20'
-                                                                            : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20'
-                                                                    }`}
-                                                                >
-                                                                    {post.accessType === 'restricted' ? (
-                                                                        <>
-                                                                            <Lock className="w-2.5 h-2.5" />
-                                                                            Hạn chế
-                                                                        </>
-                                                                    ) : (
-                                                                        <>
-                                                                            <Globe className="w-2.5 h-2.5" />
-                                                                            Công khai
-                                                                        </>
-                                                                    )}
+                                                                <span className="flex h-full w-full items-center justify-center text-[11px] font-medium text-muted-foreground">
+                                                                    {(guest.name || guest.email || '?').charAt(0).toUpperCase()}
                                                                 </span>
-                                                            </div>
-                                                            <p className="font-semibold text-foreground line-clamp-1 text-sm">{post.title}</p>
-                                                            <p className="text-xs text-muted-foreground mt-0.5">{post.author}</p>
-                                                        </div>
-                                                    </div>
-                                                </td>
-                                                <td className="px-5 py-4 border-r border-border/40 last:border-r-0">
-                                                    <div className="space-y-1.5">
-                                                        <div className="flex items-center gap-1.5">
-                                                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-primary/10 text-primary">
-                                                                <UserCheck className="w-3 h-3" />
-                                                                {post.guestUsers.length} tài khoản khách
-                                                            </span>
-                                                        </div>
-                                                        <div className="flex flex-col gap-1 max-h-24 overflow-y-auto pr-1">
-                                                            {post.guestUsers.slice(0, 3).map((guest, i) => (
-                                                                <div key={i} className="flex items-center gap-2 text-xs">
-                                                                    <div className="relative w-5 h-5 rounded-full overflow-hidden bg-secondary shrink-0 border border-border">
-                                                                        {guest.avatar ? (
-                                                                            <Image src={getOptimizedImageUrl(guest.avatar)} alt={guest.name} fill loading="lazy" decoding="async" className="object-cover" unoptimized />
-                                                                        ) : (
-                                                                            <div className="w-full h-full flex items-center justify-center text-[9px] font-bold text-primary">
-                                                                                {(guest.name || guest.email || '?').charAt(0).toUpperCase()}
-                                                                            </div>
-                                                                        )}
-                                                                    </div>
-                                                                    <span className="font-medium text-foreground truncate max-w-[140px]">{guest.name}</span>
-                                                                    <span className="text-[11px] text-muted-foreground truncate max-w-[160px]">({guest.email})</span>
-                                                                    {guest.readingTime && guest.readingTime > 0 ? (
-                                                                        <span className="text-[10px] text-primary font-medium px-1.5 py-0.5 rounded bg-primary/10 whitespace-nowrap">
-                                                                            ⏱ {formatReadingTime(guest.readingTime)}
-                                                                        </span>
-                                                                    ) : null}
-                                                                </div>
-                                                            ))}
-                                                            {post.guestUsers.length > 3 && (
-                                                                <p className="text-[11px] text-muted-foreground italic">
-                                                                    + và {post.guestUsers.length - 3} khách khác...
-                                                                </p>
                                                             )}
                                                         </div>
+                                                        <div className="min-w-0">
+                                                            <p className="truncate font-medium text-foreground">{guest.name}</p>
+                                                            <p className="admin-wrap-anywhere text-[11px] text-muted-foreground">
+                                                                {guest.email}
+                                                            </p>
+                                                        </div>
                                                     </div>
-                                                </td>
-                                                <td className="px-5 py-4 text-center text-xs text-muted-foreground border-r border-border/40 last:border-r-0 whitespace-nowrap">
-                                                    {formatGuestAccessTime(post.lastGuestAccess)}
-                                                </td>
-                                                <td className="px-5 py-4 border-r border-border/40 last:border-r-0">
-                                                    <div className="flex items-center justify-center gap-2">
-                                                        <motion.div whileTap={{ scale: 0.96 }} transition={TAP_SPRING} className="inline-flex">
-                                                            <Button
-                                                                type="button"
-                                                                size="sm"
-                                                                variant="outline"
-                                                                onClick={() => onOpenShareDialog({ id: post._id, title: post.title })}
-                                                                className="h-8 text-xs rounded-[8px] border-primary/40 text-primary hover:bg-primary/10"
-                                                            >
-                                                                <Share2 className="w-3.5 h-3.5 mr-1.5" />
-                                                                Quản lý chia sẻ
-                                                            </Button>
-                                                        </motion.div>
-                                                        <motion.div whileTap={{ scale: 0.94 }} transition={TAP_SPRING} className="inline-flex">
-                                                            <Link
-                                                                href={`/posts/${post._id}`}
-                                                                prefetch={false}
-                                                                target="_blank"
-                                                                className="p-2 text-foreground/80 hover:text-primary hover:bg-secondary/80 rounded-[8px] transition-colors"
-                                                                title="Xem bài viết (tab mới)"
-                                                            >
-                                                                <ExternalLink className="w-4 h-4" />
-                                                            </Link>
-                                                        </motion.div>
+                                                    <div className="text-right shrink-0">
+                                                        <span className="inline-block rounded-[5px] bg-muted/70 px-1.5 py-0.5 text-[11px] text-foreground tabular-nums">
+                                                            {guest.readingTime && guest.readingTime > 0
+                                                                ? formatReadingTime(guest.readingTime)
+                                                                : 'Khách'}
+                                                        </span>
+                                                        <p className="mt-0.5 text-[11px] text-muted-foreground tabular-nums">
+                                                            {formatGuestAccessTime(guest.lastAccessedAt)}
+                                                        </p>
                                                     </div>
-                                                </td>
-                                            </motion.tr>
-                                        ))}
-                                    </tbody>
-                                </table>
-                            )}
-                        </div>
-                    )}
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
 
-                    {/* Pagination */}
-                    {filteredSharedPosts.length > 0 && (
-                        <div className="px-3 sm:px-5 py-3 border-t border-border/60 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-                            <p className="text-xs text-muted-foreground">
-                                Trang {activePage}/{totalSharesPages} • Hiển thị {paginatedSharedPosts.length}/{filteredSharedPosts.length} bộ truyện
-                            </p>
+                                    <div className="grid grid-cols-2 gap-2">
+                                        <Button
+                                            type="button"
+                                            size="sm"
+                                            variant="outline"
+                                            onClick={() => onOpenShareDialog({ id: post._id, title: post.title })}
+                                            className="admin-touch-row-btn h-9 rounded-[7px] text-xs"
+                                        >
+                                            <Share2 className="w-3.5 h-3.5 mr-1.5" aria-hidden="true" />
+                                            Quản lý
+                                        </Button>
+                                        <Link
+                                            href={`/posts/${post._id}`}
+                                            prefetch={false}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="admin-touch-row-btn inline-flex h-9 items-center justify-center rounded-[7px] bg-muted/70 text-xs font-medium text-foreground transition-colors [@media(hover:hover)]:hover:bg-muted"
+                                        >
+                                            <ExternalLink className="w-3.5 h-3.5 mr-1.5" aria-hidden="true" />
+                                            Xem truyện
+                                        </Link>
+                                    </div>
+                                </motion.article>
+                            ))}
                         </div>
-                    )}
-                    {filteredSharedPosts.length > 0 && totalSharesPages > 1 && (
-                        <div className="px-3 sm:px-5 pb-4">
-                            <Pagination
-                                page={activePage}
-                                totalPages={totalSharesPages}
-                                onPageChange={setSharesPage}
-                            />
-                        </div>
+                    </div>
+                )}
+            </div>
+
+            {filteredSharedPosts.length > 0 && (
+                <div className="border-t border-border/60 px-[var(--admin-header-px)] py-3 space-y-3">
+                    <p className="text-xs text-muted-foreground tabular-nums">
+                        Trang {activePage}/{totalPages} · {paginatedPosts.length}/{filteredSharedPosts.length} bộ truyện
+                    </p>
+                    {totalPages > 1 && (
+                        <Pagination page={activePage} totalPages={totalPages} onPageChange={onPageChange} />
                     )}
                 </div>
-            </div>
-        );
-    },
-    (prev, next) => {
-        if (!prev.isActive && !next.isActive) return true;
-        return (
-            prev.isActive === next.isActive &&
-            prev.sharedPosts === next.sharedPosts &&
-            prev.isLoading === next.isLoading &&
-            prev.searchQuery === next.searchQuery &&
-            prev.page === next.page &&
-            prev.accessFilter === next.accessFilter &&
-            prev.onOpenShareDialog === next.onOpenShareDialog
-        );
-    }
-);
+            )}
+        </div>
+    );
+});

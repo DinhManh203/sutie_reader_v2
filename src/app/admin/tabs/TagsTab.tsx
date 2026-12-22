@@ -1,17 +1,14 @@
 'use client';
 
-import { useMemo, memo } from 'react';
+import { useMemo, memo, type RefObject } from 'react';
 import { motion } from 'motion/react';
+import { Check, Loader2, Pencil, Plus, Tag, Trash2, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Tag, Pencil, Trash2, Loader2, Plus } from 'lucide-react';
-import { useIsDesktop } from '@/hooks/use-media-query';
-
-const EASE_OUT = [0.16, 1, 0.3, 1] as const;
-const TAP_SPRING = { type: 'spring' as const, stiffness: 500, damping: 30 };
+import { ADMIN_EASE_OUT, ADMIN_TAP_SPRING } from '../types';
+import { AdminEmptyState, KpiStrip, SearchField } from '../components/AdminControls';
 
 interface TagsTabProps {
-    isActive: boolean;
     availablePostTags: string[];
     tagCounts: Record<string, number>;
     newTagName: string;
@@ -24,308 +21,242 @@ interface TagsTabProps {
     onUpdateTag: () => void;
     onDeleteTag: (tag: string) => void;
     searchQuery: string;
+    onSearchChange: (val: string) => void;
+    searchInputRef?: RefObject<HTMLInputElement | null>;
 }
 
-export const TagsTab = memo(
-    function TagsTab({
-        isActive,
-        availablePostTags,
-        tagCounts,
-        newTagName,
-        onNewTagNameChange,
-        isCreatingTag,
-        onCreateTag,
-        editingTag,
-        onEditingTagChange,
-        isUpdatingTag,
-        onUpdateTag,
-        onDeleteTag,
-        searchQuery,
-    }: TagsTabProps) {
-        const isDesktop = useIsDesktop();
-        const lowercaseSearch = useMemo(() => searchQuery.trim().toLowerCase(), [searchQuery]);
+export const TagsTab = memo(function TagsTab({
+    availablePostTags,
+    tagCounts,
+    newTagName,
+    onNewTagNameChange,
+    isCreatingTag,
+    onCreateTag,
+    editingTag,
+    onEditingTagChange,
+    isUpdatingTag,
+    onUpdateTag,
+    onDeleteTag,
+    searchQuery,
+    onSearchChange,
+    searchInputRef,
+}: TagsTabProps) {
+    const lowercaseSearch = useMemo(() => searchQuery.trim().toLowerCase(), [searchQuery]);
 
-        const filteredTagNames = useMemo(
-            () => availablePostTags.filter((tag) => tag.includes(lowercaseSearch)),
-            [availablePostTags, lowercaseSearch]
-        );
+    const stats = useMemo(() => {
+        let used = 0;
+        for (const tag of availablePostTags) {
+            if ((tagCounts[tag] || 0) > 0) used += 1;
+        }
+        return {
+            total: availablePostTags.length,
+            used,
+            unused: availablePostTags.length - used,
+        };
+    }, [availablePostTags, tagCounts]);
 
-        return (
-            <div className={isActive ? 'space-y-4' : 'hidden'} aria-hidden={!isActive}>
-                {/* Form tạo tag mới */}
-                <motion.div
-                    initial={{ opacity: 0, y: 5 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.2, ease: EASE_OUT }}
-                    className="p-3 sm:p-4 rounded-[8px] border border-border bg-card/40 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3"
-                >
-                    <div>
-                        <h3 className="text-sm font-semibold text-foreground">Thêm thẻ Tag mới</h3>
-                        <p className="text-xs text-muted-foreground">Tạo thẻ tag chuẩn hóa trước để dùng cho bài viết</p>
-                    </div>
-                    <form onSubmit={onCreateTag} className="flex gap-2 w-full sm:w-auto">
-                        <Input
-                            placeholder="Tên tag mới..."
-                            value={newTagName}
-                            onChange={(e) => onNewTagNameChange(e.target.value)}
-                            className="h-9 text-sm bg-background border-border rounded-[8px] text-foreground placeholder:text-muted-foreground w-full sm:w-48"
-                            disabled={isCreatingTag}
-                            maxLength={30}
-                        />
-                        <motion.div
-                            whileTap={isCreatingTag || !newTagName.trim() ? undefined : { scale: 0.96 }}
-                            transition={TAP_SPRING}
-                            className="inline-flex shrink-0"
+    const kpiItems = useMemo(
+        () => [
+            { label: 'Tổng thẻ Tag', value: stats.total },
+            { label: 'Đang sử dụng', value: stats.used, tone: 'emerald' as const },
+            { label: 'Chưa sử dụng', value: stats.unused, tone: stats.unused > 0 ? ('amber' as const) : ('default' as const) },
+        ],
+        [stats]
+    );
+
+    const filteredTagNames = useMemo(
+        () => availablePostTags.filter((tag) => tag.includes(lowercaseSearch)),
+        [availablePostTags, lowercaseSearch]
+    );
+
+    return (
+        <div className="min-w-0">
+            <KpiStrip items={kpiItems} />
+
+            {/* Toolbar + Quick Create */}
+            <div className="admin-toolbar border-b border-border/60 flex flex-wrap items-center justify-between">
+                <SearchField
+                    value={searchQuery}
+                    onChange={onSearchChange}
+                    placeholder="Tìm thẻ tag..."
+                    ariaLabel="Tìm kiếm thẻ tag"
+                    inputRef={searchInputRef}
+                    className="sm:max-w-xs flex-1 min-w-[180px]"
+                />
+
+                <form onSubmit={onCreateTag} className="flex items-center gap-2 w-full sm:w-auto">
+                    <Input
+                        placeholder="Thêm tag mới..."
+                        aria-label="Tên thẻ tag mới"
+                        value={newTagName}
+                        onChange={(e) => onNewTagNameChange(e.target.value)}
+                        className="h-9 flex-1 sm:w-52 bg-background/80 border-border/80 rounded-[8px] text-base [@media(pointer:fine)]:text-sm text-foreground placeholder:text-muted-foreground"
+                        disabled={isCreatingTag}
+                        maxLength={30}
+                    />
+                    <motion.div
+                        whileTap={isCreatingTag || !newTagName.trim() ? undefined : { scale: 0.96 }}
+                        transition={ADMIN_TAP_SPRING}
+                        className="shrink-0"
+                    >
+                        <Button
+                            type="submit"
+                            size="sm"
+                            disabled={isCreatingTag || !newTagName.trim()}
+                            className="admin-touch-row-btn h-9 rounded-[8px] px-3 text-xs font-medium"
                         >
-                            <Button
-                                type="submit"
-                                disabled={isCreatingTag || !newTagName.trim()}
-                                className="h-9 px-4 bg-primary hover:bg-primary/90 text-primary-foreground rounded-[8px] font-medium text-xs sm:text-sm shrink-0"
-                            >
-                                {isCreatingTag ? (
-                                    <Loader2 className="w-4 h-4 animate-spin" />
-                                ) : (
-                                    <>
-                                        <Plus className="w-4 h-4 mr-1.5" />
-                                        <span>Thêm</span>
-                                    </>
-                                )}
-                            </Button>
-                        </motion.div>
-                    </form>
-                </motion.div>
+                            {isCreatingTag ? (
+                                <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                            ) : (
+                                <>
+                                    <Plus className="w-3.5 h-3.5 mr-1.5" aria-hidden="true" />
+                                    Thêm
+                                </>
+                            )}
+                        </Button>
+                    </motion.div>
+                </form>
+            </div>
 
-                {/* Danh sách thẻ tag */}
-                <div className="min-h-[360px] lg:min-h-[680px]">
-                    {!isDesktop ? (
-                        /* Mobile view */
-                        <div className="p-3 space-y-3">
-                        {filteredTagNames.length === 0 ? (
-                            <div className="flex flex-col items-center justify-center rounded-[8px] border border-border/60 bg-card/40 px-4 py-12 text-center text-foreground/80">
-                                <Tag className="w-10 h-10 mb-3 text-primary/80" />
-                                <p className="text-sm">{searchQuery ? 'Không tìm thấy tag' : 'Chưa có tag'}</p>
-                            </div>
-                        ) : (
-                            filteredTagNames.map((tag, index) => (
+            {/* Intrinsic Responsive Grid */}
+            <div className="admin-section min-w-0">
+                {filteredTagNames.length === 0 ? (
+                    <AdminEmptyState
+                        icon={<Tag className="w-5 h-5" aria-hidden="true" />}
+                        title={searchQuery ? 'Không tìm thấy thẻ tag phù hợp' : 'Chưa có thẻ tag nào'}
+                        description={
+                            searchQuery
+                                ? 'Thử xóa từ khóa hoặc thêm thẻ tag mới ở thanh công cụ.'
+                                : 'Tạo thẻ tag để chuẩn hóa phân loại cho toàn bộ truyện.'
+                        }
+                        action={
+                            searchQuery ? (
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => onSearchChange('')}
+                                    className="rounded-[8px] text-xs"
+                                >
+                                    Xóa tìm kiếm
+                                </Button>
+                            ) : undefined
+                        }
+                    />
+                ) : (
+                    <div className="grid grid-cols-[repeat(auto-fill,minmax(min(17rem,100%),1fr))] gap-2.5">
+                        {filteredTagNames.map((tag, index) => {
+                            const count = tagCounts[tag] || 0;
+                            const isEditing = editingTag?.oldName === tag;
+
+                            return (
                                 <motion.article
                                     key={tag}
-                                    initial={index < 15 ? { opacity: 0, y: 5 } : false}
+                                    initial={index < 18 ? { opacity: 0, y: 4 } : false}
                                     animate={{ opacity: 1, y: 0 }}
                                     transition={{
-                                        duration: 0.18,
-                                        delay: Math.min(index, 6) * 0.025,
-                                        ease: EASE_OUT,
+                                        duration: 0.16,
+                                        delay: Math.min(index, 8) * 0.015,
+                                        ease: ADMIN_EASE_OUT,
                                     }}
-                                    className="rounded-[8px] border border-border/70 bg-card/55 p-3 shadow-sm"
+                                    className="admin-reveal-parent scroll-mt-32 rounded-[8px] border border-border/65 bg-background/60 p-3 min-w-0 transition-colors [@media(hover:hover)]:hover:border-border [@media(hover:hover)]:hover:bg-muted/25"
                                 >
-                                    {editingTag?.oldName === tag ? (
-                                        <div className="space-y-3">
+                                    {isEditing && editingTag ? (
+                                        <div className="flex items-center gap-1.5 min-w-0">
                                             <Input
                                                 value={editingTag.newName}
-                                                onChange={(e) => onEditingTagChange({ ...editingTag, newName: e.target.value })}
-                                                className="h-10 text-sm text-foreground"
+                                                onChange={(e) =>
+                                                    onEditingTagChange({
+                                                        ...editingTag,
+                                                        newName: e.target.value,
+                                                    })
+                                                }
+                                                onKeyDown={(e) => {
+                                                    if (e.key === 'Enter') {
+                                                        e.preventDefault();
+                                                        onUpdateTag();
+                                                    } else if (e.key === 'Escape') {
+                                                        e.preventDefault();
+                                                        onEditingTagChange(null);
+                                                    }
+                                                }}
+                                                aria-label={`Đổi tên thẻ tag ${tag}`}
+                                                className="h-9 flex-1 min-w-0 rounded-[7px] text-base [@media(pointer:fine)]:text-sm"
                                                 autoFocus
                                                 disabled={isUpdatingTag}
+                                                maxLength={30}
                                             />
-                                            <div className="grid grid-cols-2 gap-2">
-                                                <Button
-                                                    size="sm"
-                                                    variant="ghost"
-                                                    className="h-9 rounded-[8px] text-muted-foreground"
-                                                    onClick={() => onEditingTagChange(null)}
-                                                    disabled={isUpdatingTag}
-                                                >
-                                                    Hủy
-                                                </Button>
-                                                <motion.div
-                                                    whileTap={isUpdatingTag ? undefined : { scale: 0.96 }}
-                                                    transition={TAP_SPRING}
-                                                    className="flex"
-                                                >
-                                                    <Button
-                                                        size="sm"
-                                                        className="h-9 w-full rounded-[8px] bg-primary hover:bg-primary/90 text-primary-foreground shadow-md shadow-primary/20"
-                                                        onClick={onUpdateTag}
-                                                        disabled={isUpdatingTag}
-                                                    >
-                                                        {isUpdatingTag ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Lưu'}
-                                                    </Button>
-                                                </motion.div>
-                                            </div>
+                                            <Button
+                                                type="button"
+                                                size="icon-sm"
+                                                aria-label="Lưu tên tag"
+                                                title="Lưu (Enter)"
+                                                onClick={onUpdateTag}
+                                                disabled={isUpdatingTag || !editingTag.newName.trim()}
+                                                className="admin-touch-target h-9 w-9 shrink-0 rounded-[7px]"
+                                            >
+                                                {isUpdatingTag ? (
+                                                    <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                                                ) : (
+                                                    <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                                                )}
+                                            </Button>
+                                            <Button
+                                                type="button"
+                                                variant="ghost"
+                                                size="icon-sm"
+                                                aria-label="Hủy chỉnh sửa tag"
+                                                title="Hủy (Esc)"
+                                                onClick={() => onEditingTagChange(null)}
+                                                disabled={isUpdatingTag}
+                                                className="admin-touch-target h-9 w-9 shrink-0 rounded-[7px]"
+                                            >
+                                                <X className="w-3.5 h-3.5" aria-hidden="true" />
+                                            </Button>
                                         </div>
                                     ) : (
-                                        <>
-                                            <div className="flex items-start justify-between gap-3">
-                                                <div className="min-w-0">
-                                                    <span className="inline-flex max-w-full items-center gap-1.5 rounded-[8px] border border-border bg-card px-3 py-1.5 text-sm font-medium text-primary">
-                                                        <span className="truncate">#{tag}</span>
-                                                    </span>
-                                                    <p className="mt-2 text-xs text-muted-foreground">
-                                                        {tagCounts[tag] || 0} bài viết đang sử dụng
-                                                    </p>
-                                                </div>
+                                        <div className="flex items-center justify-between gap-2 min-w-0">
+                                            <div className="min-w-0 flex-1">
+                                                <p className="truncate text-sm font-medium text-foreground">
+                                                    <span className="text-muted-foreground mr-0.5">#</span>
+                                                    {tag}
+                                                </p>
+                                                <p className="mt-0.5 text-[11px] text-muted-foreground tabular-nums">
+                                                    {count > 0 ? `${count} bài viết` : 'Chưa gắn bài nào'}
+                                                </p>
                                             </div>
-                                            <div className="mt-3 grid grid-cols-2 gap-2">
+                                            <div className="admin-hover-reveal flex shrink-0 items-center gap-0.5">
                                                 <motion.button
                                                     type="button"
-                                                    whileTap={{ scale: 0.96 }}
-                                                    transition={TAP_SPRING}
+                                                    whileTap={{ scale: 0.92 }}
+                                                    transition={ADMIN_TAP_SPRING}
                                                     onClick={() => onEditingTagChange({ oldName: tag, newName: tag })}
-                                                    className="inline-flex h-9 items-center justify-center gap-2 rounded-[8px] border border-border bg-background/70 text-xs font-medium text-foreground/85 transition-colors hover:bg-secondary hover:text-primary"
+                                                    aria-label={`Sửa thẻ tag ${tag}`}
+                                                    title="Đổi tên tag trên toàn bộ bài viết"
+                                                    className="admin-touch-target inline-flex h-8 w-8 items-center justify-center rounded-[7px] text-muted-foreground transition-colors [@media(hover:hover)]:hover:bg-muted [@media(hover:hover)]:hover:text-foreground"
                                                 >
-                                                    <Pencil className="w-4 h-4" />
-                                                    Sửa
+                                                    <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
                                                 </motion.button>
                                                 <motion.button
                                                     type="button"
-                                                    whileTap={{ scale: 0.96 }}
-                                                    transition={TAP_SPRING}
+                                                    whileTap={{ scale: 0.92 }}
+                                                    transition={ADMIN_TAP_SPRING}
                                                     onClick={() => onDeleteTag(tag)}
-                                                    className="inline-flex h-9 items-center justify-center gap-2 rounded-[8px] border border-border bg-background/70 text-xs font-medium text-foreground/85 transition-colors hover:bg-secondary hover:text-primary"
+                                                    aria-label={`Xóa thẻ tag ${tag}`}
+                                                    title="Xóa tag khỏi toàn bộ bài viết"
+                                                    className="admin-touch-target inline-flex h-8 w-8 items-center justify-center rounded-[7px] text-muted-foreground transition-colors [@media(hover:hover)]:hover:bg-destructive/10 [@media(hover:hover)]:hover:text-destructive focus-visible:text-destructive"
                                                 >
-                                                    <Trash2 className="w-4 h-4" />
-                                                    Xóa
+                                                    <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                                                 </motion.button>
                                             </div>
-                                        </>
+                                        </div>
                                     )}
                                 </motion.article>
-                            ))
-                        )}
-                        </div>
-                    ) : (
-                        /* Desktop table view */
-                        <div className="overflow-x-auto">
-                        <table className="w-full text-center">
-                            <thead>
-                                <tr className="text-xs font-medium text-muted-foreground border-b border-border">
-                                    <th className="px-5 py-4 text-center border-r border-border/60 last:border-r-0">Tên thẻ (Tag)</th>
-                                    <th className="px-5 py-4 text-center border-r border-border/60 last:border-r-0">Số bài viết đang sử dụng</th>
-                                    <th className="px-5 py-4 text-center border-r border-border/60 last:border-r-0">Thao tác</th>
-                                </tr>
-                            </thead>
-                            <tbody className="divide-y divide-border">
-                                {filteredTagNames.length === 0 ? (
-                                    <tr>
-                                        <td colSpan={3} className="px-5 py-16 text-center text-muted-foreground">
-                                            <Tag className="w-10 h-10 mx-auto mb-3 text-primary/80" />
-                                            <p className="text-sm">{searchQuery ? 'Không tìm thấy tag phù hợp' : 'Chưa có tag nào'}</p>
-                                        </td>
-                                    </tr>
-                                ) : (
-                                    filteredTagNames.map((tag, index) => (
-                                        <motion.tr
-                                            key={tag}
-                                            initial={index < 15 ? { opacity: 0, y: 5 } : false}
-                                            animate={{ opacity: 1, y: 0 }}
-                                            transition={{
-                                                duration: 0.18,
-                                                delay: Math.min(index, 6) * 0.025,
-                                                ease: EASE_OUT,
-                                            }}
-                                            className="group hover:bg-secondary/70 dark:hover:bg-primary/10 transition-colors"
-                                        >
-                                            <td className="px-5 py-4 border-r border-border/40 last:border-r-0">
-                                                {editingTag?.oldName === tag ? (
-                                                    <div className="flex items-center justify-center gap-2">
-                                                        <Input
-                                                            value={editingTag.newName}
-                                                            onChange={(e) => onEditingTagChange({ ...editingTag, newName: e.target.value })}
-                                                            className="h-8 text-sm text-foreground max-w-xs"
-                                                            autoFocus
-                                                            disabled={isUpdatingTag}
-                                                        />
-                                                    </div>
-                                                ) : (
-                                                    <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[8px] text-sm font-medium bg-card text-primary border border-border">
-                                                        #{tag}
-                                                    </span>
-                                                )}
-                                            </td>
-                                            <td className="px-5 py-4 text-sm text-foreground/90 text-center border-r border-border/40 last:border-r-0">
-                                                {tagCounts[tag] || 0} bài viết
-                                            </td>
-                                            <td className="px-5 py-4 border-r border-border/40 last:border-r-0">
-                                                <div className="flex justify-center gap-2">
-                                                    {editingTag?.oldName === tag ? (
-                                                        <>
-                                                            <Button
-                                                                size="sm"
-                                                                variant="ghost"
-                                                                className="h-8 rounded-[8px] text-muted-foreground"
-                                                                onClick={() => onEditingTagChange(null)}
-                                                                disabled={isUpdatingTag}
-                                                            >
-                                                                Hủy
-                                                            </Button>
-                                                            <motion.div
-                                                                whileTap={isUpdatingTag ? undefined : { scale: 0.96 }}
-                                                                transition={TAP_SPRING}
-                                                                className="inline-flex"
-                                                            >
-                                                                <Button
-                                                                    size="sm"
-                                                                    className="h-8 rounded-[8px] bg-primary hover:bg-primary/90 text-primary-foreground shadow-md shadow-primary/20"
-                                                                    onClick={onUpdateTag}
-                                                                    disabled={isUpdatingTag}
-                                                                >
-                                                                    {isUpdatingTag ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Lưu'}
-                                                                </Button>
-                                                            </motion.div>
-                                                        </>
-                                                    ) : (
-                                                        <>
-                                                            <motion.button
-                                                                type="button"
-                                                                whileTap={{ scale: 0.92 }}
-                                                                transition={TAP_SPRING}
-                                                                onClick={() => onEditingTagChange({ oldName: tag, newName: tag })}
-                                                                className="p-2 text-foreground/85 hover:text-primary dark:hover:text-primary/80 hover:bg-secondary/80 rounded-[8px] transition-colors"
-                                                                title="Sửa tên tag trên toàn bộ bài viết"
-                                                            >
-                                                                <Pencil className="w-4 h-4" />
-                                                            </motion.button>
-                                                            <motion.button
-                                                                type="button"
-                                                                whileTap={{ scale: 0.92 }}
-                                                                transition={TAP_SPRING}
-                                                                onClick={() => onDeleteTag(tag)}
-                                                                className="p-2 text-foreground/85 hover:text-primary hover:bg-secondary/80 rounded-[8px] transition-colors"
-                                                                title="Xóa tag khỏi toàn bộ bài viết"
-                                                            >
-                                                                <Trash2 className="w-4 h-4" />
-                                                            </motion.button>
-                                                        </>
-                                                    )}
-                                                </div>
-                                            </td>
-                                        </motion.tr>
-                                    ))
-                                )}
-                            </tbody>
-                        </table>
-                        </div>
-                    )}
-                </div>
+                            );
+                        })}
+                    </div>
+                )}
             </div>
-        );
-    },
-    (prev, next) => {
-        if (!prev.isActive && !next.isActive) return true;
-        return (
-            prev.isActive === next.isActive &&
-            prev.availablePostTags === next.availablePostTags &&
-            prev.tagCounts === next.tagCounts &&
-            prev.newTagName === next.newTagName &&
-            prev.isCreatingTag === next.isCreatingTag &&
-            prev.editingTag === next.editingTag &&
-            prev.isUpdatingTag === next.isUpdatingTag &&
-            prev.searchQuery === next.searchQuery &&
-            prev.onNewTagNameChange === next.onNewTagNameChange &&
-            prev.onCreateTag === next.onCreateTag &&
-            prev.onEditingTagChange === next.onEditingTagChange &&
-            prev.onUpdateTag === next.onUpdateTag &&
-            prev.onDeleteTag === next.onDeleteTag
-        );
-    }
-);
+        </div>
+    );
+});

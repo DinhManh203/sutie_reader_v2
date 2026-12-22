@@ -1,12 +1,17 @@
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import AdminClient from './AdminClient';
+import { parseAdminTab } from './types';
 import { getCurrentUser, verifySiteAccessToken } from '@/lib/server-auth';
 import { getInitialAdminData } from '@/lib/adminCatalog';
 
 export const maxDuration = 60;
 
-export default async function AdminPage() {
+export default async function AdminPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ tab?: string }>;
+}) {
   if (process.env.UNLOCK_PIN?.trim()) {
     const cookieStore = await cookies();
     const siteToken = cookieStore.get('site_access_token')?.value;
@@ -15,10 +20,13 @@ export default async function AdminPage() {
     }
   }
 
+  const resolvedSearchParams = searchParams ? await searchParams : undefined;
+  const initialTab = parseAdminTab(resolvedSearchParams?.tab);
+
   const user = await getCurrentUser();
 
   if (!user || user.role !== 'admin') {
-    return <AdminClient hasInitialData={false} />;
+    return <AdminClient hasInitialData={false} initialTab={initialTab} />;
   }
 
   const { initialPosts, initialTags } = await getInitialAdminData(user.id);
@@ -27,6 +35,7 @@ export default async function AdminPage() {
     <AdminClient
       initialPosts={initialPosts}
       initialTags={initialTags}
+      initialTab={initialTab}
       hasInitialData
     />
   );

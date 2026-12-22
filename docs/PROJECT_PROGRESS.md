@@ -2,7 +2,7 @@
 
 Tài liệu theo dõi bức tranh tổng thể về **tiến độ hoàn thiện các phân hệ**, **các mốc đã bàn giao**, **tình trạng kiểm thử** và **danh sách việc tồn đọng / nợ kỹ thuật** của **Sutie Reader (Lubu Corp)**.
 
-> **Cập nhật lần cuối:** `2026-12-03`  
+> **Cập nhật lần cuối:** `2026-12-22`  
 > **Stack chính:** Next.js `16.4.6` (App Router + Turbopack + `src/proxy.ts`), React `19.2.3`, Tailwind CSS v4, MongoDB/Mongoose `^9.2.1`, Redis (`ioredis`), Cloudflare Worker + Google Drive API v3.
 
 ---
@@ -30,7 +30,7 @@ Tài liệu theo dõi bức tranh tổng thể về **tiến độ hoàn thiện
 | **Trình đọc Webtoon & DRM** | [`posts/[id]/page.tsx`](../src/app/posts/%5Bid%5D/page.tsx), [`PostDetailClient.tsx`](../src/app/posts/%5Bid%5D/PostDetailClient.tsx), [`ReaderImage.tsx`](../src/components/ReaderImage.tsx), [`ScrambledCanvas.tsx`](../src/components/ScrambledCanvas.tsx) | ✅ Hoàn thành | Lazy load theo chương, Virtual Windowing 2500px, xáo trộn 8×8 server-side + Worker HMAC + fallback Drive, Service Worker `sutie-reader-images-v3`, EyeCare, Auto-scroll/flip. *Giới hạn cố hữu*: user có quyền đọc vẫn có thể chụp/giải xáo trộn trên thiết bị client. |
 | **Bookmark & Theo dõi đọc** | [`bookmarkActions.ts`](../src/actions/bookmarkActions.ts), [`postActions.ts`](../src/actions/postActions.ts), [`trackAccess.ts`](../src/lib/trackAccess.ts) | ✅ Hoàn thành | Tự lưu/khôi phục trang đang đọc, xóa bookmark khi đọc hết chương cuối, chặn trần thời lượng đọc thực tế, log phiên đọc về Telegram. |
 | **Xác thực, RBAC & PIN Gate** | [`src/proxy.ts`](../src/proxy.ts), [`server-auth.ts`](../src/lib/server-auth.ts), [`siteAccessToken.ts`](../src/lib/siteAccessToken.ts), [`permissions.ts`](../src/lib/permissions.ts) | ✅ Hoàn thành | OTP Gmail (15m) + dọn tài khoản chưa xác thực sau 24h, Blacklist 2 tầng (Redis + MongoDB), tách scope JWT, `site_access_token` gắn phiên bản PIN (`pv`) + thu hồi khi logout, phân quyền truyện & từng chương. |
-| **Quản trị CMS (`/admin`, `/products`)** | [`AdminClient.tsx`](../src/app/admin/AdminClient.tsx), [`ProductsClient.tsx`](../src/app/products/ProductsClient.tsx), [`CreatePostForm.tsx`](../src/components/CreatePostForm.tsx), [`EditPostForm.tsx`](../src/components/EditPostForm.tsx) | ✅ Hoàn thành | 4 tab (`Bài viết`, `Chia sẻ`, `Quản lý Tag`, `Người dùng`), nén WebP client, import `.zip`, sync Drive, chuẩn hóa & tải lại, optimistic locking `409`, progress Telegram real-time. |
+| **Quản trị CMS (`/admin`, `/products`)** | [`AdminClient.tsx`](../src/app/admin/AdminClient.tsx), [`ProductsClient.tsx`](../src/app/products/ProductsClient.tsx), [`CreatePostForm.tsx`](../src/components/CreatePostForm.tsx), [`EditPostForm.tsx`](../src/components/EditPostForm.tsx) | ✅ Hoàn thành | 5 tab (`Bài viết`, `Chia sẻ`, `Thẻ Tag`, `Người dùng`, `Ủng hộ`), thiết kế lại Editorial Studio Console với CSS container queries (`@container`), `dvh`/`viewportFit: 'cover'`, URL `?tab=`, tìm kiếm theo tab + phím tắt `/`, nén WebP client, import `.zip`, sync Drive, optimistic locking `409`. |
 | **Ủng hộ VietQR & SePay** | [`donate/page.tsx`](../src/app/donate/page.tsx), [`DonateClient.tsx`](../src/app/donate/DonateClient.tsx), [`donateWebhook.ts`](../src/lib/donateWebhook.ts) | ✅ Hoàn thành | Hóa đơn `STxxxxxx` TTL 72h, QR động + deeplink 34 ngân hàng, polling 4s, xác thực webhook SePay HMAC-SHA256 + `dedupeHash` chống ghi trùng. |
 | **Liên hệ & Giám sát Telegram** | [`/api/contact`](../src/app/api/contact/route.ts), [`telegramLogger.ts`](../src/lib/telegramLogger.ts), [`/api/telegram/log`](../src/app/api/telegram/log/route.ts) | ✅ Hoàn thành | Gmail SMTP escape HTML, cảnh báo lỗi/bảo mật/donate/hoạt động về Telegram có `sanitizeData`, chống chèn dòng giả và giới hạn throttle map. |
 | **CI/CD & Kiểm thử tự động** | [`.github/workflows/ci.yml`](../.github/workflows/ci.yml), `src/**/*.test.ts`, `tests/integration/*.test.ts` | ✅ Hoàn thành | CI chạy unit tests, integration tests (Mongo 7 + Redis 7), `tsc`, `lint`, `build`, `npm audit`. |
@@ -58,7 +58,10 @@ Các mốc lớn dựa trên lịch sử phát triển thực tế của kho mã
      - Chặn mật khẩu `ADMIN_PASSWORD`/`TEST_PASSWORD` cũ trong DB khi đã đổi `.env`.
      - `await clearUserCache(id)`, bỏ L1 RAM cache cho `admin` khi có Redis, gắn `session:epoch:<userId>` chống race.
      - Gắn phiên bản PIN (`pv`) + `SITE_UNLOCK_SECRET` cho `site_access_token`, rút TTL còn 7 ngày, thu hồi khi logout; chuyển `/products` sang Server Component guard và kiểm tra PIN server-side ở `/admin`.
-     - Thêm cache/timeout/giới hạn size cho `/api/og-image/[postId]`; lọc `\r`/`\n` và throttle `/api/telegram/log`; kiểm tra kiểu số nguyên ở Bookmark; khóa admin cho `/api/roles`; rate-limit trước khi check email đặc quyền ở `/api/auth/register`.
+       - Thêm cache/timeout/giới hạn size cho `/api/og-image/[postId]`; lọc `\r`/`\n` và throttle `/api/telegram/log`; kiểm tra kiểu số nguyên ở Bookmark; khóa admin cho `/api/roles`; rate-limit trước khi check email đặc quyền ở `/api/auth/register`.
+6. **Thiết kế lại giao diện Quản trị (`/admin`) theo `responsive-strategy` (2026-12-22)**
+   - Tách `AdminClient.tsx` thành các component nhỏ (`AdminSidebar`, `AdminMobileTabs`, `AdminHeader`, `AdminControls`, `SessionElapsedTime`) + `admin.css` với CSS container queries (`@container`) theo đúng bề rộng từng bảng, shell 3 hình dạng (`< 46em` tab strip ngang / `46em–68em` rail / `>= 68em` sidebar), fluid `clamp()` zoom-safe, `min-h-dvh`, `export const viewport` (`viewportFit: 'cover'`, `interactiveWidget: 'resizes-content'`) và input modality.
+   - Bổ sung tab thứ 5 `Ủng hộ` (`DonationsTab.tsx`) kết nối `GET /api/admin/donations`, lọc/sắp xếp `PostsTab`, lưới `TagsTab` hỗ trợ `Enter`/`Escape`, sub-tab `UsersTab`, đồng bộ `?tab=` trên server (`await searchParams`), `id="main-content"`, phím tắt `/`.
 
 ---
 
