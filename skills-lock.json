@@ -1,178 +1,185 @@
 {
-  "version": 2,
   "skills": {
     "accessibility": {
+      "computedHash": "",
       "source": "addyosmani/web-quality-skills",
-      "sourceType": "autoskills-registry",
-      "computedHash": ""
+      "sourceType": "autoskills-registry"
     },
     "composition-patterns": {
+      "computedHash": "",
       "source": "vercel-labs/agent-skills",
-      "sourceType": "autoskills-registry",
-      "computedHash": ""
+      "sourceType": "autoskills-registry"
     },
     "deploy-to-vercel": {
+      "computedHash": "",
       "source": "vercel-labs/agent-skills",
-      "sourceType": "autoskills-registry",
-      "computedHash": ""
+      "sourceType": "autoskills-registry"
     },
     "frontend-design": {
+      "computedHash": "",
       "source": "anthropics/skills",
-      "sourceType": "autoskills-registry",
-      "computedHash": ""
+      "sourceType": "autoskills-registry"
     },
     "gsap-core": {
+      "computedHash": "",
       "source": "greensock/gsap-skills",
-      "sourceType": "autoskills-registry",
-      "computedHash": ""
+      "sourceType": "autoskills-registry"
     },
     "gsap-frameworks": {
+      "computedHash": "",
       "source": "greensock/gsap-skills",
-      "sourceType": "autoskills-registry",
-      "computedHash": ""
+      "sourceType": "autoskills-registry"
     },
     "gsap-performance": {
+      "computedHash": "",
       "source": "greensock/gsap-skills",
-      "sourceType": "autoskills-registry",
-      "computedHash": ""
+      "sourceType": "autoskills-registry"
     },
     "gsap-plugins": {
+      "computedHash": "",
       "source": "greensock/gsap-skills",
-      "sourceType": "autoskills-registry",
-      "computedHash": ""
+      "sourceType": "autoskills-registry"
     },
     "gsap-react": {
+      "computedHash": "",
       "source": "greensock/gsap-skills",
-      "sourceType": "autoskills-registry",
-      "computedHash": ""
+      "sourceType": "autoskills-registry"
     },
     "gsap-scrolltrigger": {
+      "computedHash": "",
       "source": "greensock/gsap-skills",
-      "sourceType": "autoskills-registry",
-      "computedHash": ""
+      "sourceType": "autoskills-registry"
     },
     "gsap-timeline": {
+      "computedHash": "",
       "source": "greensock/gsap-skills",
-      "sourceType": "autoskills-registry",
-      "computedHash": ""
+      "sourceType": "autoskills-registry"
     },
     "gsap-utils": {
+      "computedHash": "",
       "source": "greensock/gsap-skills",
-      "sourceType": "autoskills-registry",
-      "computedHash": ""
+      "sourceType": "autoskills-registry"
     },
     "motion-prompt": {
-      "source": "showheyohtaki/motion-prompt",
-      "sourceType": "github",
+      "computedHash": "388cee891649473d60f5aaba0f5d4e9fe57e0476be121d283a8cc21a9abe7bd7",
       "skillPath": "skills/motion-prompt/SKILL.md",
-      "computedHash": "388cee891649473d60f5aaba0f5d4e9fe57e0476be121d283a8cc21a9abe7bd7"
+      "source": "showheyohtaki/motion-prompt",
+      "sourceType": "github"
     },
     "next-best-practices": {
+      "computedHash": "",
       "source": "vercel-labs/next-skills",
-      "sourceType": "autoskills-registry",
-      "computedHash": ""
+      "sourceType": "autoskills-registry"
     },
     "next-cache-components": {
+      "computedHash": "",
       "source": "vercel-labs/next-skills",
-      "sourceType": "autoskills-registry",
-      "computedHash": ""
+      "sourceType": "autoskills-registry"
     },
     "next-upgrade": {
+      "computedHash": "",
       "source": "vercel-labs/next-skills",
-      "sourceType": "autoskills-registry",
-      "computedHash": ""
+      "sourceType": "autoskills-registry"
     },
     "nodejs-backend-patterns": {
+      "computedHash": "",
       "source": "wshobson/agents",
-      "sourceType": "autoskills-registry",
-      "computedHash": ""
+      "sourceType": "autoskills-registry"
     },
     "nodejs-best-practices": {
+      "computedHash": "",
       "source": "sickn33/antigravity-awesome-skills",
-      "sourceType": "autoskills-registry",
-      "computedHash": ""
+      "sourceType": "autoskills-registry"
     },
     "ponytail": {
-      "source": "DietrichGebert/ponytail",
-      "sourceType": "github",
-      "skillPath": "skills/ponytail/SKILL.md",
       "computedHash": "56d72677aca02689ac89bd48734e8c19b40ab86716d1257eaf5f1238b43cda6b",
-      "installMode": "copy"
+      "installMode": "copy",
+      "skillPath": "skills/ponytail/SKILL.md",
+      "source": "DietrichGebert/ponytail",
+      "sourceType": "github"
     },
     "ponytail-audit": {
-      "source": "DietrichGebert/ponytail",
-      "sourceType": "github",
-      "skillPath": "skills/ponytail-audit/SKILL.md",
       "computedHash": "20dca08a5d047285c61702d496317eb84f501bbd573a45f3c8f93fdb3cecde4c",
-      "installMode": "copy"
+      "installMode": "copy",
+      "skillPath": "skills/ponytail-audit/SKILL.md",
+      "source": "DietrichGebert/ponytail",
+      "sourceType": "github"
     },
     "ponytail-debt": {
-      "source": "DietrichGebert/ponytail",
-      "sourceType": "github",
-      "skillPath": "skills/ponytail-debt/SKILL.md",
       "computedHash": "6bcafbbd5d7ab3c09fbe1b040c2c8f3d0aae3c7e6e24339be253af354ab5cacd",
-      "installMode": "copy"
+      "installMode": "copy",
+      "skillPath": "skills/ponytail-debt/SKILL.md",
+      "source": "DietrichGebert/ponytail",
+      "sourceType": "github"
     },
     "ponytail-gain": {
-      "source": "DietrichGebert/ponytail",
-      "sourceType": "github",
-      "skillPath": "skills/ponytail-gain/SKILL.md",
       "computedHash": "8dc7d5a5314e0720ff2e2b740486314b4607765181ede820f6b7e86a3d5fd814",
-      "installMode": "copy"
+      "installMode": "copy",
+      "skillPath": "skills/ponytail-gain/SKILL.md",
+      "source": "DietrichGebert/ponytail",
+      "sourceType": "github"
     },
     "ponytail-help": {
-      "source": "DietrichGebert/ponytail",
-      "sourceType": "github",
-      "skillPath": "skills/ponytail-help/SKILL.md",
       "computedHash": "decfe28950443ddc04cf06badab1ebe325d149bc7dccdd3ce43ff8be27d92103",
-      "installMode": "copy"
+      "installMode": "copy",
+      "skillPath": "skills/ponytail-help/SKILL.md",
+      "source": "DietrichGebert/ponytail",
+      "sourceType": "github"
     },
     "ponytail-review": {
-      "source": "DietrichGebert/ponytail",
-      "sourceType": "github",
-      "skillPath": "skills/ponytail-review/SKILL.md",
       "computedHash": "fe7b781db99ce79d931cdc798b3fbccd84b82538de4a3fc5f6d9d466946d1458",
-      "installMode": "copy"
+      "installMode": "copy",
+      "skillPath": "skills/ponytail-review/SKILL.md",
+      "source": "DietrichGebert/ponytail",
+      "sourceType": "github"
     },
     "react-best-practices": {
+      "computedHash": "",
       "source": "vercel-labs/agent-skills",
-      "sourceType": "autoskills-registry",
-      "computedHash": ""
+      "sourceType": "autoskills-registry"
     },
     "react-hook-form": {
+      "computedHash": "",
       "source": "pproenca/dot-skills",
-      "sourceType": "autoskills-registry",
-      "computedHash": ""
+      "sourceType": "autoskills-registry"
+    },
+    "responsive-strategy": {
+      "commit": "63f63a8ae0d8cafcf26c31509aab0cf95c485395",
+      "computedHash": "83359a05603cbe0e92ea507eae72a03ff7939010cec740f0e7030b14417cf879",
+      "skillPath": "skills/responsive-strategy/SKILL.md",
+      "source": "batuhankarasakal/Skills",
+      "sourceType": "github"
     },
     "seo": {
+      "computedHash": "",
       "source": "addyosmani/web-quality-skills",
-      "sourceType": "autoskills-registry",
-      "computedHash": ""
+      "sourceType": "autoskills-registry"
     },
     "shadcn": {
+      "computedHash": "",
       "source": "shadcn/ui",
-      "sourceType": "autoskills-registry",
-      "computedHash": ""
+      "sourceType": "autoskills-registry"
     },
     "tailwind-css-patterns": {
+      "computedHash": "",
       "source": "giuseppe-trisciuoglio/developer-kit",
-      "sourceType": "autoskills-registry",
-      "computedHash": ""
+      "sourceType": "autoskills-registry"
     },
     "tailwind-v4-shadcn": {
+      "computedHash": "",
       "source": "secondsky/claude-skills",
-      "sourceType": "autoskills-registry",
-      "computedHash": ""
+      "sourceType": "autoskills-registry"
     },
     "typescript-advanced-types": {
+      "computedHash": "",
       "source": "wshobson/agents",
-      "sourceType": "autoskills-registry",
-      "computedHash": ""
+      "sourceType": "autoskills-registry"
     },
     "zod": {
+      "computedHash": "",
       "source": "pproenca/dot-skills",
-      "sourceType": "autoskills-registry",
-      "computedHash": ""
+      "sourceType": "autoskills-registry"
     }
-  }
+  },
+  "version": 2
 }
