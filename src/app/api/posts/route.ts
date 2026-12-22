@@ -6,13 +6,11 @@ import { filterPostsForUser, getAccessibleChapterInfo } from '@/lib/permissions'
 import { getPostChapters, type NormalizedPostChapter } from '@/lib/utils';
 import { postSchema } from '@/lib/validations';
 import { normalizeImages } from '@/lib/imageUrls';
-import { getApiCache, invalidateApiCache, setApiCache } from '@/lib/api-cache';
+import { invalidateApiCache } from '@/lib/api-cache';
+import { getSharedPostsList } from '@/lib/postsCatalog';
 import { logApiError, logApiAction } from '@/lib/telegramLogger';
 
 export const maxDuration = 60;
-const POSTS_LIST_CACHE_KEY = 'posts:list:v2';
-// Cache RAM theo instance, có chứa dữ liệu phân quyền: giữ ngắn để thay đổi quyền chia sẻ có hiệu lực nhanh trên mọi instance
-const POSTS_LIST_CACHE_TTL_MS = 30_000;
 
 type IncomingChapter = {
   title?: unknown;
@@ -160,135 +158,12 @@ const serializePost = (postDoc: unknown) => {
 import { signImageUrls } from '@/lib/image-signing';
 import { pickAccessibleCoverImage, type ImageOwnerPost } from '@/lib/imageAccess';
 
-interface RawShare {
-  email?: string;
-  userId?: { toString(): string } | string | null;
-}
-
-interface RawChapter {
-  chapterNumber?: number;
-  title?: string;
-  translator?: string;
-  accessType?: 'inherit' | 'restricted' | 'public';
-  sharedWith?: RawShare[];
-  coverImage?: string | null;
-}
-
-type PostListItem = {
-  _id: string;
-  title: string;
-  description: string;
-  tags: string[];
-  author: string;
-  translator?: string;
-  accessType?: 'restricted' | 'public';
-  sharedWith?: Array<{ email: string; userId?: string }>;
-  createdAt: string | Date;
-  updatedAt?: string | Date;
-  chapterCount: number;
-  coverImage?: string | null;
-  chapters?: Array<{
-    chapterNumber?: number;
-    title?: string;
-    translator?: string;
-    accessType?: 'inherit' | 'restricted' | 'public';
-    sharedWith?: Array<{ email?: string; userId?: string }>;
-    coverImage?: string | null;
-  }>;
-  images: string[];
-  accessibleChapterNumbers?: number[];
-  accessibleChapterLabel?: string;
-  isPartialAccess?: boolean;
-};
-
 export async function GET(request: NextRequest) {
   try {
-    const cachedPosts = await getApiCache<PostListItem[]>(POSTS_LIST_CACHE_KEY);
-    let allPosts: PostListItem[];
-
-    if (cachedPosts) {
-      allPosts = cachedPosts;
-    } else {
-      await connectDB();
-      const posts = await Post.aggregate([
-        { $sort: { createdAt: -1 } },
-        {
-          $project: {
-            title: 1,
-            description: 1,
-            tags: 1,
-            author: 1,
-            translator: 1,
-            accessType: 1,
-            sharedWith: 1,
-            createdAt: 1,
-            updatedAt: 1,
-            coverImage: { $arrayElemAt: ['$images', 0] },
-            chapterCount: { $size: { $ifNull: ['$chapters', []] } },
-            chapters: {
-              $map: {
-                input: { $ifNull: ['$chapters', []] },
-                as: 'c',
-                in: {
-                  chapterNumber: '$$c.chapterNumber',
-                  title: '$$c.title',
-                  translator: '$$c.translator',
-                  accessType: '$$c.accessType',
-                  sharedWith: '$$c.sharedWith',
-                  coverImage: { $arrayElemAt: ['$$c.images', 0] },
-                },
-              },
-            },
-          },
-        },
-      ]);
-
-      allPosts = posts.map((post) => {
-        const coverImage = typeof post.coverImage === 'string' && post.coverImage.trim()
-          ? post.coverImage
-          : '';
-
-        return {
-          _id: post._id.toString(),
-          title: post.title,
-          description: post.description || '',
-          tags: post.tags || [],
-          author: post.author || 'Ẩn danh',
-          translator: post.translator || '',
-          accessType: post.accessType || 'restricted',
-          sharedWith: Array.isArray(post.sharedWith)
-            ? post.sharedWith.map((s: RawShare) => ({
-                email: s.email,
-                userId: s.userId ? s.userId.toString() : undefined,
-              }))
-            : [],
-          chapters: Array.isArray(post.chapters)
-            ? post.chapters.map((ch: RawChapter) => ({
-                chapterNumber: ch.chapterNumber,
-                title: ch.title,
-                translator: ch.translator,
-                accessType: ch.accessType,
-                sharedWith: Array.isArray(ch.sharedWith)
-                  ? ch.sharedWith.map((s: RawShare) => ({
-                      email: s.email,
-                      userId: s.userId ? s.userId.toString() : undefined,
-                    }))
-                  : [],
-                coverImage: typeof ch.coverImage === 'string' && ch.coverImage.trim() ? ch.coverImage.trim() : '',
-              }))
-            : [],
-          createdAt: post.createdAt instanceof Date ? post.createdAt.toISOString() : post.createdAt,
-          updatedAt: post.updatedAt instanceof Date ? post.updatedAt.toISOString() : post.updatedAt,
-          chapterCount: post.chapterCount,
-          coverImage,
-          images: coverImage ? [coverImage] : [],
-        };
-      });
-
-      await setApiCache(POSTS_LIST_CACHE_KEY, allPosts, POSTS_LIST_CACHE_TTL_MS);
-    }
-
-    const user = await getAuthUser(request);
+    const [{ posts: allPosts, cacheHit }, user] = await Promise.all([
+      getSharedPostsList(),
+      getAuthUser(request),
+    ]);
     const filteredPosts = filterPostsForUser(allPosts, user);
 
     const finalPosts = filteredPosts.map((post) => {
@@ -316,7 +191,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json(finalPosts, {
       headers: {
         'Cache-Control': 'private, no-cache, stale-while-revalidate=60',
-        'X-Sutie-Cache': cachedPosts ? 'HIT' : 'MISS',
+        'X-Sutie-Cache': cacheHit ? 'HIT' : 'MISS',
       },
     });
   } catch (error) {

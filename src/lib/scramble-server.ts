@@ -28,7 +28,9 @@ export async function scrambleImageBuffer(
       : DEFAULT_SCRAMBLE_QUALITY;
   const quality = Math.min(Math.max(requestedQuality, 50), 95);
 
-  const metadata = await sharp(inputBuffer).metadata();
+  // Tái sử dụng cùng một instance Sharp để tránh khởi tạo parser hai lần
+  const image = sharp(inputBuffer);
+  const metadata = await image.metadata();
   if (!metadata.width || !metadata.height) {
     throw new Error('Invalid image: missing dimensions');
   }
@@ -42,7 +44,7 @@ export async function scrambleImageBuffer(
   const cleanH = tileH * rows;
 
   // Giữ 3 kênh sRGB cho ảnh không có alpha để tránh phình RAM/payload bởi kênh alpha dư thừa
-  const extracted = sharp(inputBuffer)
+  const extracted = image
     .extract({ left: 0, top: 0, width: cleanW, height: cleanH })
     .toColorspace('srgb');
   const { data: srcData, info } = await (metadata.hasAlpha
@@ -53,7 +55,8 @@ export async function scrambleImageBuffer(
 
   const channels = info.channels;
   const permutation = generateTilePermutation(totalTiles, options.seed);
-  const dstData = Buffer.alloc(cleanW * cleanH * channels);
+  // allocUnsafe an toàn vì permutation là song ánh: toàn bộ cleanW * cleanH * channels byte đều được ghi đè 100%
+  const dstData = Buffer.allocUnsafe(cleanW * cleanH * channels);
 
   // Copy each tile into its scrambled destination
   for (let scramIndex = 0; scramIndex < totalTiles; scramIndex++) {

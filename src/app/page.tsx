@@ -1,17 +1,17 @@
 import HomeClient from './HomeClient';
 import { connectDB } from '@/lib/db';
-import { Post } from '@/models/Post';
 import { Tag } from '@/models/Tag';
 import { getCurrentUser, type AuthUser } from '@/lib/server-auth';
 import { getApiCache, setApiCache } from '@/lib/api-cache';
+import { getSharedPostsList, type CatalogPostItem } from '@/lib/postsCatalog';
 import { signImageUrls } from '@/lib/image-signing';
 import { pickAccessibleCoverImage, type ImageOwnerPost } from '@/lib/imageAccess';
 import { filterPostsForUser, getAccessibleChapterInfo, type PostContext } from '@/lib/permissions';
 
 export const maxDuration = 60;
 
-const POSTS_CATALOG_CACHE_KEY = 'posts:catalog:v2';
-const POSTS_CATALOG_TTL_MS = 300_000;
+const TAGS_LIST_CACHE_KEY = 'tags:list';
+const TAGS_LIST_CACHE_TTL_MS = 60_000;
 
 type InitialPost = {
   _id: string;
@@ -35,31 +35,8 @@ type InitialTag = {
   name: string;
 };
 
-type CatalogPostAggregate = {
-  _id: string | { toString: () => string };
-  title?: string;
-  description?: string;
-  tags?: string[];
-  author?: string;
-  translator?: string;
-  accessType?: 'restricted' | 'public';
-  sharedWith?: Array<{ email: string; userId?: string | { toString: () => string } }>;
-  createdAt?: Date | string;
-  updatedAt?: Date | string;
-  chapterCount?: number;
-  coverImage?: string;
-  chapters?: Array<{
-    chapterNumber?: number;
-    title?: string;
-    translator?: string;
-    accessType?: 'inherit' | 'restricted' | 'public';
-    sharedWith?: Array<{ email?: string; userId?: string | { toString: () => string } }>;
-    coverImage?: string | null;
-  }>;
-};
-
 type TagLean = {
-  _id: { toString: () => string };
+  _id: string | { toString: () => string };
   name?: string;
 };
 
@@ -68,63 +45,27 @@ function serializeDate(value: Date | string | undefined): string {
   return typeof value === 'string' ? value : '';
 }
 
+async function getCachedTags(): Promise<TagLean[]> {
+  const cachedTags = await getApiCache<TagLean[]>(TAGS_LIST_CACHE_KEY);
+  if (cachedTags) return cachedTags;
+
+  await connectDB();
+  const tags = await Tag.find({}).sort({ name: 1 }).lean<TagLean[]>();
+  await setApiCache(TAGS_LIST_CACHE_KEY, tags, TAGS_LIST_CACHE_TTL_MS);
+  return tags;
+}
+
 async function getInitialCatalog(user: AuthUser | null): Promise<{
   initialPosts: InitialPost[];
   initialTags: InitialTag[];
 }> {
-  const cached = await getApiCache<{ posts: CatalogPostAggregate[]; tags: TagLean[] }>(POSTS_CATALOG_CACHE_KEY);
-  let posts: CatalogPostAggregate[];
-  let tags: TagLean[];
+  const [{ posts }, tags] = await Promise.all([getSharedPostsList(), getCachedTags()]);
 
-  if (cached) {
-    posts = cached.posts;
-    tags = cached.tags;
-  } else {
-    await connectDB();
-    [posts, tags] = await Promise.all([
-      Post.aggregate<CatalogPostAggregate>([
-        { $sort: { createdAt: -1 } },
-        {
-          $project: {
-            title: 1,
-            description: 1,
-            tags: 1,
-            author: 1,
-            translator: 1,
-            accessType: 1,
-            sharedWith: 1,
-            createdAt: 1,
-            updatedAt: 1,
-            coverImage: { $arrayElemAt: ['$images', 0] },
-            chapterCount: { $size: { $ifNull: ['$chapters', []] } },
-            chapters: {
-              $map: {
-                input: { $ifNull: ['$chapters', []] },
-                as: 'c',
-                in: {
-                  chapterNumber: '$$c.chapterNumber',
-                  title: '$$c.title',
-                  translator: '$$c.translator',
-                  accessType: '$$c.accessType',
-                  sharedWith: '$$c.sharedWith',
-                  coverImage: { $arrayElemAt: ['$$c.images', 0] },
-                },
-              },
-            },
-          },
-        },
-      ]),
-      Tag.find({}).sort({ name: 1 }).lean<TagLean[]>(),
-    ]);
-
-    await setApiCache(POSTS_CATALOG_CACHE_KEY, { posts, tags }, POSTS_CATALOG_TTL_MS);
-  }
-
-  const visiblePosts = filterPostsForUser(posts as unknown as PostContext[], user) as unknown as CatalogPostAggregate[];
+  const visiblePosts = filterPostsForUser(posts as unknown as PostContext[], user) as unknown as CatalogPostItem[];
 
   return {
     initialPosts: visiblePosts.map((post) => {
-      const postId = typeof post._id === 'string' ? post._id : post._id?.toString?.() || '';
+      const postId = post._id;
       const coverImage = pickAccessibleCoverImage(post as unknown as ImageOwnerPost, user);
 
       const chapterInfo = getAccessibleChapterInfo(post as unknown as PostContext, user);
@@ -155,7 +96,7 @@ async function getInitialCatalog(user: AuthUser | null): Promise<{
     initialTags: tags
       .filter((tag) => typeof tag.name === 'string' && tag.name.trim())
       .map((tag) => ({
-        _id: tag._id.toString(),
+        _id: String(tag._id),
         name: tag.name || '',
       })),
   };

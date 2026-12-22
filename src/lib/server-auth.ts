@@ -6,7 +6,7 @@ import { cache } from 'react';
 import { createHash } from 'node:crypto';
 import { connectDB } from '@/lib/db';
 import { User } from '@/models/User';
-import { redisGet, redisSet, redisDel, redisDelByPattern, redisSAdd, redisPopSet, getRedisClient } from './redis';
+import { redisGet, redisMGet, redisSet, redisDel, redisDelByPattern, redisSAdd, redisPopSet, getRedisClient } from './redis';
 import { revokeToken as revokeTokenInStore, isTokenRevoked, isTokenRevokedInDb } from './tokenBlacklist';
 import { createSiteAccessTokenValue, verifySiteAccessTokenValue } from './siteAccessToken';
 
@@ -162,24 +162,49 @@ function setUserCache(token: string, user: AuthUser | null, ttlMs: number) {
 export const getCurrentUserFromToken = cache(async (token?: string | null): Promise<AuthUser | null> => {
   if (!token) return null;
 
-  // Kiểm tra Token Blacklist TRƯỚC L1 RAM cache: tránh trả về phiên cũ từ RAM sau khi token bị thu hồi trên instance khác
-  if (await isTokenRevoked(token)) {
+  // Kiểm tra chữ ký JWT cục bộ trước (Web Crypto, 0 RTT mạng): token giả/hết hạn/sai scope bị từ chối ngay mà không tốn truy vấn Redis/DB
+  const payload = await getSessionPayload(token);
+  if (!payload) return null;
+
+  const hasRedis = Boolean(getRedisClient());
+  const tokenHash = hashToken(token);
+  const sessionKey = `session:user:${tokenHash}`;
+  let redisVal: string | null = null;
+  let prefetchedEpochVal: string | null | undefined;
+
+  // Kiểm tra Token Blacklist TRƯỚC L1 RAM cache: tránh trả về phiên cũ từ RAM sau khi token bị thu hồi trên instance khác.
+  // Khi có Redis: gom 3 lệnh (blacklist, session, epoch) thành MỘT lượt MGET duy nhất (~1 RTT thay vì 3 RTT tuần tự).
+  if (hasRedis) {
+    const mgetResult = await redisMGet(
+      `blacklist:token:${tokenHash}`,
+      sessionKey,
+      `session:epoch:${payload.id}`
+    );
+    if (mgetResult !== null) {
+      const [blacklisted, sessionRaw, epochRaw] = mgetResult;
+      if (blacklisted === '1') {
+        userMemoryCache.delete(token);
+        return null;
+      }
+      redisVal = sessionRaw;
+      prefetchedEpochVal = epochRaw;
+    } else if (await isTokenRevoked(token)) {
+      userMemoryCache.delete(token);
+      return null;
+    }
+  } else if (await isTokenRevoked(token)) {
     userMemoryCache.delete(token);
     return null;
   }
 
   // L1: RAM Memory Cache (bỏ qua cache RAM đối với quyền admin khi Redis sẵn sàng để hạ quyền có hiệu lực tức thì trên mọi instance)
   const now = Date.now();
-  const hasRedis = Boolean(getRedisClient());
   const cached = userMemoryCache.get(token);
   if (cached && cached.expiresAt > now && !(hasRedis && cached.user?.role === 'admin')) {
     return cached.user;
   }
 
   // L2: Redis User Session Cache (kèm kiểm tra epoch chống read-through race khi clearUserCache vừa chạy)
-  const tokenHash = hashToken(token);
-  const sessionKey = `session:user:${tokenHash}`;
-  const redisVal = await redisGet(sessionKey);
   if (redisVal !== null) {
     try {
       const parsed = JSON.parse(redisVal) as AuthUser | { user: AuthUser | null; cachedAt?: number } | null;
@@ -191,7 +216,10 @@ export const getCurrentUserFromToken = cache(async (token?: string | null): Prom
 
       let staleByEpoch = false;
       if (cachedUser?.id) {
-        const epochRaw = await redisGet(`session:epoch:${cachedUser.id}`);
+        const epochRaw =
+          cachedUser.id === payload.id && prefetchedEpochVal !== undefined
+            ? prefetchedEpochVal
+            : await redisGet(`session:epoch:${cachedUser.id}`);
         const epochMs = epochRaw ? Number(epochRaw) : 0;
         if (Number.isFinite(epochMs) && epochMs > 0 && cachedAt <= epochMs) {
           staleByEpoch = true;
@@ -208,9 +236,6 @@ export const getCurrentUserFromToken = cache(async (token?: string | null): Prom
       // Bỏ qua lỗi parse và truy vấn tiếp DB
     }
   }
-
-  const payload = await getSessionPayload(token);
-  if (!payload) return null;
 
   try {
     const queryStartedAt = Date.now();

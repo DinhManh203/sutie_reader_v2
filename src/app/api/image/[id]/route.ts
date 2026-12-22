@@ -95,31 +95,74 @@ function matchesIfNoneMatch(headerValue: string | null, etag: string): boolean {
  * `imageIds` chưa được điền đủ cho dữ liệu cũ (`getImageIndexStatus() !== 'ready'`), nên khách không thể dùng id ngẫu nhiên để
  * bắt DB quét collection nhiều lần. Một ảnh có thể nằm trong nhiều bài: trả về tất cả (tối đa MAX_OWNER_POSTS), được phép nếu BẤT KỲ bài nào cho phép.
  */
+/**
+ * Projection gọn cho kiểm tra quyền 1 ảnh: chỉ kéo ảnh bìa (phần tử 0) và URL khớp `imageId`
+ * thay vì tải toàn bộ mảng `chapters.images` (có thể hàng trăm/nghìn URL ở truyện dài).
+ * `imageId` đã qua kiểm tra `DRIVE_FILE_ID_PATTERN` nên chỉ gồm `[a-zA-Z0-9_-]`.
+ */
+function ownerPostProjection(imageId: string) {
+  return {
+    accessType: 1,
+    sharedWith: 1,
+    coverImage: { $arrayElemAt: ['$images', 0] },
+    images: {
+      $filter: {
+        input: { $ifNull: ['$images', []] },
+        as: 'img',
+        cond: { $regexMatch: { input: '$$img', regex: imageId } },
+      },
+    },
+    chapters: {
+      $map: {
+        input: { $ifNull: ['$chapters', []] },
+        as: 'c',
+        in: {
+          accessType: '$$c.accessType',
+          sharedWith: '$$c.sharedWith',
+          coverImage: { $arrayElemAt: ['$$c.images', 0] },
+          images: {
+            $filter: {
+              input: { $ifNull: ['$$c.images', []] },
+              as: 'img',
+              cond: { $regexMatch: { input: '$$img', regex: imageId } },
+            },
+          },
+        },
+      },
+    },
+  };
+}
+
 async function findOwnerPosts(imageId: string, postIdHint: string | null): Promise<ImageOwnerPost[]> {
-  const projection = 'accessType sharedWith images chapters';
+  const project = ownerPostProjection(imageId);
 
   if (postIdHint && ObjectId.isValid(postIdHint)) {
-    const hinted = (await Post.findById(postIdHint).select(projection).lean()) as ImageOwnerPost | null;
+    const hintedRows = (await Post.aggregate([
+      { $match: { _id: new ObjectId(postIdHint) } },
+      { $limit: 1 },
+      { $project: project },
+    ])) as ImageOwnerPost[];
+    const hinted = hintedRows[0] ?? null;
     if (hinted && locateImageInPost(hinted, imageId).found) {
       return [hinted];
     }
   }
 
-  const indexed = (await Post.find({ imageIds: imageId })
-    .select(projection)
-    .limit(MAX_OWNER_POSTS)
-    .lean()) as ImageOwnerPost[];
+  const indexed = (await Post.aggregate([
+    { $match: { imageIds: imageId } },
+    { $limit: MAX_OWNER_POSTS },
+    { $project: project },
+  ])) as ImageOwnerPost[];
   if (indexed.length > 0 || getImageIndexStatus() === 'ready') {
     return indexed;
   }
 
   // Dự phòng (chỉ khi index chưa sẵn sàng): imageId đã được kiểm tra bởi DRIVE_FILE_ID_PATTERN nên chỉ gồm [a-zA-Z0-9_-], an toàn khi dùng trong regex
-  return (await Post.find({
-    $or: [{ images: { $regex: imageId } }, { 'chapters.images': { $regex: imageId } }],
-  })
-    .select(projection)
-    .limit(MAX_OWNER_POSTS)
-    .lean()) as ImageOwnerPost[];
+  return (await Post.aggregate([
+    { $match: { $or: [{ images: { $regex: imageId } }, { 'chapters.images': { $regex: imageId } }] } },
+    { $limit: MAX_OWNER_POSTS },
+    { $project: project },
+  ])) as ImageOwnerPost[];
 }
 
 /** Lỗi có mã trạng thái HTTP rõ ràng, được chia sẻ giữa các request cùng chờ một lần xáo trộn */
@@ -282,28 +325,31 @@ export async function GET(
     return imageError('Unauthorized', 401);
   }
 
-  const rateLimit = await checkRateLimit(
-    `img:${user.id}:${getClientIp(request.headers)}`,
-    getPositiveIntegerEnv('IMAGE_RATE_LIMIT_MAX', DEFAULT_RATE_LIMIT_MAX),
-    getPositiveIntegerEnv('IMAGE_RATE_LIMIT_WINDOW_MS', DEFAULT_RATE_LIMIT_WINDOW_MS)
-  );
+  const isAdmin = user.role === 'admin';
+  const isThumb =
+    request.nextUrl.searchParams.get('thumb') === '1' || request.nextUrl.searchParams.get('type') === 'thumb';
+  const rateLimitKey = `img:${user.id}:${getClientIp(request.headers)}`;
+  const rateLimitMax = getPositiveIntegerEnv('IMAGE_RATE_LIMIT_MAX', DEFAULT_RATE_LIMIT_MAX);
+  const rateLimitWindowMs = getPositiveIntegerEnv('IMAGE_RATE_LIMIT_WINDOW_MS', DEFAULT_RATE_LIMIT_WINDOW_MS);
+  const accessCacheKey = `img_access:${user.id}:${user.role}:${id}:${isThumb ? 't' : 'f'}`;
+
+  // Chạy song song kiểm tra rate limit và đọc cache quyền ảnh (Redis) để bớt 1 vòng RTT (~46ms/ảnh với người đọc).
+  // Không truy vấn MongoDB nếu rate limit đã vượt ngưỡng.
+  const [rateLimit, cachedAllowed] = await Promise.all([
+    checkRateLimit(rateLimitKey, rateLimitMax, rateLimitWindowMs),
+    isAdmin ? Promise.resolve<boolean | null>(true) : getApiCache<boolean>(accessCacheKey),
+  ]);
   if (!rateLimit.allowed) {
     return imageError('Too many image requests', 429, {
       'Retry-After': String(rateLimit.retryAfter),
     });
   }
 
-  const isAdmin = user.role === 'admin';
-  const isThumb =
-    request.nextUrl.searchParams.get('thumb') === '1' || request.nextUrl.searchParams.get('type') === 'thumb';
-
   // Chống IDOR/BOLA và chống vượt DRM qua ?thumb=1 cho mọi tài khoản không phải admin (cả `user` lẫn `guest`):
   // - Không phải admin luôn phải chứng minh ảnh thuộc bài/chương mà họ có quyền xem (`canViewChapter` chặn chương `restricted` với cả `user`).
   // - Khi xin `?thumb=1`: chỉ phục vụ thumbnail không xáo trộn nếu đó đúng là ảnh bìa của truyện/chương hợp lệ.
   if (!isAdmin) {
-    const accessCacheKey = `img_access:${user.id}:${user.role}:${id}:${isThumb ? 't' : 'f'}`;
-
-    let isAllowed = await getApiCache<boolean>(accessCacheKey);
+    let isAllowed = cachedAllowed;
     if (isAllowed === null) {
       try {
         await connectDB();
@@ -368,7 +414,7 @@ export async function GET(
             seed: deriveScrambleSeed(id),
             rows: DEFAULT_SCRAMBLE_ROWS,
             cols: DEFAULT_SCRAMBLE_COLS,
-            quality: 90,
+            quality: 85,
           });
         } catch (scrambleErr) {
           // Fail-closed: lỗi xáo trộn không bao giờ được phép trả ảnh gốc cho người dùng
