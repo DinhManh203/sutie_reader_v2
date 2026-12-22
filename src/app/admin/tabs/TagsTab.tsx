@@ -1,10 +1,14 @@
 'use client';
 
 import { useMemo, memo } from 'react';
+import { motion } from 'motion/react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Tag, Pencil, Trash2, Loader2, Plus } from 'lucide-react';
 import { useIsDesktop } from '@/hooks/use-media-query';
+
+const EASE_OUT = [0.16, 1, 0.3, 1] as const;
+const TAP_SPRING = { type: 'spring' as const, stiffness: 500, damping: 30 };
 
 interface TagsTabProps {
     isActive: boolean;
@@ -49,7 +53,12 @@ export const TagsTab = memo(
         return (
             <div className={isActive ? 'space-y-4' : 'hidden'} aria-hidden={!isActive}>
                 {/* Form tạo tag mới */}
-                <div className="p-3 sm:p-4 rounded-[8px] border border-border bg-card/40 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                <motion.div
+                    initial={{ opacity: 0, y: 5 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.2, ease: EASE_OUT }}
+                    className="p-3 sm:p-4 rounded-[8px] border border-border bg-card/40 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3"
+                >
                     <div>
                         <h3 className="text-sm font-semibold text-foreground">Thêm thẻ Tag mới</h3>
                         <p className="text-xs text-muted-foreground">Tạo thẻ tag chuẩn hóa trước để dùng cho bài viết</p>
@@ -63,22 +72,28 @@ export const TagsTab = memo(
                             disabled={isCreatingTag}
                             maxLength={30}
                         />
-                        <Button
-                            type="submit"
-                            disabled={isCreatingTag || !newTagName.trim()}
-                            className="h-9 px-4 bg-primary hover:bg-primary/90 text-primary-foreground rounded-[8px] font-medium text-xs sm:text-sm shrink-0"
+                        <motion.div
+                            whileTap={isCreatingTag || !newTagName.trim() ? undefined : { scale: 0.96 }}
+                            transition={TAP_SPRING}
+                            className="inline-flex shrink-0"
                         >
-                            {isCreatingTag ? (
-                                <Loader2 className="w-4 h-4 animate-spin" />
-                            ) : (
-                                <>
-                                    <Plus className="w-4 h-4 mr-1.5" />
-                                    <span>Thêm</span>
-                                </>
-                            )}
-                        </Button>
+                            <Button
+                                type="submit"
+                                disabled={isCreatingTag || !newTagName.trim()}
+                                className="h-9 px-4 bg-primary hover:bg-primary/90 text-primary-foreground rounded-[8px] font-medium text-xs sm:text-sm shrink-0"
+                            >
+                                {isCreatingTag ? (
+                                    <Loader2 className="w-4 h-4 animate-spin" />
+                                ) : (
+                                    <>
+                                        <Plus className="w-4 h-4 mr-1.5" />
+                                        <span>Thêm</span>
+                                    </>
+                                )}
+                            </Button>
+                        </motion.div>
                     </form>
-                </div>
+                </motion.div>
 
                 {/* Danh sách thẻ tag */}
                 <div className="min-h-[360px] lg:min-h-[680px]">
@@ -91,8 +106,18 @@ export const TagsTab = memo(
                                 <p className="text-sm">{searchQuery ? 'Không tìm thấy tag' : 'Chưa có tag'}</p>
                             </div>
                         ) : (
-                            filteredTagNames.map((tag) => (
-                                <article key={tag} className="rounded-[8px] border border-border/70 bg-card/55 p-3 shadow-sm">
+                            filteredTagNames.map((tag, index) => (
+                                <motion.article
+                                    key={tag}
+                                    initial={index < 15 ? { opacity: 0, y: 5 } : false}
+                                    animate={{ opacity: 1, y: 0 }}
+                                    transition={{
+                                        duration: 0.18,
+                                        delay: Math.min(index, 6) * 0.025,
+                                        ease: EASE_OUT,
+                                    }}
+                                    className="rounded-[8px] border border-border/70 bg-card/55 p-3 shadow-sm"
+                                >
                                     {editingTag?.oldName === tag ? (
                                         <div className="space-y-3">
                                             <Input
@@ -112,14 +137,20 @@ export const TagsTab = memo(
                                                 >
                                                     Hủy
                                                 </Button>
-                                                <Button
-                                                    size="sm"
-                                                    className="h-9 rounded-[8px] bg-primary hover:bg-primary/90 text-primary-foreground shadow-md shadow-primary/20"
-                                                    onClick={onUpdateTag}
-                                                    disabled={isUpdatingTag}
+                                                <motion.div
+                                                    whileTap={isUpdatingTag ? undefined : { scale: 0.96 }}
+                                                    transition={TAP_SPRING}
+                                                    className="flex"
                                                 >
-                                                    {isUpdatingTag ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Lưu'}
-                                                </Button>
+                                                    <Button
+                                                        size="sm"
+                                                        className="h-9 w-full rounded-[8px] bg-primary hover:bg-primary/90 text-primary-foreground shadow-md shadow-primary/20"
+                                                        onClick={onUpdateTag}
+                                                        disabled={isUpdatingTag}
+                                                    >
+                                                        {isUpdatingTag ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Lưu'}
+                                                    </Button>
+                                                </motion.div>
                                             </div>
                                         </div>
                                     ) : (
@@ -135,26 +166,30 @@ export const TagsTab = memo(
                                                 </div>
                                             </div>
                                             <div className="mt-3 grid grid-cols-2 gap-2">
-                                                <button
+                                                <motion.button
                                                     type="button"
+                                                    whileTap={{ scale: 0.96 }}
+                                                    transition={TAP_SPRING}
                                                     onClick={() => onEditingTagChange({ oldName: tag, newName: tag })}
                                                     className="inline-flex h-9 items-center justify-center gap-2 rounded-[8px] border border-border bg-background/70 text-xs font-medium text-foreground/85 transition-colors hover:bg-secondary hover:text-primary"
                                                 >
                                                     <Pencil className="w-4 h-4" />
                                                     Sửa
-                                                </button>
-                                                <button
+                                                </motion.button>
+                                                <motion.button
                                                     type="button"
+                                                    whileTap={{ scale: 0.96 }}
+                                                    transition={TAP_SPRING}
                                                     onClick={() => onDeleteTag(tag)}
                                                     className="inline-flex h-9 items-center justify-center gap-2 rounded-[8px] border border-border bg-background/70 text-xs font-medium text-foreground/85 transition-colors hover:bg-secondary hover:text-primary"
                                                 >
                                                     <Trash2 className="w-4 h-4" />
                                                     Xóa
-                                                </button>
+                                                </motion.button>
                                             </div>
                                         </>
                                     )}
-                                </article>
+                                </motion.article>
                             ))
                         )}
                         </div>
@@ -178,8 +213,18 @@ export const TagsTab = memo(
                                         </td>
                                     </tr>
                                 ) : (
-                                    filteredTagNames.map((tag) => (
-                                        <tr key={tag} className="group hover:bg-secondary/70 dark:hover:bg-primary/10 transition-colors">
+                                    filteredTagNames.map((tag, index) => (
+                                        <motion.tr
+                                            key={tag}
+                                            initial={index < 15 ? { opacity: 0, y: 5 } : false}
+                                            animate={{ opacity: 1, y: 0 }}
+                                            transition={{
+                                                duration: 0.18,
+                                                delay: Math.min(index, 6) * 0.025,
+                                                ease: EASE_OUT,
+                                            }}
+                                            className="group hover:bg-secondary/70 dark:hover:bg-primary/10 transition-colors"
+                                        >
                                             <td className="px-5 py-4 border-r border-border/40 last:border-r-0">
                                                 {editingTag?.oldName === tag ? (
                                                     <div className="flex items-center justify-center gap-2">
@@ -213,36 +258,48 @@ export const TagsTab = memo(
                                                             >
                                                                 Hủy
                                                             </Button>
-                                                            <Button
-                                                                size="sm"
-                                                                className="h-8 rounded-[8px] bg-primary hover:bg-primary/90 text-primary-foreground shadow-md shadow-primary/20"
-                                                                onClick={onUpdateTag}
-                                                                disabled={isUpdatingTag}
+                                                            <motion.div
+                                                                whileTap={isUpdatingTag ? undefined : { scale: 0.96 }}
+                                                                transition={TAP_SPRING}
+                                                                className="inline-flex"
                                                             >
-                                                                {isUpdatingTag ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Lưu'}
-                                                            </Button>
+                                                                <Button
+                                                                    size="sm"
+                                                                    className="h-8 rounded-[8px] bg-primary hover:bg-primary/90 text-primary-foreground shadow-md shadow-primary/20"
+                                                                    onClick={onUpdateTag}
+                                                                    disabled={isUpdatingTag}
+                                                                >
+                                                                    {isUpdatingTag ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Lưu'}
+                                                                </Button>
+                                                            </motion.div>
                                                         </>
                                                     ) : (
                                                         <>
-                                                            <button
+                                                            <motion.button
+                                                                type="button"
+                                                                whileTap={{ scale: 0.92 }}
+                                                                transition={TAP_SPRING}
                                                                 onClick={() => onEditingTagChange({ oldName: tag, newName: tag })}
                                                                 className="p-2 text-foreground/85 hover:text-primary dark:hover:text-primary/80 hover:bg-secondary/80 rounded-[8px] transition-colors"
                                                                 title="Sửa tên tag trên toàn bộ bài viết"
                                                             >
                                                                 <Pencil className="w-4 h-4" />
-                                                            </button>
-                                                            <button
+                                                            </motion.button>
+                                                            <motion.button
+                                                                type="button"
+                                                                whileTap={{ scale: 0.92 }}
+                                                                transition={TAP_SPRING}
                                                                 onClick={() => onDeleteTag(tag)}
                                                                 className="p-2 text-foreground/85 hover:text-primary hover:bg-secondary/80 rounded-[8px] transition-colors"
                                                                 title="Xóa tag khỏi toàn bộ bài viết"
                                                             >
                                                                 <Trash2 className="w-4 h-4" />
-                                                            </button>
+                                                            </motion.button>
                                                         </>
                                                     )}
                                                 </div>
                                             </td>
-                                        </tr>
+                                        </motion.tr>
                                     ))
                                 )}
                             </tbody>

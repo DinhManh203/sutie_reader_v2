@@ -3,6 +3,7 @@
 import { useState, useCallback, useRef, useEffect, useMemo, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   ArrowLeft,
   Check,
@@ -76,6 +77,8 @@ const ACTIVE_INVOICE_STORAGE_KEY = 'sutie:donate-active-invoice';
 const DEFAULT_BANK_ID = 'bidv';
 const INVOICE_MAX_POLL_AGE_MS = 20 * 60 * 1000;
 const subscribeNoop = () => () => {};
+const APPLE_EASE = [0.16, 1, 0.3, 1] as const;
+const APPLE_SPRING = { type: 'spring' as const, stiffness: 420, damping: 32 };
 
 function readSavedBankId(): string {
   if (typeof window === 'undefined') return DEFAULT_BANK_ID;
@@ -568,21 +571,42 @@ export function DonateClient({
     <div className="min-h-screen text-foreground transition-colors pt-24 pb-12 flex flex-col relative">
       <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full flex-1 flex flex-col items-center">
         <div className={cn('w-full mt-2 sm:mt-4', activeInvoice ? 'max-w-4xl' : 'max-w-2xl')}>
-          <div className="mb-5">
-            <Link
-              href="/"
-              className={cn(
-                buttonVariants({ variant: 'ghost', size: 'sm' }),
-                '-ml-4 text-primary rounded-[8px] hover:bg-secondary transition-colors font-bold'
-              )}
+          <motion.div
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.22, ease: APPLE_EASE }}
+            className="mb-5"
+          >
+            <motion.div
+              whileTap={{ scale: 0.97 }}
+              transition={APPLE_SPRING}
+              className="inline-block"
             >
-              <ArrowLeft className="w-4 h-4 mr-2" />
-              Quay lại trang chủ
-            </Link>
-          </div>
+              <Link
+                href="/"
+                className={cn(
+                  buttonVariants({ variant: 'ghost', size: 'sm' }),
+                  '-ml-4 text-primary rounded-[8px] hover:bg-secondary transition-colors font-bold'
+                )}
+              >
+                <ArrowLeft className="w-4 h-4 mr-2" />
+                Quay lại trang chủ
+              </Link>
+            </motion.div>
+          </motion.div>
 
-          <section className="border border-border bg-card/80 backdrop-blur-md rounded-[8px] p-5 sm:p-8 shadow-sm">
-            <div className="text-center max-w-xl mx-auto mb-7">
+          <motion.section
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.26, delay: 0.03, ease: APPLE_EASE }}
+            className="border border-border bg-card/80 backdrop-blur-md rounded-[8px] p-5 sm:p-8 shadow-sm"
+          >
+            <motion.div
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.22, delay: 0.06, ease: APPLE_EASE }}
+              className="text-center max-w-xl mx-auto mb-7"
+            >
               <p className="text-[10px] font-bold uppercase tracking-wider text-primary mb-2 inline-flex items-center justify-center gap-1.5 px-2.5 py-1 rounded-full bg-secondary border border-border/80">
                 <Heart className="w-3.5 h-3.5 text-rose-500 fill-rose-500/20" />
                 Ủng hộ
@@ -593,11 +617,20 @@ export function DonateClient({
               <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
                 Nếu bạn yêu thích bản dịch và muốn ủng hộ, mỗi ly cà phê bạn gửi đều là nguồn động lực quý giá giúp Sutie duy trì máy chủ và ra chương mới đều đặn hơn.
               </p>
-            </div>
+            </motion.div>
 
+            <AnimatePresence mode="wait" initial={false}>
             {!activeInvoice ? (
               /* BƯỚC 1: TẠO HÓA ĐƠN TRƯỚC KHI HIỂN THỊ QR */
-              <form onSubmit={handleCreateInvoice} className="space-y-5">
+              <motion.form
+                key="donate-form"
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.22, ease: APPLE_EASE }}
+                onSubmit={handleCreateInvoice}
+                className="space-y-5"
+              >
                 <div className="rounded-[8px] border border-border bg-secondary/35 p-4 sm:p-5 space-y-4">
                   <h2 className="text-xs font-bold uppercase tracking-wider text-foreground inline-flex items-center gap-1.5">
                     <User className="w-3.5 h-3.5 text-primary" />
@@ -652,35 +685,53 @@ export function DonateClient({
                       <Wallet className="w-3.5 h-3.5 text-primary" />
                       2. Chọn hoặc nhập số tiền
                     </h2>
-                    {parsedAmount > 0 && (
-                      <button
-                        type="button"
-                        onClick={handleClearAmount}
-                        className="text-[11px] font-semibold text-destructive hover:text-destructive/80 hover:bg-destructive/10 px-2 py-0.5 -mr-1 rounded-[6px] transition-colors inline-flex items-center gap-1"
-                      >
-                        <X className="w-3 h-3" />
-                        Xoá số tiền
-                      </button>
-                    )}
+                    <AnimatePresence initial={false}>
+                      {parsedAmount > 0 && (
+                        <motion.button
+                          key="clear-amount"
+                          type="button"
+                          initial={{ opacity: 0, scale: 0.92 }}
+                          animate={{ opacity: 1, scale: 1 }}
+                          exit={{ opacity: 0, scale: 0.92 }}
+                          transition={{ duration: 0.15, ease: APPLE_EASE }}
+                          whileTap={{ scale: 0.95 }}
+                          onClick={handleClearAmount}
+                          className="text-[11px] font-semibold text-destructive hover:text-destructive/80 hover:bg-destructive/10 px-2 py-0.5 -mr-1 rounded-[6px] transition-colors inline-flex items-center gap-1"
+                        >
+                          <X className="w-3 h-3" />
+                          Xoá số tiền
+                        </motion.button>
+                      )}
+                    </AnimatePresence>
                   </div>
 
                   <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
                     {DONATE_PRESET_AMOUNTS.map((preset) => {
                       const isActive = parsedAmount === preset;
                       return (
-                        <button
+                        <motion.button
                           key={preset}
                           type="button"
+                          whileTap={{ scale: 0.96 }}
+                          transition={APPLE_SPRING}
                           onClick={() => handlePresetSelect(preset)}
                           className={cn(
-                            'h-8 px-2 rounded-[8px] text-xs font-bold border transition-all active:scale-95',
+                            'relative h-8 px-2 rounded-[8px] text-xs font-bold border transition-colors',
                             isActive
-                              ? 'bg-primary text-primary-foreground border-primary shadow-xs'
+                              ? 'text-primary-foreground border-primary'
                               : 'bg-background/80 text-foreground border-border hover:border-primary/40 hover:bg-secondary'
                           )}
                         >
-                          {formatVndNumber(preset)}đ
-                        </button>
+                          {isActive && (
+                            <motion.span
+                              layoutId="donate-preset-active"
+                              transition={APPLE_SPRING}
+                              className="absolute inset-0 rounded-[8px] bg-primary shadow-xs"
+                              aria-hidden="true"
+                            />
+                          )}
+                          <span className="relative z-10">{formatVndNumber(preset)}đ</span>
+                        </motion.button>
                       );
                     })}
                   </div>
@@ -709,34 +760,51 @@ export function DonateClient({
                   </div>
                 </div>
 
-                <Button
-                  type="submit"
-                  disabled={isCreatingInvoice}
-                  className="w-full h-10 rounded-[8px] bg-primary text-primary-foreground hover:bg-primary/90 text-xs sm:text-sm font-bold gap-2 shadow-xs"
+                <motion.div
+                  whileTap={isCreatingInvoice ? undefined : { scale: 0.985 }}
+                  transition={APPLE_SPRING}
                 >
-                  {isCreatingInvoice ? (
-                    <>
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                      <span>Đang tạo hóa đơn & mã QR...</span>
-                    </>
-                  ) : (
-                    <>
-                      <QrCode className="w-4 h-4" />
-                      <span>
-                        {parsedAmount > 0
-                          ? `Tạo hóa đơn ${formatVndNumber(parsedAmount)}đ & hiển thị QR`
-                          : 'Tạo hóa đơn & hiển thị mã QR'}
-                      </span>
-                    </>
-                  )}
-                </Button>
-              </form>
+                  <Button
+                    type="submit"
+                    disabled={isCreatingInvoice}
+                    className="w-full h-10 rounded-[8px] bg-primary text-primary-foreground hover:bg-primary/90 text-xs sm:text-sm font-bold gap-2 shadow-xs"
+                  >
+                    {isCreatingInvoice ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        <span>Đang tạo hóa đơn & mã QR...</span>
+                      </>
+                    ) : (
+                      <>
+                        <QrCode className="w-4 h-4" />
+                        <span>
+                          {parsedAmount > 0
+                            ? `Tạo hóa đơn ${formatVndNumber(parsedAmount)}đ & hiển thị QR`
+                            : 'Tạo hóa đơn & hiển thị mã QR'}
+                        </span>
+                      </>
+                    )}
+                  </Button>
+                </motion.div>
+              </motion.form>
             ) : activeInvoice.status === 'paid' ? (
               /* BƯỚC 3: ĐÃ NHẬN THANH TOÁN THÀNH CÔNG */
-              <div className="rounded-[10px] border border-emerald-500/30 bg-emerald-500/5 p-6 sm:p-8 text-center max-w-xl mx-auto space-y-4">
-                <div className="w-14 h-14 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto">
+              <motion.div
+                key="donate-paid"
+                initial={{ opacity: 0, scale: 0.97, y: 8 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, y: -6 }}
+                transition={{ duration: 0.25, ease: APPLE_EASE }}
+                className="rounded-[10px] border border-emerald-500/30 bg-emerald-500/5 p-6 sm:p-8 text-center max-w-xl mx-auto space-y-4"
+              >
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.72 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={{ ...APPLE_SPRING, delay: 0.06 }}
+                  className="w-14 h-14 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto"
+                >
                   <CheckCircle2 className="w-8 h-8" />
-                </div>
+                </motion.div>
 
                 <div className="space-y-1.5">
                   <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
@@ -761,28 +829,47 @@ export function DonateClient({
                 )}
 
                 <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-2.5">
-                  <Button
-                    type="button"
-                    onClick={handleResetToCreate}
-                    className="w-full sm:w-auto h-9 px-4 rounded-[8px] text-xs font-bold gap-1.5"
+                  <motion.div
+                    whileTap={{ scale: 0.97 }}
+                    transition={APPLE_SPRING}
+                    className="w-full sm:w-auto"
                   >
-                    <Heart className="w-3.5 h-3.5" />
-                    Tạo hóa đơn ủng hộ mới
-                  </Button>
-                  <Link
-                    href="/"
-                    className={cn(
-                      buttonVariants({ variant: 'outline', size: 'sm' }),
-                      'w-full sm:w-auto h-9 px-4 rounded-[8px] text-xs font-bold'
-                    )}
+                    <Button
+                      type="button"
+                      onClick={handleResetToCreate}
+                      className="w-full sm:w-auto h-9 px-4 rounded-[8px] text-xs font-bold gap-1.5"
+                    >
+                      <Heart className="w-3.5 h-3.5" />
+                      Tạo hóa đơn ủng hộ mới
+                    </Button>
+                  </motion.div>
+                  <motion.div
+                    whileTap={{ scale: 0.97 }}
+                    transition={APPLE_SPRING}
+                    className="w-full sm:w-auto"
                   >
-                    Về trang chủ
-                  </Link>
+                    <Link
+                      href="/"
+                      className={cn(
+                        buttonVariants({ variant: 'outline', size: 'sm' }),
+                        'w-full sm:w-auto h-9 px-4 rounded-[8px] text-xs font-bold'
+                      )}
+                    >
+                      Về trang chủ
+                    </Link>
+                  </motion.div>
                 </div>
-              </div>
+              </motion.div>
             ) : (
               /* BƯỚC 2: HÓA ĐƠN ĐÃ TẠO — HIỂN THỊ QR & CHỌN APP NGÂN HÀNG */
-              <div className="space-y-6">
+              <motion.div
+                key="donate-pending"
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.22, ease: APPLE_EASE }}
+                className="space-y-6"
+              >
                 {/* Thanh tóm tắt hóa đơn */}
                 <div className="rounded-[8px] border border-border bg-secondary/45 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div className="space-y-1 min-w-0">
@@ -814,26 +901,36 @@ export function DonateClient({
                   </div>
 
                   <div className="flex items-center gap-2 shrink-0">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      disabled={isCheckingStatus}
-                      onClick={() => checkInvoiceStatus(activeInvoice, true)}
-                      className="h-8 px-2.5 rounded-[8px] text-xs font-semibold gap-1.5"
+                    <motion.div
+                      whileTap={isCheckingStatus ? undefined : { scale: 0.96 }}
+                      transition={APPLE_SPRING}
                     >
-                      <RefreshCw className={cn('w-3.5 h-3.5', isCheckingStatus && 'animate-spin')} />
-                      <span>Kiểm tra</span>
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      onClick={handleResetToCreate}
-                      className="h-8 px-2.5 rounded-[8px] text-xs font-semibold text-destructive hover:text-destructive/80 hover:bg-destructive/10"
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={isCheckingStatus}
+                        onClick={() => checkInvoiceStatus(activeInvoice, true)}
+                        className="h-8 px-2.5 rounded-[8px] text-xs font-semibold gap-1.5"
+                      >
+                        <RefreshCw className={cn('w-3.5 h-3.5', isCheckingStatus && 'animate-spin')} />
+                        <span>Kiểm tra</span>
+                      </Button>
+                    </motion.div>
+                    <motion.div
+                      whileTap={{ scale: 0.96 }}
+                      transition={APPLE_SPRING}
                     >
-                      Tạo hóa đơn khác
-                    </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={handleResetToCreate}
+                        className="h-8 px-2.5 rounded-[8px] text-xs font-semibold text-destructive hover:text-destructive/80 hover:bg-destructive/10"
+                      >
+                        Tạo hóa đơn khác
+                      </Button>
+                    </motion.div>
                   </div>
                 </div>
 
@@ -864,12 +961,21 @@ export function DonateClient({
                         />
                       )}
 
-                      {isDynamicQrLoading && (
-                        <div className="absolute inset-0 bg-white/75 backdrop-blur-[1px] flex flex-col items-center justify-center gap-1.5 text-neutral-700">
-                          <Loader2 className="w-5 h-5 animate-spin" />
-                          <span className="text-[11px] font-semibold">Đang tạo mã QR...</span>
-                        </div>
-                      )}
+                      <AnimatePresence>
+                        {isDynamicQrLoading && (
+                          <motion.div
+                            key="qr-loading"
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            exit={{ opacity: 0 }}
+                            transition={{ duration: 0.18, ease: APPLE_EASE }}
+                            className="absolute inset-0 bg-white/75 backdrop-blur-[1px] flex flex-col items-center justify-center gap-1.5 text-neutral-700"
+                          >
+                            <Loader2 className="w-5 h-5 animate-spin" />
+                            <span className="text-[11px] font-semibold">Đang tạo mã QR...</span>
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
                     </div>
 
                     <p className="mt-2.5 text-[11px] text-center text-muted-foreground leading-snug px-1">
@@ -884,25 +990,31 @@ export function DonateClient({
                       )}
                     </p>
 
-                    <Button
-                      type="button"
-                      variant="outline"
-                      disabled={isDownloadingQr}
-                      onClick={handleDownloadQr}
-                      className="mt-2.5 w-full h-9 rounded-[8px] text-xs font-bold gap-2"
+                    <motion.div
+                      whileTap={isDownloadingQr ? undefined : { scale: 0.98 }}
+                      transition={APPLE_SPRING}
+                      className="mt-2.5 w-full"
                     >
-                      {isDownloadingQr ? (
-                        <>
-                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                          <span>Đang xuất ảnh PNG...</span>
-                        </>
-                      ) : (
-                        <>
-                          <Download className="w-3.5 h-3.5" />
-                          <span>Tải ảnh QR (.png)</span>
-                        </>
-                      )}
-                    </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        disabled={isDownloadingQr}
+                        onClick={handleDownloadQr}
+                        className="w-full h-9 rounded-[8px] text-xs font-bold gap-2"
+                      >
+                        {isDownloadingQr ? (
+                          <>
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                            <span>Đang xuất ảnh PNG...</span>
+                          </>
+                        ) : (
+                          <>
+                            <Download className="w-3.5 h-3.5" />
+                            <span>Tải ảnh QR (.png)</span>
+                          </>
+                        )}
+                      </Button>
+                    </motion.div>
                   </div>
 
                   {/* Cột phải: Chọn app ngân hàng + Thông tin sao chép */}
@@ -929,30 +1041,42 @@ export function DonateClient({
                         {popularBanks.map((bank) => {
                           const isSelected = selectedBank.id === bank.id;
                           return (
-                            <button
+                            <motion.button
                               key={bank.id}
                               type="button"
+                              whileTap={{ scale: 0.96 }}
+                              transition={APPLE_SPRING}
                               onClick={() => selectBank(bank.id)}
                               className={cn(
-                                'h-7 px-2.5 rounded-full text-[11px] font-semibold border transition-all inline-flex items-center gap-1.5',
+                                'relative h-7 px-2.5 rounded-full text-[11px] font-semibold border transition-colors inline-flex items-center gap-1.5',
                                 isSelected
-                                  ? 'bg-primary text-primary-foreground border-primary shadow-xs'
+                                  ? 'text-primary-foreground border-primary'
                                   : 'bg-background/80 text-foreground border-border hover:border-primary/40 hover:bg-secondary'
                               )}
                             >
-                              {bank.autofill && (
-                                <span
-                                  className={cn(
-                                    'w-1.5 h-1.5 rounded-full shrink-0',
-                                    isSelected
-                                      ? 'bg-emerald-300 dark:bg-emerald-600'
-                                      : 'bg-emerald-500'
-                                  )}
-                                  title="Hỗ trợ tự điền sẵn thông tin"
+                              {isSelected && (
+                                <motion.span
+                                  layoutId="donate-bank-active"
+                                  transition={APPLE_SPRING}
+                                  className="absolute inset-0 rounded-full bg-primary shadow-xs"
+                                  aria-hidden="true"
                                 />
                               )}
-                              <span>{bank.shortLabel}</span>
-                            </button>
+                              <span className="relative z-10 inline-flex items-center gap-1.5">
+                                {bank.autofill && (
+                                  <span
+                                    className={cn(
+                                      'w-1.5 h-1.5 rounded-full shrink-0',
+                                      isSelected
+                                        ? 'bg-emerald-300 dark:bg-emerald-600'
+                                        : 'bg-emerald-500'
+                                    )}
+                                    title="Hỗ trợ tự điền sẵn thông tin"
+                                  />
+                                )}
+                                <span>{bank.shortLabel}</span>
+                              </span>
+                            </motion.button>
                           );
                         })}
                       </div>
@@ -1017,19 +1141,27 @@ export function DonateClient({
                           </SelectContent>
                         </Select>
 
-                        <a
+                        <motion.a
                           href={deeplinkUrl}
                           target="_blank"
                           rel="noopener noreferrer"
+                          whileTap={{ scale: 0.98 }}
+                          transition={APPLE_SPRING}
                           onClick={handleOpenBankApp}
-                          className="h-9 px-4 rounded-[8px] bg-primary text-primary-foreground hover:bg-primary/90 text-xs font-bold inline-flex items-center justify-center gap-2 transition-all active:scale-[0.99] shadow-xs whitespace-nowrap"
+                          className="h-9 px-4 rounded-[8px] bg-primary text-primary-foreground hover:bg-primary/90 text-xs font-bold inline-flex items-center justify-center gap-2 transition-colors shadow-xs whitespace-nowrap"
                         >
                           <span>Mở {selectedBank.shortLabel}</span>
                           <ExternalLink className="w-3.5 h-3.5 shrink-0" />
-                        </a>
+                        </motion.a>
                       </div>
 
-                      <p className="text-[11px] text-muted-foreground leading-relaxed">
+                      <motion.p
+                        key={selectedBank.id}
+                        initial={{ opacity: 0, y: 3 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.16, ease: APPLE_EASE }}
+                        className="text-[11px] text-muted-foreground leading-relaxed"
+                      >
                         {selectedBank.autofill ? (
                           <>
                             <span className="font-semibold text-emerald-700 dark:text-emerald-400">
@@ -1051,7 +1183,7 @@ export function DonateClient({
                             <span className="font-semibold text-foreground">tự copy STK {bankInfo.accountNumber}</span> rồi mở app, hoặc bạn tải ảnh QR bên cạnh để quét từ thư viện.
                           </>
                         )}
-                      </p>
+                      </motion.p>
                     </div>
 
                     <div className="space-y-2">
@@ -1094,21 +1226,47 @@ export function DonateClient({
                                 </p>
                               </div>
 
-                              <Button
-                                type="button"
-                                variant={isCopied ? 'default' : 'ghost'}
-                                size="icon-sm"
-                                onClick={() => handleCopy(field.key, field.copyLabel, field.value)}
-                                aria-label={`Sao chép ${field.copyLabel}`}
-                                title={`Sao chép ${field.copyLabel}`}
-                                className="shrink-0 rounded-[6px]"
+                              <motion.div
+                                whileTap={{ scale: 0.9 }}
+                                transition={APPLE_SPRING}
+                                className="shrink-0"
                               >
-                                {isCopied ? (
-                                  <Check className="w-3.5 h-3.5" />
-                                ) : (
-                                  <Copy className="w-3.5 h-3.5" />
-                                )}
-                              </Button>
+                                <Button
+                                  type="button"
+                                  variant={isCopied ? 'default' : 'ghost'}
+                                  size="icon-sm"
+                                  onClick={() => handleCopy(field.key, field.copyLabel, field.value)}
+                                  aria-label={`Sao chép ${field.copyLabel}`}
+                                  title={`Sao chép ${field.copyLabel}`}
+                                  className="shrink-0 rounded-[6px]"
+                                >
+                                  <AnimatePresence mode="wait" initial={false}>
+                                    {isCopied ? (
+                                      <motion.span
+                                        key="check"
+                                        initial={{ opacity: 0, scale: 0.6 }}
+                                        animate={{ opacity: 1, scale: 1 }}
+                                        exit={{ opacity: 0, scale: 0.6 }}
+                                        transition={{ duration: 0.14, ease: APPLE_EASE }}
+                                        className="inline-flex items-center justify-center"
+                                      >
+                                        <Check className="w-3.5 h-3.5" />
+                                      </motion.span>
+                                    ) : (
+                                      <motion.span
+                                        key="copy"
+                                        initial={{ opacity: 0, scale: 0.6 }}
+                                        animate={{ opacity: 1, scale: 1 }}
+                                        exit={{ opacity: 0, scale: 0.6 }}
+                                        transition={{ duration: 0.14, ease: APPLE_EASE }}
+                                        className="inline-flex items-center justify-center"
+                                      >
+                                        <Copy className="w-3.5 h-3.5" />
+                                      </motion.span>
+                                    )}
+                                  </AnimatePresence>
+                                </Button>
+                              </motion.div>
                             </div>
                           );
                         })}
@@ -1116,8 +1274,9 @@ export function DonateClient({
                     </div>
                   </div>
                 </div>
-              </div>
+              </motion.div>
             )}
+            </AnimatePresence>
 
             <div className="border-t border-border/60 pt-4 mt-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs text-muted-foreground">
               <span className="inline-flex items-center gap-1.5">
@@ -1128,7 +1287,7 @@ export function DonateClient({
                 Gửi lời nhắn cho mình →
               </Link>
             </div>
-          </section>
+          </motion.section>
         </div>
       </div>
     </div>

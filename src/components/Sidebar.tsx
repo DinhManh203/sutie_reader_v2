@@ -10,14 +10,19 @@ import {
 import {
   useCallback,
   useEffect,
+  useId,
   useMemo,
   useRef,
   type CSSProperties,
   type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
 } from "react";
+import { motion, AnimatePresence } from "motion/react";
 
 import { cn } from "@/lib/utils";
+
+const APPLE_EASE = [0.16, 1, 0.3, 1] as const;
+const TACTILE_SPRING = { type: "spring" as const, stiffness: 420, damping: 32 };
 
 export type SidebarItemState =
   | "default"
@@ -89,7 +94,9 @@ export function Sidebar({
   ariaLabel = "Primary navigation",
   className,
 }: SidebarProps) {
+  const instanceId = useId();
   const itemRefs = useRef<Record<string, SidebarInteractiveElement | null>>({});
+  const mobileItemRefs = useRef<Record<string, SidebarInteractiveElement | null>>({});
   const isCollapsed = variant === "collapsed";
 
   const navigationItems = useMemo(
@@ -106,8 +113,12 @@ export function Sidebar({
   );
 
   const registerItemRef = useCallback(
-    (id: string, node: SidebarInteractiveElement | null) => {
-      itemRefs.current[id] = node;
+    (id: string, node: SidebarInteractiveElement | null, isMobileView: boolean) => {
+      if (isMobileView) {
+        mobileItemRefs.current[id] = node;
+      } else {
+        itemRefs.current[id] = node;
+      }
     },
     []
   );
@@ -141,9 +152,10 @@ export function Sidebar({
       }
 
       const nextId = focusableItemIds[nextIndex];
-      itemRefs.current[nextId]?.focus();
+      const refs = mobileOpen ? mobileItemRefs.current : itemRefs.current;
+      refs[nextId]?.focus();
     },
-    [focusableItemIds]
+    [focusableItemIds, mobileOpen]
   );
 
   const handleListKeyDown = useCallback(
@@ -192,7 +204,7 @@ export function Sidebar({
     }
 
     const raf = window.requestAnimationFrame(() => {
-      itemRefs.current[focusableItemIds[0]]?.focus();
+      mobileItemRefs.current[focusableItemIds[0]]?.focus();
     });
 
     return () => window.cancelAnimationFrame(raf);
@@ -215,8 +227,10 @@ export function Sidebar({
           {title}
         </p>
         {isMobileView ? (
-          <button
+          <motion.button
             type="button"
+            whileTap={{ scale: 0.9 }}
+            transition={TACTILE_SPRING}
             onClick={closeMobileSidebar}
             aria-label="Close sidebar"
             className={cn(
@@ -229,7 +243,7 @@ export function Sidebar({
             )}
           >
             <X className="h-5 w-5" aria-hidden />
-          </button>
+          </motion.button>
         ) : null}
       </div>
 
@@ -253,7 +267,7 @@ export function Sidebar({
             onKeyDown={handleListKeyDown}
             className="space-y-[var(--sidebar-space-1)]"
           >
-            {entries.map((entry) => {
+            {entries.map((entry, index) => {
               if (entry.type === "divider") {
                 return (
                   <li
@@ -321,15 +335,24 @@ export function Sidebar({
 
               const content = (
                 <>
-                  <span
-                    aria-hidden
-                    className={cn(
-                      "absolute left-[5px] top-[5px] bottom-[5px] w-[2px] rounded-full bg-transparent",
-                      itemState === "active" || itemState === "error"
-                        ? "bg-[color:var(--sidebar-color-text-inverse)]"
-                        : ""
-                    )}
-                  />
+                  {itemState === "active" ? (
+                    <motion.span
+                      layoutId={`${instanceId}-active-${isMobileView ? "m" : "d"}`}
+                      transition={TACTILE_SPRING}
+                      aria-hidden
+                      className="absolute left-[5px] top-[5px] bottom-[5px] w-[2px] rounded-full bg-[color:var(--sidebar-color-text-inverse)]"
+                    />
+                  ) : (
+                    <span
+                      aria-hidden
+                      className={cn(
+                        "absolute left-[5px] top-[5px] bottom-[5px] w-[2px] rounded-full bg-transparent",
+                        itemState === "error"
+                          ? "bg-[color:var(--sidebar-color-text-inverse)]"
+                          : ""
+                      )}
+                    />
+                  )}
                   <span
                     aria-hidden
                     className="relative z-10 inline-flex h-5 w-5 flex-none items-center justify-center text-[color:var(--sidebar-color-text-secondary)] group-data-[item-state=active]:text-[color:var(--sidebar-color-surface-base)] group-data-[item-state=error]:text-[color:var(--sidebar-color-surface-base)]"
@@ -366,9 +389,19 @@ export function Sidebar({
 
               if (entry.href && !isItemDisabled) {
                 return (
-                  <li key={entry.id}>
+                  <motion.li
+                    key={entry.id}
+                    initial={{ opacity: 0, x: -6 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    whileTap={{ scale: 0.975 }}
+                    transition={{
+                      duration: 0.2,
+                      delay: Math.min(index, 8) * 0.025,
+                      ease: APPLE_EASE,
+                    }}
+                  >
                     <Link
-                      ref={(node) => registerItemRef(entry.id, node)}
+                      ref={(node) => registerItemRef(entry.id, node, isMobileView)}
                       href={entry.href}
                       data-item-state={itemState}
                       data-sidebar-item-id={entry.id}
@@ -382,14 +415,24 @@ export function Sidebar({
                     >
                       {content}
                     </Link>
-                  </li>
+                  </motion.li>
                 );
               }
 
               return (
-                <li key={entry.id}>
+                <motion.li
+                  key={entry.id}
+                  initial={{ opacity: 0, x: -6 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  whileTap={!isItemDisabled ? { scale: 0.975 } : undefined}
+                  transition={{
+                    duration: 0.2,
+                    delay: Math.min(index, 8) * 0.025,
+                    ease: APPLE_EASE,
+                  }}
+                >
                   <button
-                    ref={(node) => registerItemRef(entry.id, node)}
+                    ref={(node) => registerItemRef(entry.id, node, isMobileView)}
                     type="button"
                     data-item-state={itemState}
                     data-sidebar-item-id={entry.id}
@@ -407,7 +450,7 @@ export function Sidebar({
                   >
                     {content}
                   </button>
-                </li>
+                </motion.li>
               );
             })}
           </ul>
@@ -415,7 +458,10 @@ export function Sidebar({
       </nav>
 
       {footer ? (
-        <footer
+        <motion.footer
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.22, ease: APPLE_EASE }}
           className={cn(
             "border-t border-[color:var(--sidebar-color-text-secondary)]",
             "px-[var(--sidebar-space-2)] py-[var(--sidebar-space-2)]",
@@ -423,7 +469,7 @@ export function Sidebar({
           )}
         >
           {footer}
-        </footer>
+        </motion.footer>
       ) : null}
     </>
   );
@@ -445,37 +491,47 @@ export function Sidebar({
         {renderSidebarContent(isCollapsed, false)}
       </aside>
 
-      <div
-        style={SIDEBAR_STYLE_VARS}
-        className={cn(
-          "fixed inset-0 z-50 md:hidden",
-          mobileOpen ? "pointer-events-auto" : "pointer-events-none"
-        )}
-        aria-hidden={mobileOpen ? undefined : true}
-      >
-        <button
-          type="button"
-          aria-label="Close sidebar overlay"
-          onClick={closeMobileSidebar}
-          className={cn(
-            "absolute inset-0 bg-[color:var(--sidebar-color-surface-base)] transition-opacity",
-            mobileOpen ? "opacity-70" : "opacity-0"
-          )}
-        />
-        <aside
-          className={cn(
-            "relative z-10 h-full w-[var(--sidebar-width-expanded)] max-w-[85vw] border-r",
-            "border-[color:var(--sidebar-color-text-secondary)]",
-            "bg-[color:var(--sidebar-color-surface-base)] text-[color:var(--sidebar-color-text-tertiary)] transition-transform",
-            mobileOpen ? "translate-x-0" : "-translate-x-full"
-          )}
-          role="dialog"
-          aria-modal="true"
-          aria-label={ariaLabel}
-        >
-          {renderSidebarContent(false, true)}
-        </aside>
-      </div>
+      <AnimatePresence>
+        {mobileOpen ? (
+          <motion.div
+            key="sidebar-mobile-drawer"
+            initial="closed"
+            animate="open"
+            exit="closed"
+            style={SIDEBAR_STYLE_VARS}
+            className="fixed inset-0 z-50 md:hidden"
+          >
+            <motion.button
+              type="button"
+              aria-label="Close sidebar overlay"
+              onClick={closeMobileSidebar}
+              variants={{
+                closed: { opacity: 0 },
+                open: { opacity: 0.7 },
+              }}
+              transition={{ duration: 0.2, ease: APPLE_EASE }}
+              className="absolute inset-0 bg-[color:var(--sidebar-color-surface-base)]"
+            />
+            <motion.aside
+              variants={{
+                closed: { x: "-100%" },
+                open: { x: 0 },
+              }}
+              transition={{ duration: 0.26, ease: APPLE_EASE }}
+              className={cn(
+                "relative z-10 h-full w-[var(--sidebar-width-expanded)] max-w-[85vw] border-r",
+                "border-[color:var(--sidebar-color-text-secondary)]",
+                "bg-[color:var(--sidebar-color-surface-base)] text-[color:var(--sidebar-color-text-tertiary)]"
+              )}
+              role="dialog"
+              aria-modal="true"
+              aria-label={ariaLabel}
+            >
+              {renderSidebarContent(false, true)}
+            </motion.aside>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
     </>
   );
 }

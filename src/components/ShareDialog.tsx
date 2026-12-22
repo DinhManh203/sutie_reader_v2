@@ -31,7 +31,7 @@ import {
   Clock,
   UserX,
 } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence } from 'motion/react';
 import Image from 'next/image';
 import { useAuth } from '@/providers/AuthContext';
 import { notify } from '@/lib/notify';

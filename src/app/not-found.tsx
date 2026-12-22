@@ -3,8 +3,8 @@ import { Home, Compass, BookOpen } from 'lucide-react';
 
 export default function NotFound() {
   return (
-    <div className="min-h-[75vh] flex flex-col items-center justify-center px-4 py-16 text-center select-none">
-      <div className="relative mb-6">
+    <div className="min-h-[75vh] flex flex-col items-center justify-center px-4 py-16 text-center select-none motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:duration-300 motion-safe:ease-out">
+      <div className="relative mb-6 motion-safe:animate-in motion-safe:zoom-in-95 motion-safe:duration-200 motion-safe:ease-out">
         <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-3xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary shadow-xl shadow-primary/5 mx-auto">
           <BookOpen className="w-10 h-10 sm:w-12 sm:h-12 stroke-[1.75]" />
         </div>

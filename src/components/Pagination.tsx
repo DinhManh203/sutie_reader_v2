@@ -1,10 +1,14 @@
 'use client';
 
 import { useId, useState } from 'react';
+import { motion } from 'motion/react';
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { getPageItems } from '@/lib/pagination';
+
+const APPLE_EASE = [0.16, 1, 0.3, 1] as const;
+const INDICATOR_SPRING = { type: 'spring', stiffness: 420, damping: 32 } as const;
 
 interface PaginationProps {
   page: number;
@@ -24,6 +28,7 @@ export function Pagination({
 }: PaginationProps) {
   const [jumpValue, setJumpValue] = useState('');
   const jumpId = useId();
+  const activeLayoutId = `pagination-active-${jumpId}`;
 
   if (totalPages <= 1) return null;
 
@@ -42,49 +47,81 @@ export function Pagination({
   };
 
   return (
-    <nav
+    <motion.nav
+      initial={{ opacity: 0, y: 6 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.22, ease: APPLE_EASE }}
       aria-label="Phân trang"
       className={cn('flex flex-col items-center gap-3', className)}
     >
       <div className="flex items-center justify-center gap-1">
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          aria-label="Trang đầu"
-          title="Trang đầu"
+        <motion.div
+          whileTap={current === 1 ? undefined : { scale: 0.92 }}
+          transition={INDICATOR_SPRING}
           className="hidden sm:inline-flex"
-          onClick={() => goTo(1)}
-          disabled={current === 1}
         >
-          <ChevronsLeft />
-        </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          aria-label="Trang trước"
-          title="Trang trước"
-          onClick={() => goTo(current - 1)}
-          disabled={current === 1}
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Trang đầu"
+            title="Trang đầu"
+            onClick={() => goTo(1)}
+            disabled={current === 1}
+          >
+            <ChevronsLeft />
+          </Button>
+        </motion.div>
+        <motion.div
+          whileTap={current === 1 ? undefined : { scale: 0.92 }}
+          transition={INDICATOR_SPRING}
+          className="inline-flex"
         >
-          <ChevronLeft />
-        </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Trang trước"
+            title="Trang trước"
+            onClick={() => goTo(current - 1)}
+            disabled={current === 1}
+          >
+            <ChevronLeft />
+          </Button>
+        </motion.div>
 
         {items.map((item) =>
           typeof item === 'number' ? (
-            <Button
+            <motion.div
               key={item}
-              type="button"
-              variant={item === current ? 'default' : 'ghost'}
-              size="icon-sm"
-              aria-label={`Trang ${item}`}
-              aria-current={item === current ? 'page' : undefined}
-              className={cn('tabular-nums', item === current && 'pointer-events-none')}
-              onClick={() => goTo(item)}
+              whileTap={item === current ? undefined : { scale: 0.92 }}
+              transition={INDICATOR_SPRING}
+              className="relative inline-flex"
             >
-              {item}
-            </Button>
+              {item === current && (
+                <motion.span
+                  layoutId={activeLayoutId}
+                  aria-hidden="true"
+                  transition={INDICATOR_SPRING}
+                  className="absolute inset-0 rounded-[8px] bg-primary shadow-xs pointer-events-none"
+                />
+              )}
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                aria-label={`Trang ${item}`}
+                aria-current={item === current ? 'page' : undefined}
+                className={cn(
+                  'relative z-10 tabular-nums transition-colors',
+                  item === current &&
+                    'pointer-events-none text-primary-foreground hover:bg-transparent hover:text-primary-foreground dark:hover:bg-transparent'
+                )}
+                onClick={() => goTo(item)}
+              >
+                {item}
+              </Button>
+            </motion.div>
           ) : (
             <span
               key={item}
@@ -96,29 +133,40 @@ export function Pagination({
           )
         )}
 
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          aria-label="Trang sau"
-          title="Trang sau"
-          onClick={() => goTo(current + 1)}
-          disabled={current === totalPages}
+        <motion.div
+          whileTap={current === totalPages ? undefined : { scale: 0.92 }}
+          transition={INDICATOR_SPRING}
+          className="inline-flex"
         >
-          <ChevronRight />
-        </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          aria-label="Trang cuối"
-          title="Trang cuối"
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Trang sau"
+            title="Trang sau"
+            onClick={() => goTo(current + 1)}
+            disabled={current === totalPages}
+          >
+            <ChevronRight />
+          </Button>
+        </motion.div>
+        <motion.div
+          whileTap={current === totalPages ? undefined : { scale: 0.92 }}
+          transition={INDICATOR_SPRING}
           className="hidden sm:inline-flex"
-          onClick={() => goTo(totalPages)}
-          disabled={current === totalPages}
         >
-          <ChevronsRight />
-        </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Trang cuối"
+            title="Trang cuối"
+            onClick={() => goTo(totalPages)}
+            disabled={current === totalPages}
+          >
+            <ChevronsRight />
+          </Button>
+        </motion.div>
       </div>
 
       {totalPages > jumpThreshold && (
@@ -141,11 +189,17 @@ export function Pagination({
             placeholder={`1-${totalPages}`}
             className="h-8 w-20 rounded-[8px] border border-border bg-background px-2 text-center text-xs tabular-nums text-foreground focus:outline-none focus:ring-1 focus:ring-primary [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
           />
-          <Button type="submit" variant="outline" size="sm" disabled={jumpValue === ''}>
-            Đi
-          </Button>
+          <motion.div
+            whileTap={jumpValue === '' ? undefined : { scale: 0.95 }}
+            transition={INDICATOR_SPRING}
+            className="inline-flex"
+          >
+            <Button type="submit" variant="outline" size="sm" disabled={jumpValue === ''}>
+              Đi
+            </Button>
+          </motion.div>
         </form>
       )}
-    </nav>
+    </motion.nav>
   );
 }

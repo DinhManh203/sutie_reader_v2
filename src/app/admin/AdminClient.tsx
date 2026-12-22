@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useMemo, useCallback, useRef, useDeferredValue } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
 import { useAuth } from '@/providers/AuthContext';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
@@ -59,6 +60,10 @@ const CreatePostForm = dynamic(() => import('@/components/CreatePostForm').then(
 const EditPostForm = dynamic(() => import('@/components/EditPostForm').then(m => ({ default: m.EditPostForm })), { ssr: false });
 const DeleteConfirmDialog = dynamic(() => import('@/components/DeleteConfirmDialog').then(m => ({ default: m.DeleteConfirmDialog })), { ssr: false });
 const ShareDialog = dynamic(() => import('@/components/ShareDialog').then(m => ({ default: m.ShareDialog })), { ssr: false });
+
+const EASE_OUT = [0.16, 1, 0.3, 1] as const;
+const TAB_INDICATOR_SPRING = { type: 'spring' as const, stiffness: 420, damping: 32 };
+const TAP_SPRING = { type: 'spring' as const, stiffness: 500, damping: 30 };
 
 const formatSessionTime = (sec: number) => {
     const h = Math.floor(sec / 3600);
@@ -763,34 +768,56 @@ export default function AdminClient({
                             <Home className="w-5 h-5" />
                             <span>Trang chủ</span>
                         </Link>
-                        <button
+                        <motion.button
                             type="button"
                             onClick={() => handleTabChange('posts')}
-                            className={`w-full flex items-center justify-start gap-3 px-3 py-2.5 rounded-[8px] font-medium transition-colors cursor-pointer ${
+                            whileTap={{ scale: 0.98 }}
+                            transition={TAP_SPRING}
+                            className={`relative w-full flex items-center justify-start gap-3 px-3 py-2.5 rounded-[8px] font-medium transition-colors cursor-pointer ${
                                 activeTab === 'posts'
-                                    ? 'bg-primary text-primary-foreground shadow-lg shadow-primary/20'
+                                    ? 'text-primary-foreground'
                                     : 'text-foreground/90 hover:bg-secondary hover:text-primary'
                             }`}
                         >
-                            <FileText className="w-5 h-5" />
-                            <span>Bài viết</span>
-                        </button>
-                        <button
+                            {activeTab === 'posts' && (
+                                <motion.span
+                                    layoutId="admin-sidebar-active-tab"
+                                    transition={TAB_INDICATOR_SPRING}
+                                    aria-hidden="true"
+                                    className="absolute inset-0 rounded-[8px] bg-primary shadow-lg shadow-primary/20"
+                                />
+                            )}
+                            <span className="relative z-10 flex items-center gap-3">
+                                <FileText className="w-5 h-5" />
+                                <span>Bài viết</span>
+                            </span>
+                        </motion.button>
+                        <motion.button
                             type="button"
                             onClick={() => handleTabChange('shares')}
-                            className={`w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-[8px] font-medium transition-colors cursor-pointer ${
+                            whileTap={{ scale: 0.98 }}
+                            transition={TAP_SPRING}
+                            className={`relative w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-[8px] font-medium transition-colors cursor-pointer ${
                                 activeTab === 'shares'
-                                    ? 'bg-primary text-primary-foreground shadow-lg shadow-primary/20'
+                                    ? 'text-primary-foreground'
                                     : 'text-foreground/90 hover:bg-secondary hover:text-primary'
                             }`}
                         >
-                            <div className="flex items-center gap-3">
+                            {activeTab === 'shares' && (
+                                <motion.span
+                                    layoutId="admin-sidebar-active-tab"
+                                    transition={TAB_INDICATOR_SPRING}
+                                    aria-hidden="true"
+                                    className="absolute inset-0 rounded-[8px] bg-primary shadow-lg shadow-primary/20"
+                                />
+                            )}
+                            <div className="relative z-10 flex items-center gap-3">
                                 <Share2 className="w-5 h-5" />
                                 <span>Chia sẻ</span>
                             </div>
                             {sharesStats.totalStoriesWithGuests > 0 && (
                                 <span
-                                    className={`text-[11px] px-1.5 py-0.5 rounded-full font-semibold ${
+                                    className={`relative z-10 text-[11px] px-1.5 py-0.5 rounded-full font-semibold ${
                                         activeTab === 'shares'
                                             ? 'bg-primary-foreground text-primary'
                                             : 'bg-primary/10 text-primary'
@@ -799,31 +826,55 @@ export default function AdminClient({
                                     {sharesStats.totalStoriesWithGuests}
                                 </span>
                             )}
-                        </button>
-                        <button
+                        </motion.button>
+                        <motion.button
                             type="button"
                             onClick={() => handleTabChange('tags')}
-                            className={`w-full flex items-center justify-start gap-3 px-3 py-2.5 rounded-[8px] font-medium transition-colors cursor-pointer ${
+                            whileTap={{ scale: 0.98 }}
+                            transition={TAP_SPRING}
+                            className={`relative w-full flex items-center justify-start gap-3 px-3 py-2.5 rounded-[8px] font-medium transition-colors cursor-pointer ${
                                 activeTab === 'tags'
-                                    ? 'bg-primary text-primary-foreground shadow-lg shadow-primary/20'
+                                    ? 'text-primary-foreground'
                                     : 'text-foreground/90 hover:bg-secondary hover:text-primary'
                             }`}
                         >
-                            <Tag className="w-5 h-5" />
-                            <span>Quản lý Tag</span>
-                        </button>
-                        <button
+                            {activeTab === 'tags' && (
+                                <motion.span
+                                    layoutId="admin-sidebar-active-tab"
+                                    transition={TAB_INDICATOR_SPRING}
+                                    aria-hidden="true"
+                                    className="absolute inset-0 rounded-[8px] bg-primary shadow-lg shadow-primary/20"
+                                />
+                            )}
+                            <span className="relative z-10 flex items-center gap-3">
+                                <Tag className="w-5 h-5" />
+                                <span>Quản lý Tag</span>
+                            </span>
+                        </motion.button>
+                        <motion.button
                             type="button"
                             onClick={() => handleTabChange('users')}
-                            className={`w-full flex items-center justify-start gap-3 px-3 py-2.5 rounded-[8px] font-medium transition-colors cursor-pointer ${
+                            whileTap={{ scale: 0.98 }}
+                            transition={TAP_SPRING}
+                            className={`relative w-full flex items-center justify-start gap-3 px-3 py-2.5 rounded-[8px] font-medium transition-colors cursor-pointer ${
                                 activeTab === 'users'
-                                    ? 'bg-primary text-primary-foreground shadow-lg shadow-primary/20'
+                                    ? 'text-primary-foreground'
                                     : 'text-foreground/90 hover:bg-secondary hover:text-primary'
                             }`}
                         >
-                            <Users className="w-5 h-5" />
-                            <span>Người dùng</span>
-                        </button>
+                            {activeTab === 'users' && (
+                                <motion.span
+                                    layoutId="admin-sidebar-active-tab"
+                                    transition={TAB_INDICATOR_SPRING}
+                                    aria-hidden="true"
+                                    className="absolute inset-0 rounded-[8px] bg-primary shadow-lg shadow-primary/20"
+                                />
+                            )}
+                            <span className="relative z-10 flex items-center gap-3">
+                                <Users className="w-5 h-5" />
+                                <span>Người dùng</span>
+                            </span>
+                        </motion.button>
                     </nav>
                     <div className="p-4 border-t border-border/70">
                         <p className="text-xs font-medium text-muted-foreground mb-2">Tài khoản đang hoạt động</p>
@@ -851,27 +902,45 @@ export default function AdminClient({
                         <div className="flex min-w-0 flex-1 items-center gap-6">
                             <div className="min-w-0 lg:hidden">
                                 <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">Quản trị</p>
-                                <h1 className="truncate text-base font-semibold text-foreground">
-                                    {activeTab === 'posts'
-                                        ? 'Quản lý bài viết'
-                                        : activeTab === 'shares'
-                                            ? 'Quản lý chia sẻ (Khách truy cập)'
-                                            : activeTab === 'users'
-                                                ? 'Quản lý người dùng'
-                                                : 'Quản lý thẻ Tag'}
-                                </h1>
+                                <AnimatePresence mode="wait" initial={false}>
+                                    <motion.h1
+                                        key={activeTab}
+                                        initial={{ opacity: 0, y: 4 }}
+                                        animate={{ opacity: 1, y: 0 }}
+                                        exit={{ opacity: 0, y: -4 }}
+                                        transition={{ duration: 0.14, ease: EASE_OUT }}
+                                        className="truncate text-base font-semibold text-foreground"
+                                    >
+                                        {activeTab === 'posts'
+                                            ? 'Quản lý bài viết'
+                                            : activeTab === 'shares'
+                                                ? 'Quản lý chia sẻ (Khách truy cập)'
+                                                : activeTab === 'users'
+                                                    ? 'Quản lý người dùng'
+                                                    : 'Quản lý thẻ Tag'}
+                                    </motion.h1>
+                                </AnimatePresence>
                                 <p className="mt-0.5 truncate text-[11px] text-muted-foreground">{user.email}</p>
                             </div>
                             <div className="hidden lg:flex items-center gap-4">
-                                <h1 className="text-lg font-semibold text-foreground">
-                                    {activeTab === 'posts'
-                                        ? 'Quản lý bài viết'
-                                        : activeTab === 'shares'
-                                            ? 'Quản lý chia sẻ (Khách truy cập)'
-                                            : activeTab === 'users'
-                                                ? 'Quản lý người dùng'
-                                                : 'Quản lý thẻ Tag'}
-                                </h1>
+                                <AnimatePresence mode="wait" initial={false}>
+                                    <motion.h1
+                                        key={activeTab}
+                                        initial={{ opacity: 0, y: 4 }}
+                                        animate={{ opacity: 1, y: 0 }}
+                                        exit={{ opacity: 0, y: -4 }}
+                                        transition={{ duration: 0.14, ease: EASE_OUT }}
+                                        className="text-lg font-semibold text-foreground"
+                                    >
+                                        {activeTab === 'posts'
+                                            ? 'Quản lý bài viết'
+                                            : activeTab === 'shares'
+                                                ? 'Quản lý chia sẻ (Khách truy cập)'
+                                                : activeTab === 'users'
+                                                    ? 'Quản lý người dùng'
+                                                    : 'Quản lý thẻ Tag'}
+                                    </motion.h1>
+                                </AnimatePresence>
                                 <div className="flex items-center gap-2 px-3 py-1.5 rounded-[8px] bg-card">
                                     <div className="w-2 h-2 rounded-full bg-emerald-500" />
                                     <span className="text-xs font-medium text-muted-foreground">Tài khoản đang hoạt động</span>
@@ -881,67 +950,97 @@ export default function AdminClient({
                         <div className="flex shrink-0 items-center gap-2">
                             {activeTab === 'posts' && (
                                 <>
+                                    <motion.div
+                                        whileTap={isLoadingPosts ? undefined : { scale: 0.96 }}
+                                        transition={TAP_SPRING}
+                                        className="inline-flex shrink-0"
+                                    >
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            size="sm"
+                                            onClick={() => { void fetchPosts(true); void fetchTags(true); }}
+                                            disabled={isLoadingPosts}
+                                            className="h-9 rounded-[8px] border-border text-foreground hover:bg-secondary px-2.5 sm:px-3 text-xs"
+                                            title="Tải lại danh sách bài viết"
+                                        >
+                                            <RefreshCw className={`w-3.5 h-3.5 ${isLoadingPosts ? 'animate-spin' : ''} sm:mr-1.5`} />
+                                            <span className="hidden sm:inline">Làm mới</span>
+                                        </Button>
+                                    </motion.div>
+                                    <motion.div
+                                        whileTap={{ scale: 0.96 }}
+                                        transition={TAP_SPRING}
+                                        className="inline-flex shrink-0"
+                                    >
+                                        <Button
+                                            onClick={() => setIsCreateDialogOpen(true)}
+                                            className="h-9 rounded-[8px] bg-primary text-primary-foreground shadow-lg shadow-primary/20 hover:bg-primary/90 px-3 sm:px-5 text-xs sm:text-sm font-medium transition-colors"
+                                        >
+                                            <Plus className="w-4 h-4 sm:mr-2" />
+                                            <span className="hidden min-[380px]:inline">Tạo bài mới</span>
+                                        </Button>
+                                    </motion.div>
+                                </>
+                            )}
+                            {activeTab === 'shares' && (
+                                <motion.div
+                                    whileTap={isSharesLoading ? undefined : { scale: 0.96 }}
+                                    transition={TAP_SPRING}
+                                    className="inline-flex shrink-0"
+                                >
                                     <Button
                                         type="button"
                                         variant="outline"
                                         size="sm"
-                                        onClick={() => { void fetchPosts(true); void fetchTags(true); }}
-                                        disabled={isLoadingPosts}
+                                        onClick={() => { void fetchShares(true); }}
+                                        disabled={isSharesLoading}
                                         className="h-9 rounded-[8px] border-border text-foreground hover:bg-secondary px-2.5 sm:px-3 text-xs"
-                                        title="Tải lại danh sách bài viết"
+                                        title="Tải lại danh sách truyện có khách truy cập"
                                     >
-                                        <RefreshCw className={`w-3.5 h-3.5 ${isLoadingPosts ? 'animate-spin' : ''} sm:mr-1.5`} />
+                                        <RefreshCw className={`w-3.5 h-3.5 ${isSharesLoading ? 'animate-spin' : ''} sm:mr-1.5`} />
                                         <span className="hidden sm:inline">Làm mới</span>
                                     </Button>
-                                    <Button
-                                        onClick={() => setIsCreateDialogOpen(true)}
-                                        className="h-9 rounded-[8px] bg-primary text-primary-foreground shadow-lg shadow-primary/20 hover:bg-primary/90 px-3 sm:px-5 text-xs sm:text-sm font-medium transition-colors"
-                                    >
-                                        <Plus className="w-4 h-4 sm:mr-2" />
-                                        <span className="hidden min-[380px]:inline">Tạo bài mới</span>
-                                    </Button>
-                                </>
-                            )}
-                            {activeTab === 'shares' && (
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    size="sm"
-                                    onClick={() => { void fetchShares(true); }}
-                                    disabled={isSharesLoading}
-                                    className="h-9 rounded-[8px] border-border text-foreground hover:bg-secondary px-2.5 sm:px-3 text-xs"
-                                    title="Tải lại danh sách truyện có khách truy cập"
-                                >
-                                    <RefreshCw className={`w-3.5 h-3.5 ${isSharesLoading ? 'animate-spin' : ''} sm:mr-1.5`} />
-                                    <span className="hidden sm:inline">Làm mới</span>
-                                </Button>
+                                </motion.div>
                             )}
                             {activeTab === 'users' && (
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    size="sm"
-                                    onClick={() => { void fetchUsers(true); void fetchDeletedAccounts(true); }}
-                                    disabled={isUsersLoading || isDeletedAccountsLoading}
-                                    className="h-9 rounded-[8px] border-border text-foreground hover:bg-secondary px-2.5 sm:px-3 text-xs"
-                                    title="Tải lại danh sách người dùng"
+                                <motion.div
+                                    whileTap={isUsersLoading || isDeletedAccountsLoading ? undefined : { scale: 0.96 }}
+                                    transition={TAP_SPRING}
+                                    className="inline-flex shrink-0"
                                 >
-                                    <RefreshCw className={`w-3.5 h-3.5 ${isUsersLoading || isDeletedAccountsLoading ? 'animate-spin' : ''} sm:mr-1.5`} />
-                                    <span className="hidden sm:inline">Làm mới</span>
-                                </Button>
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={() => { void fetchUsers(true); void fetchDeletedAccounts(true); }}
+                                        disabled={isUsersLoading || isDeletedAccountsLoading}
+                                        className="h-9 rounded-[8px] border-border text-foreground hover:bg-secondary px-2.5 sm:px-3 text-xs"
+                                        title="Tải lại danh sách người dùng"
+                                    >
+                                        <RefreshCw className={`w-3.5 h-3.5 ${isUsersLoading || isDeletedAccountsLoading ? 'animate-spin' : ''} sm:mr-1.5`} />
+                                        <span className="hidden sm:inline">Làm mới</span>
+                                    </Button>
+                                </motion.div>
                             )}
                             {activeTab === 'tags' && (
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    size="sm"
-                                    onClick={() => { void fetchTags(true); void fetchPosts(true); }}
-                                    className="h-9 rounded-[8px] border-border text-foreground hover:bg-secondary px-2.5 sm:px-3 text-xs"
-                                    title="Tải lại danh sách thẻ tag"
+                                <motion.div
+                                    whileTap={{ scale: 0.96 }}
+                                    transition={TAP_SPRING}
+                                    className="inline-flex shrink-0"
                                 >
-                                    <RefreshCw className="w-3.5 h-3.5 sm:mr-1.5" />
-                                    <span className="hidden sm:inline">Làm mới</span>
-                                </Button>
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={() => { void fetchTags(true); void fetchPosts(true); }}
+                                        className="h-9 rounded-[8px] border-border text-foreground hover:bg-secondary px-2.5 sm:px-3 text-xs"
+                                        title="Tải lại danh sách thẻ tag"
+                                    >
+                                        <RefreshCw className="w-3.5 h-3.5 sm:mr-1.5" />
+                                        <span className="hidden sm:inline">Làm mới</span>
+                                    </Button>
+                                </motion.div>
                             )}
                         </div>
                     </header>
@@ -952,7 +1051,13 @@ export default function AdminClient({
                         {activeTab !== 'tags' && (
                             <div className="grid grid-cols-3 gap-2 sm:gap-4">
                                 {statCards.map((stat, i) => (
-                                    <div key={i} className="bg-card p-3 sm:p-5 rounded-[8px] border border-border shadow-sm">
+                                    <motion.div
+                                        key={`${activeTab}-${stat.label}`}
+                                        initial={{ opacity: 0, y: 6 }}
+                                        animate={{ opacity: 1, y: 0 }}
+                                        transition={{ duration: 0.2, delay: i * 0.03, ease: EASE_OUT }}
+                                        className="bg-card p-3 sm:p-5 rounded-[8px] border border-border shadow-sm"
+                                    >
                                         <p className="text-[10px] sm:text-xs font-medium text-muted-foreground mb-1.5 sm:mb-2 leading-tight">
                                             {stat.label}
                                         </p>
@@ -964,7 +1069,7 @@ export default function AdminClient({
                                                 <span className="text-xs sm:text-base font-medium text-foreground">{stat.value}</span>
                                             </div>
                                         )}
-                                    </div>
+                                    </motion.div>
                                 ))}
                             </div>
                         )}
@@ -994,77 +1099,87 @@ export default function AdminClient({
 
                         {/* Active Tab Only (preserves pagination/filter state without keeping inactive DOM & timers mounted) */}
                         <div className="w-full">
-                            {activeTab === 'posts' && (
-                                <PostsTab
-                                    isActive
-                                    posts={posts}
-                                    isLoading={isLoadingPosts}
-                                    searchQuery={deferredSearchQuery}
-                                    onSearchTagClick={handleSearchTagClick}
-                                    availablePostTags={availablePostTags}
-                                    onEditPost={handleEditPost}
-                                    onDeletePost={handleDeletePost}
-                                    onOpenShareDialog={handleOpenShareDialog}
-                                    page={postsPage}
-                                    onPageChange={setPostsPage}
-                                    perPage={postsPerPage}
-                                    onPerPageChange={setPostsPerPage}
-                                />
-                            )}
+                            <AnimatePresence mode="wait" initial={false}>
+                                <motion.div
+                                    key={activeTab}
+                                    initial={{ opacity: 0, y: 4 }}
+                                    animate={{ opacity: 1, y: 0, transition: { duration: 0.18, ease: EASE_OUT } }}
+                                    exit={{ opacity: 0, y: -3, transition: { duration: 0.12, ease: EASE_OUT } }}
+                                    className="w-full"
+                                >
+                                    {activeTab === 'posts' && (
+                                        <PostsTab
+                                            isActive
+                                            posts={posts}
+                                            isLoading={isLoadingPosts}
+                                            searchQuery={deferredSearchQuery}
+                                            onSearchTagClick={handleSearchTagClick}
+                                            availablePostTags={availablePostTags}
+                                            onEditPost={handleEditPost}
+                                            onDeletePost={handleDeletePost}
+                                            onOpenShareDialog={handleOpenShareDialog}
+                                            page={postsPage}
+                                            onPageChange={setPostsPage}
+                                            perPage={postsPerPage}
+                                            onPerPageChange={setPostsPerPage}
+                                        />
+                                    )}
 
-                            {activeTab === 'shares' && (
-                                <SharesTab
-                                    isActive
-                                    sharedPosts={sharedPosts}
-                                    isLoading={isSharesLoading}
-                                    searchQuery={deferredSearchQuery}
-                                    onOpenShareDialog={handleOpenShareDialog}
-                                    page={sharesPage}
-                                    onPageChange={setSharesPage}
-                                    accessFilter={sharesAccessFilter}
-                                    onAccessFilterChange={setSharesAccessFilter}
-                                />
-                            )}
+                                    {activeTab === 'shares' && (
+                                        <SharesTab
+                                            isActive
+                                            sharedPosts={sharedPosts}
+                                            isLoading={isSharesLoading}
+                                            searchQuery={deferredSearchQuery}
+                                            onOpenShareDialog={handleOpenShareDialog}
+                                            page={sharesPage}
+                                            onPageChange={setSharesPage}
+                                            accessFilter={sharesAccessFilter}
+                                            onAccessFilterChange={setSharesAccessFilter}
+                                        />
+                                    )}
 
-                            {activeTab === 'users' && (
-                                <UsersTab
-                                    isActive
-                                    currentUserEmail={user?.email}
-                                    usersList={usersList}
-                                    isUsersLoading={isUsersLoading}
-                                    usersLoadError={usersLoadError}
-                                    onRefreshUsers={handleRefreshUsers}
-                                    updatingRoleId={updatingRoleId}
-                                    onChangeRole={handleChangeRole}
-                                    onDeleteUser={handleDeleteUser}
-                                    deletedAccounts={deletedAccounts}
-                                    isDeletedAccountsLoading={isDeletedAccountsLoading}
-                                    onRefreshDeletedAccounts={handleRefreshDeletedAccounts}
-                                    searchQuery={deferredSearchQuery}
-                                    usersPage={usersPage}
-                                    onUsersPageChange={setUsersPage}
-                                    deletedAccountsPage={deletedAccountsPage}
-                                    onDeletedAccountsPageChange={setDeletedAccountsPage}
-                                />
-                            )}
+                                    {activeTab === 'users' && (
+                                        <UsersTab
+                                            isActive
+                                            currentUserEmail={user?.email}
+                                            usersList={usersList}
+                                            isUsersLoading={isUsersLoading}
+                                            usersLoadError={usersLoadError}
+                                            onRefreshUsers={handleRefreshUsers}
+                                            updatingRoleId={updatingRoleId}
+                                            onChangeRole={handleChangeRole}
+                                            onDeleteUser={handleDeleteUser}
+                                            deletedAccounts={deletedAccounts}
+                                            isDeletedAccountsLoading={isDeletedAccountsLoading}
+                                            onRefreshDeletedAccounts={handleRefreshDeletedAccounts}
+                                            searchQuery={deferredSearchQuery}
+                                            usersPage={usersPage}
+                                            onUsersPageChange={setUsersPage}
+                                            deletedAccountsPage={deletedAccountsPage}
+                                            onDeletedAccountsPageChange={setDeletedAccountsPage}
+                                        />
+                                    )}
 
-                            {activeTab === 'tags' && (
-                                <TagsTab
-                                    isActive
-                                    availablePostTags={availablePostTags}
-                                    tagCounts={tagCounts}
-                                    newTagName={newTagName}
-                                    onNewTagNameChange={handleNewTagNameChange}
-                                    isCreatingTag={isCreatingTag}
-                                    onCreateTag={handleCreateTag}
-                                    editingTag={editingTag}
-                                    onEditingTagChange={handleEditingTagChange}
-                                    isUpdatingTag={isUpdatingTag}
-                                    onUpdateTag={handleUpdateTag}
-                                    onDeleteTag={handleDeleteTag}
-                                    searchQuery={deferredSearchQuery}
-                                />
-                            )}
+                                    {activeTab === 'tags' && (
+                                        <TagsTab
+                                            isActive
+                                            availablePostTags={availablePostTags}
+                                            tagCounts={tagCounts}
+                                            newTagName={newTagName}
+                                            onNewTagNameChange={handleNewTagNameChange}
+                                            isCreatingTag={isCreatingTag}
+                                            onCreateTag={handleCreateTag}
+                                            editingTag={editingTag}
+                                            onEditingTagChange={handleEditingTagChange}
+                                            isUpdatingTag={isUpdatingTag}
+                                            onUpdateTag={handleUpdateTag}
+                                            onDeleteTag={handleDeleteTag}
+                                            searchQuery={deferredSearchQuery}
+                                        />
+                                    )}
+                                </motion.div>
+                            </AnimatePresence>
                         </div>
                     </div>
                 </main>
@@ -1081,50 +1196,98 @@ export default function AdminClient({
                         <Home className="w-4 h-4" />
                         <span>Trang chủ</span>
                     </Link>
-                    <button
+                    <motion.button
                         type="button"
                         onClick={() => handleTabChange('posts')}
-                        className={`flex flex-col items-center justify-center gap-0.5 rounded-[8px] py-1.5 text-[10px] font-medium transition-colors ${
-                            activeTab === 'posts' ? 'bg-secondary text-primary' : 'text-foreground/80 hover:bg-secondary/70 hover:text-primary'
+                        whileTap={{ scale: 0.94 }}
+                        transition={TAP_SPRING}
+                        className={`relative flex flex-col items-center justify-center gap-0.5 rounded-[8px] py-1.5 text-[10px] font-medium transition-colors ${
+                            activeTab === 'posts' ? 'text-primary' : 'text-foreground/80 hover:bg-secondary/70 hover:text-primary'
                         }`}
                         title="Bài viết"
                     >
-                        <FileText className="w-4 h-4" />
-                        <span>Bài viết</span>
-                    </button>
-                    <button
+                        {activeTab === 'posts' && (
+                            <motion.span
+                                layoutId="admin-mobile-active-tab"
+                                transition={TAB_INDICATOR_SPRING}
+                                aria-hidden="true"
+                                className="absolute inset-0 rounded-[8px] bg-secondary"
+                            />
+                        )}
+                        <span className="relative z-10 flex flex-col items-center gap-0.5">
+                            <FileText className="w-4 h-4" />
+                            <span>Bài viết</span>
+                        </span>
+                    </motion.button>
+                    <motion.button
                         type="button"
                         onClick={() => handleTabChange('shares')}
-                        className={`flex flex-col items-center justify-center gap-0.5 rounded-[8px] py-1.5 text-[10px] font-medium transition-colors ${
-                            activeTab === 'shares' ? 'bg-secondary text-primary' : 'text-foreground/80 hover:bg-secondary/70 hover:text-primary'
+                        whileTap={{ scale: 0.94 }}
+                        transition={TAP_SPRING}
+                        className={`relative flex flex-col items-center justify-center gap-0.5 rounded-[8px] py-1.5 text-[10px] font-medium transition-colors ${
+                            activeTab === 'shares' ? 'text-primary' : 'text-foreground/80 hover:bg-secondary/70 hover:text-primary'
                         }`}
                         title="Chia sẻ"
                     >
-                        <Share2 className="w-4 h-4" />
-                        <span>Chia sẻ</span>
-                    </button>
-                    <button
+                        {activeTab === 'shares' && (
+                            <motion.span
+                                layoutId="admin-mobile-active-tab"
+                                transition={TAB_INDICATOR_SPRING}
+                                aria-hidden="true"
+                                className="absolute inset-0 rounded-[8px] bg-secondary"
+                            />
+                        )}
+                        <span className="relative z-10 flex flex-col items-center gap-0.5">
+                            <Share2 className="w-4 h-4" />
+                            <span>Chia sẻ</span>
+                        </span>
+                    </motion.button>
+                    <motion.button
                         type="button"
                         onClick={() => handleTabChange('tags')}
-                        className={`flex flex-col items-center justify-center gap-0.5 rounded-[8px] py-1.5 text-[10px] font-medium transition-colors ${
-                            activeTab === 'tags' ? 'bg-secondary text-primary' : 'text-foreground/80 hover:bg-secondary/70 hover:text-primary'
+                        whileTap={{ scale: 0.94 }}
+                        transition={TAP_SPRING}
+                        className={`relative flex flex-col items-center justify-center gap-0.5 rounded-[8px] py-1.5 text-[10px] font-medium transition-colors ${
+                            activeTab === 'tags' ? 'text-primary' : 'text-foreground/80 hover:bg-secondary/70 hover:text-primary'
                         }`}
                         title="Tag"
                     >
-                        <Tag className="w-4 h-4" />
-                        <span>Tag</span>
-                    </button>
-                    <button
+                        {activeTab === 'tags' && (
+                            <motion.span
+                                layoutId="admin-mobile-active-tab"
+                                transition={TAB_INDICATOR_SPRING}
+                                aria-hidden="true"
+                                className="absolute inset-0 rounded-[8px] bg-secondary"
+                            />
+                        )}
+                        <span className="relative z-10 flex flex-col items-center gap-0.5">
+                            <Tag className="w-4 h-4" />
+                            <span>Tag</span>
+                        </span>
+                    </motion.button>
+                    <motion.button
                         type="button"
                         onClick={() => handleTabChange('users')}
-                        className={`flex flex-col items-center justify-center gap-0.5 rounded-[8px] py-1.5 text-[10px] font-medium transition-colors ${
-                            activeTab === 'users' ? 'bg-secondary text-primary' : 'text-foreground/80 hover:bg-secondary/70 hover:text-primary'
+                        whileTap={{ scale: 0.94 }}
+                        transition={TAP_SPRING}
+                        className={`relative flex flex-col items-center justify-center gap-0.5 rounded-[8px] py-1.5 text-[10px] font-medium transition-colors ${
+                            activeTab === 'users' ? 'text-primary' : 'text-foreground/80 hover:bg-secondary/70 hover:text-primary'
                         }`}
                         title="Người dùng"
                     >
-                        <Users className="w-4 h-4" />
-                        <span>Người dùng</span>
-                    </button>
+                        {activeTab === 'users' && (
+                            <motion.span
+                                layoutId="admin-mobile-active-tab"
+                                transition={TAB_INDICATOR_SPRING}
+                                aria-hidden="true"
+                                className="absolute inset-0 rounded-[8px] bg-secondary"
+                            />
+                        )}
+                        <span className="relative z-10 flex flex-col items-center gap-0.5">
+                            <Users className="w-4 h-4" />
+                            <span>Người dùng</span>
+                        </span>
+                    </motion.button>
                 </div>
             </nav>
 

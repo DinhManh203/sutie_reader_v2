@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { createPortal } from 'react-dom';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   AnimatedBookOpen,
   AnimatedArrowLeft,
@@ -82,6 +83,9 @@ interface BookmarkData {
 
 const clamp = (value: number, min: number, max: number) =>
   Math.min(Math.max(value, min), max);
+
+const APPLE_EASE = [0.16, 1, 0.3, 1] as const;
+const APPLE_SPRING = { type: 'spring' as const, stiffness: 420, damping: 32 };
 
 const normalizeChapters = (post: Post | null): Chapter[] => {
   if (!post) return [];
@@ -1053,29 +1057,38 @@ export default function PostDetailClient({
   if (!user) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center text-foreground px-6 text-center">
-        <div className="w-20 h-20 bg-card rounded-[12px] flex items-center justify-center mb-6 border border-border shadow-lg">
-          <AnimatedLock className="w-10 h-10 text-primary" />
-        </div>
-        <h1 className="text-2xl sm:text-3xl font-bold mb-3">Yêu cầu đăng nhập</h1>
-        <p className="text-muted-foreground max-w-md mb-8 leading-relaxed text-xs sm:text-sm">
-          {accessType === 'restricted'
-            ? 'Truyện này đang ở chế độ hạn chế và yêu cầu bạn đăng nhập để đọc. Nếu bạn đã được cấp quyền truy cập qua email, vui lòng đăng nhập bằng đúng email đó để tiếp tục.'
-            : 'Vui lòng đăng nhập hoặc tạo tài khoản để bắt đầu đọc bộ truyện này.'}
-        </p>
-        <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto items-center justify-center">
-          <button
-            onClick={() => setIsAuthDialogOpen(true)}
-            className="w-full sm:w-auto px-8 py-3.5 rounded-[8px] bg-primary text-primary-foreground font-bold hover:bg-primary/90 transition-all active:scale-95 shadow-xl shadow-primary/20 text-xs sm:text-sm cursor-pointer"
-          >
-            Đăng nhập / Đăng ký ngay
-          </button>
-          <Link
-            href="/"
-            className="w-full sm:w-auto px-6 py-3.5 rounded-[8px] bg-secondary hover:bg-muted text-foreground font-bold transition-all active:scale-95 text-xs sm:text-sm text-center border border-border cursor-pointer"
-          >
-            Về trang chủ
-          </Link>
-        </div>
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.24, ease: APPLE_EASE }}
+          className="flex flex-col items-center"
+        >
+          <div className="w-20 h-20 bg-card rounded-[12px] flex items-center justify-center mb-6 border border-border shadow-lg">
+            <AnimatedLock className="w-10 h-10 text-primary" />
+          </div>
+          <h1 className="text-2xl sm:text-3xl font-bold mb-3">Yêu cầu đăng nhập</h1>
+          <p className="text-muted-foreground max-w-md mb-8 leading-relaxed text-xs sm:text-sm">
+            {accessType === 'restricted'
+              ? 'Truyện này đang ở chế độ hạn chế và yêu cầu bạn đăng nhập để đọc. Nếu bạn đã được cấp quyền truy cập qua email, vui lòng đăng nhập bằng đúng email đó để tiếp tục.'
+              : 'Vui lòng đăng nhập hoặc tạo tài khoản để bắt đầu đọc bộ truyện này.'}
+          </p>
+          <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto items-center justify-center">
+            <motion.button
+              whileTap={{ scale: 0.96 }}
+              transition={APPLE_SPRING}
+              onClick={() => setIsAuthDialogOpen(true)}
+              className="w-full sm:w-auto px-8 py-3.5 rounded-[8px] bg-primary text-primary-foreground font-bold hover:bg-primary/90 transition-colors shadow-xl shadow-primary/20 text-xs sm:text-sm cursor-pointer"
+            >
+              Đăng nhập / Đăng ký ngay
+            </motion.button>
+            <Link
+              href="/"
+              className="w-full sm:w-auto px-6 py-3.5 rounded-[8px] bg-secondary hover:bg-muted text-foreground font-bold transition-all active:scale-95 text-xs sm:text-sm text-center border border-border cursor-pointer"
+            >
+              Về trang chủ
+            </Link>
+          </div>
+        </motion.div>
         {isAuthDialogOpen && (
           <AuthDialog open={isAuthDialogOpen} onOpenChange={setIsAuthDialogOpen} />
         )}
@@ -1111,30 +1124,39 @@ export default function PostDetailClient({
     if (!isAllowed) {
       return (
         <div className="min-h-screen flex flex-col items-center justify-center text-foreground px-6 text-center">
-          <div className="w-20 h-20 bg-card rounded-[12px] flex items-center justify-center mb-6 border border-border shadow-lg">
-            <AnimatedShieldAlert className="w-10 h-10 text-amber-500" />
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-bold mb-3">Bạn chưa được cấp quyền truy cập</h1>
-          <p className="text-muted-foreground max-w-md mb-8 leading-relaxed text-xs sm:text-sm">
-            Truyện này đang ở chế độ hạn chế và chưa được chia sẻ với tài khoản <span className="font-semibold text-foreground">{user.email}</span>. Vui lòng liên hệ quản trị viên để được cấp quyền hoặc đổi tài khoản khác.
-          </p>
-          <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto items-center justify-center">
-            <button
-              onClick={() => {
-                logout();
-                setIsAuthDialogOpen(true);
-              }}
-              className="w-full sm:w-auto px-6 py-3.5 rounded-[8px] bg-secondary hover:bg-muted text-foreground font-bold transition-all active:scale-95 text-xs sm:text-sm text-center border border-border cursor-pointer"
-            >
-              Đổi tài khoản khác
-            </button>
-            <Link
-              href="/"
-              className="w-full sm:w-auto px-8 py-3.5 rounded-[8px] bg-primary text-primary-foreground font-bold hover:bg-primary/90 transition-all active:scale-95 shadow-md text-xs sm:text-sm text-center"
-            >
-              Về trang chủ
-            </Link>
-          </div>
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.24, ease: APPLE_EASE }}
+            className="flex flex-col items-center"
+          >
+            <div className="w-20 h-20 bg-card rounded-[12px] flex items-center justify-center mb-6 border border-border shadow-lg">
+              <AnimatedShieldAlert className="w-10 h-10 text-amber-500" />
+            </div>
+            <h1 className="text-2xl sm:text-3xl font-bold mb-3">Bạn chưa được cấp quyền truy cập</h1>
+            <p className="text-muted-foreground max-w-md mb-8 leading-relaxed text-xs sm:text-sm">
+              Truyện này đang ở chế độ hạn chế và chưa được chia sẻ với tài khoản <span className="font-semibold text-foreground">{user.email}</span>. Vui lòng liên hệ quản trị viên để được cấp quyền hoặc đổi tài khoản khác.
+            </p>
+            <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto items-center justify-center">
+              <motion.button
+                whileTap={{ scale: 0.96 }}
+                transition={APPLE_SPRING}
+                onClick={() => {
+                  logout();
+                  setIsAuthDialogOpen(true);
+                }}
+                className="w-full sm:w-auto px-6 py-3.5 rounded-[8px] bg-secondary hover:bg-muted text-foreground font-bold transition-colors text-xs sm:text-sm text-center border border-border cursor-pointer"
+              >
+                Đổi tài khoản khác
+              </motion.button>
+              <Link
+                href="/"
+                className="w-full sm:w-auto px-8 py-3.5 rounded-[8px] bg-primary text-primary-foreground font-bold hover:bg-primary/90 transition-all active:scale-95 shadow-md text-xs sm:text-sm text-center"
+              >
+                Về trang chủ
+              </Link>
+            </div>
+          </motion.div>
           {isAuthDialogOpen && (
             <AuthDialog open={isAuthDialogOpen} onOpenChange={setIsAuthDialogOpen} />
           )}
@@ -1156,7 +1178,12 @@ export default function PostDetailClient({
         onClick={resetUiTimer}
       >
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-destructive/10 filter blur-[100px] rounded-full pointer-events-none" />
-        <div className="relative z-10 flex flex-col items-center max-w-[500px]">
+        <motion.div
+          initial={{ opacity: 0, y: 12, scale: 0.98 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ duration: 0.25, ease: APPLE_EASE }}
+          className="relative z-10 flex flex-col items-center max-w-[500px]"
+        >
           <div className="w-16 h-16 bg-card rounded-[8px] flex items-center justify-center mb-8 border border-border shadow-lg">
             <AnimatedShieldAlert className="w-8 h-8 text-destructive" />
           </div>
@@ -1171,15 +1198,17 @@ export default function PostDetailClient({
             Bài viết này chứa nội dung dành cho người trên 18 tuổi. Bằng việc tiếp tục, bạn xác nhận rằng bạn đã đủ 18 tuổi.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 w-full sm:w-auto items-center justify-center">
-            <button
+            <motion.button
+              whileTap={{ scale: 0.96 }}
+              transition={APPLE_SPRING}
               onClick={(e) => {
                 e.stopPropagation();
                 setNsfwAccepted(true);
               }}
-              className="w-full sm:w-[200px] py-3.5 rounded-[8px] bg-destructive text-destructive-foreground font-bold transition-all hover:bg-destructive/90 active:scale-95 shadow-[0_0_20px_rgba(239,68,68,0.3)] text-sm cursor-pointer"
+              className="w-full sm:w-[200px] py-3.5 rounded-[8px] bg-destructive text-destructive-foreground font-bold transition-colors hover:bg-destructive/90 shadow-[0_0_20px_rgba(239,68,68,0.3)] text-sm cursor-pointer"
             >
               Tôi đã đủ 18 tuổi, tiếp tục
-            </button>
+            </motion.button>
             <Link
               href="/#posts"
               onClick={(e) => e.stopPropagation()}
@@ -1188,10 +1217,12 @@ export default function PostDetailClient({
               Quay lại
             </Link>
           </div>
-        </div>
+        </motion.div>
       </div>
     );
   }
+
+  const progressRatio = safeTotal > 1 ? clamp(currentPage / (safeTotal - 1), 0, 1) : 1;
 
   return (
     <div
@@ -1199,24 +1230,38 @@ export default function PostDetailClient({
       onMouseMove={resetUiTimer}
       onClick={resetUiTimer}
     >
-      {isEyeCareMode && (
-        <div className="fixed inset-0 z-30 pointer-events-none bg-[#f4ecd8] opacity-50 mix-blend-multiply transition-opacity duration-500" />
-      )}
+      <AnimatePresence>
+        {isEyeCareMode && (
+          <motion.div
+            key="eye-care-overlay"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 0.5 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.24, ease: APPLE_EASE }}
+            className="fixed inset-0 z-30 pointer-events-none bg-[#f4ecd8] mix-blend-multiply"
+          />
+        )}
+      </AnimatePresence>
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-primary/10 to-transparent pointer-events-none" />
 
       {mounted && typeof document !== 'undefined' && createPortal(
-        <div
+        <motion.div
+          initial={{ opacity: 0, y: -10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.22, ease: APPLE_EASE }}
           className="fixed top-0 left-0 right-0 z-40 flex items-center justify-between gap-2 px-3 py-3 md:px-6 md:py-4 bg-card/60 backdrop-blur-md border-b border-border shadow-sm"
         >
           <div className="flex min-w-0 flex-1 items-center gap-2 md:gap-4">
-            <button
+            <motion.button
               type="button"
+              whileTap={{ scale: 0.92 }}
+              transition={APPLE_SPRING}
               onClick={() => router.push('/')}
               className="inline-flex h-9 w-9 md:h-10 md:w-10 shrink-0 items-center justify-center rounded-[8px] bg-transparent text-foreground/80 transition-colors hover:text-foreground cursor-pointer"
               aria-label="Quay lại danh sách truyện"
             >
               <AnimatedArrowLeft className="block w-4 h-4 md:w-5 md:h-5" />
-            </button>
+            </motion.button>
             <div className="flex min-w-0 items-center gap-2 md:gap-3">
               <AnimatedBookOpen className="w-4 h-4 md:w-5 md:h-5 text-muted-foreground flex-shrink-0" />
               <div className="min-w-0">
@@ -1267,25 +1312,49 @@ export default function PostDetailClient({
               </div>
             )}
 
-            <button
+            <motion.button
               type="button"
+              whileTap={{ scale: 0.92 }}
+              transition={APPLE_SPRING}
               onClick={isAdmin ? () => setIsShareOpen(true) : handleCopyLink}
               title={isAdmin ? "Quản lý chia sẻ truyện" : (hasCopied ? "Đã sao chép liên kết" : "Sao chép liên kết truyện")}
               className={cn(
-                "inline-flex h-9 w-9 md:h-10 md:w-10 shrink-0 items-center justify-center rounded-[8px] transition-all cursor-pointer",
+                "inline-flex h-9 w-9 md:h-10 md:w-10 shrink-0 items-center justify-center rounded-[8px] transition-colors cursor-pointer",
                 hasCopied
                   ? "bg-emerald-500/15 text-emerald-500 hover:bg-emerald-500/20"
                   : "bg-transparent text-foreground/60 hover:text-foreground hover:bg-accent/40"
               )}
               aria-label={hasCopied ? "Đã sao chép liên kết" : (isAdmin ? "Quản lý chia sẻ truyện" : "Sao chép liên kết truyện")}
             >
-              {hasCopied ? (
-                <Check className="block w-4 h-4 md:w-5 md:h-5 text-emerald-500 animate-in zoom-in-50 duration-200" />
-              ) : (
-                <AnimatedShare className="block w-4 h-4 md:w-5 md:h-5" />
-              )}
-            </button>
-            <button
+              <AnimatePresence mode="wait" initial={false}>
+                {hasCopied ? (
+                  <motion.span
+                    key="copied"
+                    initial={{ opacity: 0, scale: 0.6 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={{ opacity: 0, scale: 0.6 }}
+                    transition={{ duration: 0.14, ease: APPLE_EASE }}
+                    className="inline-flex items-center justify-center"
+                  >
+                    <Check className="block w-4 h-4 md:w-5 md:h-5 text-emerald-500" />
+                  </motion.span>
+                ) : (
+                  <motion.span
+                    key="share"
+                    initial={{ opacity: 0, scale: 0.6 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={{ opacity: 0, scale: 0.6 }}
+                    transition={{ duration: 0.14, ease: APPLE_EASE }}
+                    className="inline-flex items-center justify-center"
+                  >
+                    <AnimatedShare className="block w-4 h-4 md:w-5 md:h-5" />
+                  </motion.span>
+                )}
+              </AnimatePresence>
+            </motion.button>
+            <motion.button
+              whileTap={{ scale: 0.92 }}
+              transition={APPLE_SPRING}
               onClick={async () => {
                 if (!user) {
                   notify.info('Vui lòng đăng nhập để lưu vị trí đọc');
@@ -1323,19 +1392,24 @@ export default function PostDetailClient({
               ) : (
                 <AnimatedBookmark className="block w-4 h-4 md:w-5 md:h-5" />
               )}
-            </button>
+            </motion.button>
             <span className="text-foreground text-xs md:text-sm font-bold bg-secondary px-2 py-1 md:px-3 md:py-1 rounded-[8px] backdrop-blur-sm border border-border">
               Chương {activeChapterIndex + 1}/{chapters.length} - Trang {total === 0 ? 0 : currentPage + 1}/{safeTotal}
             </span>
           </div>
-        </div>,
+        </motion.div>,
         document.body
       )}
 
       <main id="main-content" className="w-full flex-1 flex flex-col items-center pt-14 md:pt-20 pb-16 md:pb-20">
         <div className="flex flex-col items-center w-full gap-[4px]">
           {activeChapter?.isLocked ? (
-            <div className="w-[calc(100%-2rem)] max-w-lg mx-auto my-8 sm:my-12 p-5 sm:p-6 md:p-8 rounded-2xl border border-border/60 bg-card/85 backdrop-blur-xl shadow-2xl text-center flex flex-col items-center animate-in fade-in-50 zoom-in-95">
+            <motion.div
+              initial={{ opacity: 0, y: 10, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              transition={{ duration: 0.24, ease: APPLE_EASE }}
+              className="w-[calc(100%-2rem)] max-w-lg mx-auto my-8 sm:my-12 p-5 sm:p-6 md:p-8 rounded-2xl border border-border/60 bg-card/85 backdrop-blur-xl shadow-2xl text-center flex flex-col items-center"
+            >
               <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-primary/10 flex items-center justify-center text-primary mb-3 sm:mb-4 shadow-lg shadow-primary/20">
                 <AnimatedLock className="w-7 h-7 sm:w-8 sm:h-8 text-primary" />
               </div>
@@ -1389,7 +1463,7 @@ export default function PostDetailClient({
                   </button>
                 </div>
               )}
-            </div>
+            </motion.div>
           ) : activeChapter?.imagesLoaded === false ? (
             failedChapters[activeChapter.chapterNumber] ? (
               <div className="w-full max-w-3xl mt-16 rounded-[8px] border border-border bg-card/50 p-8 text-center">
@@ -1523,253 +1597,292 @@ export default function PostDetailClient({
       </div>
     </main>
 
-      <div
-        className={`fixed bottom-0 left-0 right-0 z-40 transition-opacity duration-500 ${
-          showUI ? 'opacity-100' : 'opacity-0 pointer-events-none'
-        }`}
-      >
-        <div className="h-1.5 bg-white/5">
-          <div
-            className="h-full bg-white transition-all duration-300 shadow-[0_0_10px_rgba(255,255,255,0.3)]"
-            style={{
-              width: `${safeTotal > 1 ? (currentPage / (safeTotal - 1)) * 100 : 100}%`,
-            }}
-          />
-        </div>
-      </div>
-
-      <div
-        className={`fixed bottom-6 left-1/2 -translate-x-1/2 z-40 transition-all duration-500 pointer-events-none ${
-          showUI ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'
-        }`}
-      >
-        <div
-          className="flex items-center gap-1.5 bg-background/95 backdrop-blur-md p-1.5 rounded-[10px] border border-border shadow-2xl pointer-events-auto"
-          onPointerEnter={() => {
-            isInteractingWithBarRef.current = true;
-            if (uiTimer.current) {
-              clearTimeout(uiTimer.current);
-              uiTimer.current = null;
-            }
-            if (!showUIRef.current) {
-              showUIRef.current = true;
-              setShowUI(true);
-            }
-          }}
-          onPointerLeave={() => {
-            isInteractingWithBarRef.current = false;
-            resetUiTimer(2500);
-          }}
-          onPointerDown={() => {
-            isInteractingWithBarRef.current = true;
-            if (uiTimer.current) {
-              clearTimeout(uiTimer.current);
-              uiTimer.current = null;
-            }
-            if (!showUIRef.current) {
-              showUIRef.current = true;
-              setShowUI(true);
-            }
-          }}
-          onTouchStart={() => {
-            isInteractingWithBarRef.current = true;
-            if (uiTimer.current) {
-              clearTimeout(uiTimer.current);
-              uiTimer.current = null;
-            }
-            if (!showUIRef.current) {
-              showUIRef.current = true;
-              setShowUI(true);
-            }
-          }}
-          onTouchEnd={() => {
-            isInteractingWithBarRef.current = false;
-            resetUiTimer(4000);
-          }}
-        >
-          {/* Nút Chương trước */}
-          <button
-            type="button"
-            onClick={() => goToChapter(activeChapterIndex - 1)}
-            disabled={activeChapterIndex === 0}
-            className="flex items-center gap-1.5 px-3 py-1.5 h-8 rounded-[8px] border border-border bg-background hover:bg-muted text-foreground disabled:text-muted-foreground cursor-pointer disabled:cursor-not-allowed text-[11px] md:text-xs font-medium transition-colors disabled:opacity-50"
-            title="Chương trước"
+      <AnimatePresence>
+        {showUI && (
+          <motion.div
+            key="reader-progress-bar"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.22, ease: APPLE_EASE }}
+            className="fixed bottom-0 left-0 right-0 z-40 pointer-events-none"
           >
-            <AnimatedArrowLeft className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Chương trước</span>
-          </button>
-
-          {/* Chọn chương dropdown */}
-          <div ref={chapterSelectRef} className="relative">
-            <button
-              type="button"
-              aria-haspopup="listbox"
-              aria-expanded={isChapterMenuOpen}
-              aria-label="Chọn chương"
-              onClick={() => {
-                setIsChapterMenuOpen((open) => !open);
-                setIsAutoScrollSettingsOpen(false);
-              }}
-              className="inline-flex h-8 min-w-[96px] sm:min-w-[104px] items-center justify-between gap-1.5 sm:gap-2 rounded-[8px] border border-border bg-background px-3 text-[11px] font-semibold text-foreground shadow-xs transition-colors hover:bg-muted focus-visible:border-primary/50 focus-visible:ring-2 focus-visible:ring-ring/30 md:text-xs cursor-pointer"
-            >
-              <span className="truncate">Chương {activeChapter?.chapterNumber || activeChapterIndex + 1}</span>
-              <ChevronDown
-                className={cn(
-                  "h-3 w-3 shrink-0 text-muted-foreground transition-transform",
-                  isChapterMenuOpen && "rotate-180"
-                )}
-              />
-            </button>
-
-            {isChapterMenuOpen && (
+            <div className="h-1.5 bg-white/5 overflow-hidden">
               <div
-                role="listbox"
-                aria-label="Danh sách chương"
-                className="absolute bottom-full left-1/2 z-50 mb-2 max-h-64 w-52 sm:w-60 -translate-x-1/2 overflow-y-auto rounded-[8px] border border-border bg-background p-1.5 shadow-2xl space-y-1"
-              >
-                {chapters.map((chapter, index) => {
-                  const isActive = index === activeChapterIndex;
-                  const isLocked = Boolean(chapter.isLocked);
-                  const translatorName = chapter.translator || post.translator;
-
-                  return (
-                    <button
-                      key={`${chapter.chapterNumber}-${index}`}
-                      type="button"
-                      role="option"
-                      aria-selected={isActive}
-                      onClick={() => goToChapter(index)}
-                      className={cn(
-                        "flex w-full items-center justify-between rounded-[6px] px-2.5 py-1.5 text-left text-[11px] font-medium text-foreground transition-colors hover:bg-muted focus-visible:bg-muted md:text-xs gap-2 cursor-pointer",
-                        isActive && "bg-muted font-bold text-foreground"
-                      )}
-                    >
-                      <div className="flex flex-col min-w-0 flex-1">
-                        <span className="truncate">Chương {chapter.chapterNumber}</span>
-                        {translatorName && (
-                          <span className="text-[10px] text-muted-foreground/80 truncate">
-                            Dịch: {translatorName}
-                          </span>
-                        )}
-                      </div>
-                      {isLocked && (
-                        <AnimatedLock className="w-3.5 h-3.5 text-amber-500 shrink-0" />
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-
-          {/* Nút Chương sau */}
-          <button
-            type="button"
-            onClick={() => goToChapter(activeChapterIndex + 1)}
-            disabled={activeChapterIndex >= chapters.length - 1}
-            className="flex items-center gap-1.5 px-3 py-1.5 h-8 rounded-[8px] border border-border bg-background hover:bg-muted text-foreground disabled:text-muted-foreground cursor-pointer disabled:cursor-not-allowed text-[11px] md:text-xs font-medium transition-colors disabled:opacity-50"
-            title="Chương sau"
-          >
-            <span className="hidden sm:inline">Chương sau</span>
-            <AnimatedArrowRight className="w-3.5 h-3.5" />
-          </button>
-
-          {/* Đường phân cách */}
-          <div className="w-[1px] h-5 bg-border mx-0.5 shrink-0" />
-
-          {/* Nút Tự động đọc / cuộn (Play/Pause) */}
-          <button
-            type="button"
-            onClick={() => setIsAutoPlaying((prev) => !prev)}
-            title={isAutoPlaying ? "Tạm dừng tự động cuộn (Space)" : "Bật tự động cuộn (Space)"}
-            className={cn(
-              "flex items-center justify-center h-8 w-8 rounded-[8px] border transition-all cursor-pointer text-xs font-medium shrink-0",
-              isAutoPlaying
-                ? "bg-primary text-primary-foreground border-primary shadow-sm active:scale-95"
-                : "border-border bg-background hover:bg-muted text-foreground active:scale-95"
-            )}
-          >
-            {isAutoPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5 ml-0.5" />}
-          </button>
-
-          {/* Nút Cài đặt đọc truyện (Settings) */}
-          <div ref={autoScrollMenuRef} className="relative">
-            <button
-              type="button"
-              onClick={() => {
-                setIsAutoScrollSettingsOpen((prev) => !prev);
-                setIsChapterMenuOpen(false);
-              }}
-              title="Cài đặt đọc truyện"
-              className={cn(
-                "flex items-center justify-center h-8 w-8 rounded-[8px] border transition-all cursor-pointer text-xs font-medium group shrink-0",
-                isAutoScrollSettingsOpen
-                  ? "bg-muted border-primary/50 text-primary ring-1 ring-primary/20"
-                  : "border-border bg-background hover:bg-muted text-foreground active:scale-95"
-              )}
-            >
-              <Settings
-                className={cn(
-                  "w-3.5 h-3.5 transition-transform duration-500 ease-out group-hover:rotate-90",
-                  isAutoScrollSettingsOpen && "rotate-90 text-primary"
-                )}
+                className="h-full w-full bg-white origin-left transition-transform duration-200 ease-out shadow-[0_0_10px_rgba(255,255,255,0.3)]"
+                style={{
+                  transform: `scaleX(${progressRatio})`,
+                }}
               />
-            </button>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
-            {/* Menu Popup Cài đặt */}
-            {isAutoScrollSettingsOpen && (
-              <div
-                className="absolute bottom-full right-0 z-50 mb-2 w-48 rounded-[10px] border border-border bg-background/98 backdrop-blur-md p-2.5 shadow-2xl flex flex-col gap-2.5 text-xs animate-in fade-in zoom-in-95 duration-150"
+      <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 pointer-events-none">
+        <AnimatePresence>
+          {showUI && (
+            <motion.div
+              key="reader-floating-bar"
+              initial={{ opacity: 0, y: 14, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 12, scale: 0.98 }}
+              transition={{ duration: 0.2, ease: APPLE_EASE }}
+              className="flex items-center gap-1.5 bg-background/95 backdrop-blur-md p-1.5 rounded-[10px] border border-border shadow-2xl pointer-events-auto"
+              onPointerEnter={() => {
+                isInteractingWithBarRef.current = true;
+                if (uiTimer.current) {
+                  clearTimeout(uiTimer.current);
+                  uiTimer.current = null;
+                }
+                if (!showUIRef.current) {
+                  showUIRef.current = true;
+                  setShowUI(true);
+                }
+              }}
+              onPointerLeave={() => {
+                isInteractingWithBarRef.current = false;
+                resetUiTimer(2500);
+              }}
+              onPointerDown={() => {
+                isInteractingWithBarRef.current = true;
+                if (uiTimer.current) {
+                  clearTimeout(uiTimer.current);
+                  uiTimer.current = null;
+                }
+                if (!showUIRef.current) {
+                  showUIRef.current = true;
+                  setShowUI(true);
+                }
+              }}
+              onTouchStart={() => {
+                isInteractingWithBarRef.current = true;
+                if (uiTimer.current) {
+                  clearTimeout(uiTimer.current);
+                  uiTimer.current = null;
+                }
+                if (!showUIRef.current) {
+                  showUIRef.current = true;
+                  setShowUI(true);
+                }
+              }}
+              onTouchEnd={() => {
+                isInteractingWithBarRef.current = false;
+                resetUiTimer(4000);
+              }}
+            >
+              {/* Nút Chương trước */}
+              <motion.button
+                type="button"
+                whileTap={activeChapterIndex === 0 ? undefined : { scale: 0.95 }}
+                transition={APPLE_SPRING}
+                onClick={() => goToChapter(activeChapterIndex - 1)}
+                disabled={activeChapterIndex === 0}
+                className="flex items-center gap-1.5 px-3 py-1.5 h-8 rounded-[8px] border border-border bg-background hover:bg-muted text-foreground disabled:text-muted-foreground cursor-pointer disabled:cursor-not-allowed text-[11px] md:text-xs font-medium transition-colors disabled:opacity-50"
+                title="Chương trước"
               >
-                <div className="flex items-center justify-between gap-3">
-                  <span className="text-[11px] font-semibold text-muted-foreground">Chế độ</span>
-                  <button
-                    type="button"
-                    onClick={() => setAutoMode((m) => (m === 'scroll' ? 'flip' : 'scroll'))}
-                    className="px-2 py-1 rounded-[6px] bg-secondary hover:bg-muted text-foreground text-[11px] font-bold transition-colors cursor-pointer"
-                  >
-                    {autoMode === 'scroll' ? 'Cuộn' : 'Nhảy'}
-                  </button>
-                </div>
-                <div className="flex items-center justify-between gap-3">
-                  <span className="text-[11px] font-semibold text-muted-foreground">Tốc độ</span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const speeds = [0.25, 0.5, 1, 1.25, 1.5, 2];
-                      setAutoSpeed((s) => {
-                        const nextIndex = (speeds.indexOf(s) + 1) % speeds.length;
-                        return speeds[nextIndex];
-                      });
-                    }}
-                    className="px-2 py-1 rounded-[6px] bg-secondary hover:bg-muted text-foreground text-[11px] font-bold transition-colors min-w-[42px] text-center select-none cursor-pointer"
-                  >
-                    x{autoSpeed}
-                  </button>
-                </div>
-                <div className="w-full h-[1px] bg-border my-0.5" />
-                <div className="flex items-center justify-between gap-3">
-                  <span className="text-[11px] font-semibold text-muted-foreground">Bảo vệ mắt</span>
-                  <button
-                    type="button"
-                    onClick={toggleEyeCareMode}
+                <AnimatedArrowLeft className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Chương trước</span>
+              </motion.button>
+
+              {/* Chọn chương dropdown */}
+              <div ref={chapterSelectRef} className="relative">
+                <motion.button
+                  type="button"
+                  whileTap={{ scale: 0.96 }}
+                  transition={APPLE_SPRING}
+                  aria-haspopup="listbox"
+                  aria-expanded={isChapterMenuOpen}
+                  aria-label="Chọn chương"
+                  onClick={() => {
+                    setIsChapterMenuOpen((open) => !open);
+                    setIsAutoScrollSettingsOpen(false);
+                  }}
+                  className="inline-flex h-8 min-w-[96px] sm:min-w-[104px] items-center justify-between gap-1.5 sm:gap-2 rounded-[8px] border border-border bg-background px-3 text-[11px] font-semibold text-foreground shadow-xs transition-colors hover:bg-muted focus-visible:border-primary/50 focus-visible:ring-2 focus-visible:ring-ring/30 md:text-xs cursor-pointer"
+                >
+                  <span className="truncate">Chương {activeChapter?.chapterNumber || activeChapterIndex + 1}</span>
+                  <ChevronDown
                     className={cn(
-                      "relative inline-flex h-4 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors duration-200 ease-in-out focus:outline-none",
-                      isEyeCareMode ? "bg-primary" : "bg-muted"
+                      "h-3 w-3 shrink-0 text-muted-foreground transition-transform duration-200",
+                      isChapterMenuOpen && "rotate-180"
                     )}
-                  >
-                    <span
-                      className={cn(
-                        "inline-block h-3 w-3 transform rounded-full bg-white transition duration-200 ease-in-out",
-                        isEyeCareMode ? "translate-x-1.5" : "-translate-x-1.5"
-                      )}
-                    />
-                  </button>
-                </div>
+                  />
+                </motion.button>
+
+                <AnimatePresence>
+                  {isChapterMenuOpen && (
+                    <div className="absolute bottom-full left-1/2 -translate-x-1/2 z-50 mb-2">
+                      <motion.div
+                        key="chapter-menu"
+                        role="listbox"
+                        aria-label="Danh sách chương"
+                        initial={{ opacity: 0, y: 8, scale: 0.96 }}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        exit={{ opacity: 0, y: 6, scale: 0.97 }}
+                        transition={{ duration: 0.16, ease: APPLE_EASE }}
+                        style={{ transformOrigin: 'bottom center' }}
+                        className="max-h-64 w-52 sm:w-60 overflow-y-auto rounded-[8px] border border-border bg-background p-1.5 shadow-2xl space-y-1"
+                      >
+                        {chapters.map((chapter, index) => {
+                          const isActive = index === activeChapterIndex;
+                          const isLocked = Boolean(chapter.isLocked);
+                          const translatorName = chapter.translator || post.translator;
+
+                          return (
+                            <button
+                              key={`${chapter.chapterNumber}-${index}`}
+                              type="button"
+                              role="option"
+                              aria-selected={isActive}
+                              onClick={() => goToChapter(index)}
+                              className={cn(
+                                "flex w-full items-center justify-between rounded-[6px] px-2.5 py-1.5 text-left text-[11px] font-medium text-foreground transition-colors hover:bg-muted focus-visible:bg-muted md:text-xs gap-2 cursor-pointer",
+                                isActive && "bg-muted font-bold text-foreground"
+                              )}
+                            >
+                              <div className="flex flex-col min-w-0 flex-1">
+                                <span className="truncate">Chương {chapter.chapterNumber}</span>
+                                {translatorName && (
+                                  <span className="text-[10px] text-muted-foreground/80 truncate">
+                                    Dịch: {translatorName}
+                                  </span>
+                                )}
+                              </div>
+                              {isLocked && (
+                                <AnimatedLock className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                              )}
+                            </button>
+                          );
+                        })}
+                      </motion.div>
+                    </div>
+                  )}
+                </AnimatePresence>
               </div>
-            )}
-          </div>
-        </div>
+
+              {/* Nút Chương sau */}
+              <motion.button
+                type="button"
+                whileTap={activeChapterIndex >= chapters.length - 1 ? undefined : { scale: 0.95 }}
+                transition={APPLE_SPRING}
+                onClick={() => goToChapter(activeChapterIndex + 1)}
+                disabled={activeChapterIndex >= chapters.length - 1}
+                className="flex items-center gap-1.5 px-3 py-1.5 h-8 rounded-[8px] border border-border bg-background hover:bg-muted text-foreground disabled:text-muted-foreground cursor-pointer disabled:cursor-not-allowed text-[11px] md:text-xs font-medium transition-colors disabled:opacity-50"
+                title="Chương sau"
+              >
+                <span className="hidden sm:inline">Chương sau</span>
+                <AnimatedArrowRight className="w-3.5 h-3.5" />
+              </motion.button>
+
+              {/* Đường phân cách */}
+              <div className="w-[1px] h-5 bg-border mx-0.5 shrink-0" />
+
+              {/* Nút Tự động đọc / cuộn (Play/Pause) */}
+              <motion.button
+                type="button"
+                whileTap={{ scale: 0.92 }}
+                transition={APPLE_SPRING}
+                onClick={() => setIsAutoPlaying((prev) => !prev)}
+                title={isAutoPlaying ? "Tạm dừng tự động cuộn (Space)" : "Bật tự động cuộn (Space)"}
+                className={cn(
+                  "flex items-center justify-center h-8 w-8 rounded-[8px] border transition-colors cursor-pointer text-xs font-medium shrink-0",
+                  isAutoPlaying
+                    ? "bg-primary text-primary-foreground border-primary shadow-sm"
+                    : "border-border bg-background hover:bg-muted text-foreground"
+                )}
+              >
+                {isAutoPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5 ml-0.5" />}
+              </motion.button>
+
+              {/* Nút Cài đặt đọc truyện (Settings) */}
+              <div ref={autoScrollMenuRef} className="relative">
+                <motion.button
+                  type="button"
+                  whileTap={{ scale: 0.92 }}
+                  transition={APPLE_SPRING}
+                  onClick={() => {
+                    setIsAutoScrollSettingsOpen((prev) => !prev);
+                    setIsChapterMenuOpen(false);
+                  }}
+                  title="Cài đặt đọc truyện"
+                  className={cn(
+                    "flex items-center justify-center h-8 w-8 rounded-[8px] border transition-colors cursor-pointer text-xs font-medium group shrink-0",
+                    isAutoScrollSettingsOpen
+                      ? "bg-muted border-primary/50 text-primary ring-1 ring-primary/20"
+                      : "border-border bg-background hover:bg-muted text-foreground"
+                  )}
+                >
+                  <Settings
+                    className={cn(
+                      "w-3.5 h-3.5 transition-transform duration-300 ease-out group-hover:rotate-90",
+                      isAutoScrollSettingsOpen && "rotate-90 text-primary"
+                    )}
+                  />
+                </motion.button>
+
+                {/* Menu Popup Cài đặt */}
+                <AnimatePresence>
+                  {isAutoScrollSettingsOpen && (
+                    <motion.div
+                      key="settings-menu"
+                      initial={{ opacity: 0, y: 8, scale: 0.96 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      exit={{ opacity: 0, y: 6, scale: 0.97 }}
+                      transition={{ duration: 0.16, ease: APPLE_EASE }}
+                      style={{ transformOrigin: 'bottom right' }}
+                      className="absolute bottom-full right-0 z-50 mb-2 w-48 rounded-[10px] border border-border bg-background/98 backdrop-blur-md p-2.5 shadow-2xl flex flex-col gap-2.5 text-xs"
+                    >
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="text-[11px] font-semibold text-muted-foreground">Chế độ</span>
+                        <button
+                          type="button"
+                          onClick={() => setAutoMode((m) => (m === 'scroll' ? 'flip' : 'scroll'))}
+                          className="px-2 py-1 rounded-[6px] bg-secondary hover:bg-muted text-foreground text-[11px] font-bold transition-colors cursor-pointer"
+                        >
+                          {autoMode === 'scroll' ? 'Cuộn' : 'Nhảy'}
+                        </button>
+                      </div>
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="text-[11px] font-semibold text-muted-foreground">Tốc độ</span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const speeds = [0.25, 0.5, 1, 1.25, 1.5, 2];
+                            setAutoSpeed((s) => {
+                              const nextIndex = (speeds.indexOf(s) + 1) % speeds.length;
+                              return speeds[nextIndex];
+                            });
+                          }}
+                          className="px-2 py-1 rounded-[6px] bg-secondary hover:bg-muted text-foreground text-[11px] font-bold transition-colors min-w-[42px] text-center select-none cursor-pointer"
+                        >
+                          x{autoSpeed}
+                        </button>
+                      </div>
+                      <div className="w-full h-[1px] bg-border my-0.5" />
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="text-[11px] font-semibold text-muted-foreground">Bảo vệ mắt</span>
+                        <button
+                          type="button"
+                          onClick={toggleEyeCareMode}
+                          className={cn(
+                            "relative inline-flex h-4 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors duration-200 ease-in-out focus:outline-none",
+                            isEyeCareMode ? "bg-primary" : "bg-muted"
+                          )}
+                        >
+                          <motion.span
+                            animate={{ x: isEyeCareMode ? 6 : -6 }}
+                            transition={APPLE_SPRING}
+                            className="inline-block h-3 w-3 rounded-full bg-white"
+                          />
+                        </button>
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
 
       {isShareOpen && post && (

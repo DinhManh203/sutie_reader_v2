@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useRef, useEffect } from 'react';
-import { motion } from 'framer-motion';
+import { motion } from 'motion/react';
 import { Lock, ArrowRight, ShieldCheck, Loader2 } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import { notify } from '@/lib/notify';

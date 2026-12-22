@@ -3,6 +3,7 @@
 import { useState, useMemo, memo } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
+import { motion } from 'motion/react';
 import { Button } from '@/components/ui/button';
 import { Pagination } from '@/components/Pagination';
 import {
@@ -19,6 +20,10 @@ import {
 import { getOptimizedImageUrl } from '@/lib/utils';
 import { useIsDesktop } from '@/hooks/use-media-query';
 import { SharedStoryPost, formatGuestAccessTime, formatReadingTime } from '../types';
+
+const EASE_OUT = [0.16, 1, 0.3, 1] as const;
+const FILTER_SPRING = { type: 'spring' as const, stiffness: 420, damping: 32 };
+const TAP_SPRING = { type: 'spring' as const, stiffness: 500, damping: 30 };
 
 interface SharesTabProps {
     isActive: boolean;
@@ -95,21 +100,33 @@ export const SharesTab = memo(
                     <span className="text-xs text-muted-foreground font-medium">Chế độ hiển thị:</span>
                     <div className="flex items-center gap-1.5">
                         {(['all', 'restricted', 'public'] as const).map((filterVal) => (
-                            <button
+                            <motion.button
                                 key={filterVal}
                                 type="button"
+                                whileTap={{ scale: 0.96 }}
+                                transition={TAP_SPRING}
                                 onClick={() => {
                                     setSharesAccessFilter(filterVal);
                                     setSharesPage(1);
                                 }}
-                                className={`px-3 py-1.5 rounded-[8px] text-xs font-medium transition-colors cursor-pointer ${
+                                className={`relative px-3 py-1.5 rounded-[8px] text-xs font-medium transition-colors cursor-pointer ${
                                     sharesAccessFilter === filterVal
-                                        ? 'bg-primary text-primary-foreground shadow-sm'
+                                        ? 'text-primary-foreground'
                                         : 'bg-secondary/70 text-foreground/80 hover:bg-secondary hover:text-foreground border border-border/60'
                                 }`}
                             >
-                                {filterVal === 'all' ? 'Tất cả' : filterVal === 'restricted' ? 'Hạn chế' : 'Công khai'}
-                            </button>
+                                {sharesAccessFilter === filterVal && (
+                                    <motion.span
+                                        layoutId="shares-access-filter-active"
+                                        transition={FILTER_SPRING}
+                                        aria-hidden="true"
+                                        className="absolute inset-0 rounded-[8px] bg-primary shadow-sm"
+                                    />
+                                )}
+                                <span className="relative z-10">
+                                    {filterVal === 'all' ? 'Tất cả' : filterVal === 'restricted' ? 'Hạn chế' : 'Công khai'}
+                                </span>
+                            </motion.button>
                         ))}
                     </div>
                 </div>
@@ -136,8 +153,18 @@ export const SharesTab = memo(
                                     </p>
                                 </div>
                             ) : (
-                                paginatedSharedPosts.map((post) => (
-                                    <article key={post._id} className="rounded-[8px] border border-border/70 bg-card/75 p-3.5 shadow-sm space-y-3">
+                                paginatedSharedPosts.map((post, index) => (
+                                    <motion.article
+                                        key={post._id}
+                                        initial={{ opacity: 0, y: 5 }}
+                                        animate={{ opacity: 1, y: 0 }}
+                                        transition={{
+                                            duration: 0.18,
+                                            delay: Math.min(index, 6) * 0.025,
+                                            ease: EASE_OUT,
+                                        }}
+                                        className="rounded-[8px] border border-border/70 bg-card/75 p-3.5 shadow-sm space-y-3"
+                                    >
                                         <div className="flex items-start gap-3">
                                             <div className="relative w-14 h-20 rounded-[8px] overflow-hidden bg-secondary shrink-0 border border-border/50">
                                                 {post.thumbnail ? (
@@ -227,27 +254,31 @@ export const SharesTab = memo(
                                         </div>
 
                                         <div className="grid grid-cols-2 gap-2 pt-1">
-                                            <Button
-                                                type="button"
-                                                size="sm"
-                                                variant="outline"
-                                                onClick={() => onOpenShareDialog({ id: post._id, title: post.title })}
-                                                className="h-8 text-xs rounded-[8px] border-primary/40 text-primary hover:bg-primary/10"
-                                            >
-                                                <Share2 className="w-3.5 h-3.5 mr-1.5" />
-                                                Quản lý chia sẻ
-                                            </Button>
-                                            <Link
-                                                href={`/posts/${post._id}`}
-                                                prefetch={false}
-                                                target="_blank"
-                                                className="inline-flex items-center justify-center h-8 text-xs font-medium rounded-[8px] bg-secondary text-foreground hover:bg-secondary/80 transition-colors"
-                                            >
-                                                <ExternalLink className="w-3.5 h-3.5 mr-1.5" />
-                                                Xem truyện
-                                            </Link>
+                                            <motion.div whileTap={{ scale: 0.96 }} transition={TAP_SPRING} className="flex">
+                                                <Button
+                                                    type="button"
+                                                    size="sm"
+                                                    variant="outline"
+                                                    onClick={() => onOpenShareDialog({ id: post._id, title: post.title })}
+                                                    className="h-8 w-full text-xs rounded-[8px] border-primary/40 text-primary hover:bg-primary/10"
+                                                >
+                                                    <Share2 className="w-3.5 h-3.5 mr-1.5" />
+                                                    Quản lý chia sẻ
+                                                </Button>
+                                            </motion.div>
+                                            <motion.div whileTap={{ scale: 0.96 }} transition={TAP_SPRING} className="flex">
+                                                <Link
+                                                    href={`/posts/${post._id}`}
+                                                    prefetch={false}
+                                                    target="_blank"
+                                                    className="inline-flex w-full items-center justify-center h-8 text-xs font-medium rounded-[8px] bg-secondary text-foreground hover:bg-secondary/80 transition-colors"
+                                                >
+                                                    <ExternalLink className="w-3.5 h-3.5 mr-1.5" />
+                                                    Xem truyện
+                                                </Link>
+                                            </motion.div>
                                         </div>
-                                    </article>
+                                    </motion.article>
                                 ))
                             )}
                         </div>
@@ -284,7 +315,17 @@ export const SharesTab = memo(
                                     </thead>
                                     <tbody className="divide-y divide-border/40 text-sm">
                                         {paginatedSharedPosts.map((post, index) => (
-                                            <tr key={post._id} className="hover:bg-secondary/40 transition-colors">
+                                            <motion.tr
+                                                key={post._id}
+                                                initial={{ opacity: 0, y: 5 }}
+                                                animate={{ opacity: 1, y: 0 }}
+                                                transition={{
+                                                    duration: 0.18,
+                                                    delay: Math.min(index, 6) * 0.025,
+                                                    ease: EASE_OUT,
+                                                }}
+                                                className="hover:bg-secondary/40 transition-colors"
+                                            >
                                                 <td className="px-5 py-4 text-center text-muted-foreground font-medium border-r border-border/40 last:border-r-0">
                                                     {(activePage - 1) * 10 + index + 1}
                                                 </td>
@@ -376,28 +417,32 @@ export const SharesTab = memo(
                                                 </td>
                                                 <td className="px-5 py-4 border-r border-border/40 last:border-r-0">
                                                     <div className="flex items-center justify-center gap-2">
-                                                        <Button
-                                                            type="button"
-                                                            size="sm"
-                                                            variant="outline"
-                                                            onClick={() => onOpenShareDialog({ id: post._id, title: post.title })}
-                                                            className="h-8 text-xs rounded-[8px] border-primary/40 text-primary hover:bg-primary/10"
-                                                        >
-                                                            <Share2 className="w-3.5 h-3.5 mr-1.5" />
-                                                            Quản lý chia sẻ
-                                                        </Button>
-                                                        <Link
-                                                            href={`/posts/${post._id}`}
-                                                            prefetch={false}
-                                                            target="_blank"
-                                                            className="p-2 text-foreground/80 hover:text-primary hover:bg-secondary/80 rounded-[8px] transition-colors"
-                                                            title="Xem bài viết (tab mới)"
-                                                        >
-                                                            <ExternalLink className="w-4 h-4" />
-                                                        </Link>
+                                                        <motion.div whileTap={{ scale: 0.96 }} transition={TAP_SPRING} className="inline-flex">
+                                                            <Button
+                                                                type="button"
+                                                                size="sm"
+                                                                variant="outline"
+                                                                onClick={() => onOpenShareDialog({ id: post._id, title: post.title })}
+                                                                className="h-8 text-xs rounded-[8px] border-primary/40 text-primary hover:bg-primary/10"
+                                                            >
+                                                                <Share2 className="w-3.5 h-3.5 mr-1.5" />
+                                                                Quản lý chia sẻ
+                                                            </Button>
+                                                        </motion.div>
+                                                        <motion.div whileTap={{ scale: 0.94 }} transition={TAP_SPRING} className="inline-flex">
+                                                            <Link
+                                                                href={`/posts/${post._id}`}
+                                                                prefetch={false}
+                                                                target="_blank"
+                                                                className="p-2 text-foreground/80 hover:text-primary hover:bg-secondary/80 rounded-[8px] transition-colors"
+                                                                title="Xem bài viết (tab mới)"
+                                                            >
+                                                                <ExternalLink className="w-4 h-4" />
+                                                            </Link>
+                                                        </motion.div>
                                                     </div>
                                                 </td>
-                                            </tr>
+                                            </motion.tr>
                                         ))}
                                     </tbody>
                                 </table>

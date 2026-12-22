@@ -5,7 +5,7 @@ import Image from 'next/image';
 import { useAuth } from '@/providers/AuthContext';
 import { usePreloader } from '@/providers/PreloaderContext';
 import { useTheme } from 'next-themes';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence } from 'motion/react';
 import { SakugaProgressBar } from '@/components/SakugaProgressBar';
 
 const STICKER_FRAMES = [

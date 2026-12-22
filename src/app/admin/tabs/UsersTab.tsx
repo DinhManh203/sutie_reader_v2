@@ -2,6 +2,7 @@
 
 import { useState, useMemo, memo, useEffect, useCallback } from 'react';
 import Image from 'next/image';
+import { motion } from 'motion/react';
 import { Button } from '@/components/ui/button';
 import { Pagination } from '@/components/Pagination';
 import {
@@ -15,6 +16,9 @@ import { getOptimizedImageUrl } from '@/lib/utils';
 import { UserRoleSelect } from '@/components/UserRoleSelect';
 import { useIsDesktop } from '@/hooks/use-media-query';
 import { AdminUser, DeletedAccountRecord } from '../types';
+
+const EASE_OUT = [0.16, 1, 0.3, 1] as const;
+const TAP_SPRING = { type: 'spring' as const, stiffness: 500, damping: 30 };
 
 const DATE_FORMATTER = new Intl.DateTimeFormat('vi-VN', {
     day: '2-digit',
@@ -92,12 +96,14 @@ function SessionElapsedTime({
 // Memoized Desktop User Row
 const UserTableRow = memo(function UserTableRow({
     user,
+    index,
     isCurrentUser,
     isUpdatingRole,
     onChangeRole,
     onDeleteUser,
 }: {
     user: AdminUser;
+    index: number;
     isCurrentUser: boolean;
     isUpdatingRole: boolean;
     onChangeRole: (user: AdminUser, newRole: 'guest' | 'user' | 'admin') => void;
@@ -119,7 +125,16 @@ const UserTableRow = memo(function UserTableRow({
     const createdAtText = useMemo(() => formatShortDate(user.createdAt), [user.createdAt]);
 
     return (
-        <tr className="group hover:bg-secondary/70 dark:hover:bg-primary/10 transition-colors">
+        <motion.tr
+            initial={{ opacity: 0, y: 5 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{
+                duration: 0.18,
+                delay: Math.min(index, 6) * 0.025,
+                ease: EASE_OUT,
+            }}
+            className="group hover:bg-secondary/70 dark:hover:bg-primary/10 transition-colors"
+        >
             <td className="px-5 py-4 text-left border-r border-border/40 last:border-r-0">
                 <div className="flex items-center justify-start gap-3">
                     <div className="relative shrink-0">
@@ -181,28 +196,33 @@ const UserTableRow = memo(function UserTableRow({
             </td>
             <td className="px-5 py-4 border-r border-border/40 last:border-r-0">
                 <div className="flex justify-center">
-                    <button
+                    <motion.button
+                        type="button"
+                        whileTap={{ scale: 0.92 }}
+                        transition={TAP_SPRING}
                         onClick={handleDelete}
                         className="p-2 text-foreground/85 hover:text-primary hover:bg-secondary/80 rounded-[8px] transition-colors cursor-pointer"
                         title="Xóa"
                     >
                         <Trash2 className="w-4 h-4" />
-                    </button>
+                    </motion.button>
                 </div>
             </td>
-        </tr>
+        </motion.tr>
     );
 });
 
 // Memoized Mobile User Card
 const UserMobileCard = memo(function UserMobileCard({
     user,
+    index,
     isCurrentUser,
     isUpdatingRole,
     onChangeRole,
     onDeleteUser,
 }: {
     user: AdminUser;
+    index: number;
     isCurrentUser: boolean;
     isUpdatingRole: boolean;
     onChangeRole: (user: AdminUser, newRole: 'guest' | 'user' | 'admin') => void;
@@ -224,7 +244,16 @@ const UserMobileCard = memo(function UserMobileCard({
     const createdAtText = useMemo(() => formatShortDate(user.createdAt), [user.createdAt]);
 
     return (
-        <article className="rounded-[8px] border border-border/70 bg-card/75 p-3 shadow-sm">
+        <motion.article
+            initial={{ opacity: 0, y: 5 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{
+                duration: 0.18,
+                delay: Math.min(index, 6) * 0.025,
+                ease: EASE_OUT,
+            }}
+            className="rounded-[8px] border border-border/70 bg-card/75 p-3 shadow-sm"
+        >
             <div className="flex items-start gap-3">
                 <div className="relative shrink-0">
                     <div className="relative h-11 w-11 overflow-hidden rounded-[8px] bg-card">
@@ -281,15 +310,17 @@ const UserMobileCard = memo(function UserMobileCard({
                     <p className="mt-0.5 font-medium text-foreground/80">{createdAtText}</p>
                 </div>
             </div>
-            <button
+            <motion.button
                 type="button"
+                whileTap={{ scale: 0.97 }}
+                transition={TAP_SPRING}
                 onClick={handleDelete}
                 className="mt-3 inline-flex h-9 w-full items-center justify-center gap-2 rounded-[8px] border border-border bg-background/70 text-xs font-medium text-foreground/85 transition-colors hover:bg-secondary hover:text-primary"
             >
                 <Trash2 className="w-4 h-4" />
                 Xóa người dùng
-            </button>
-        </article>
+            </motion.button>
+        </motion.article>
     );
 });
 
@@ -393,28 +424,39 @@ export const UsersTab = memo(
         return (
             <div className={isActive ? 'w-full min-h-[360px] lg:min-h-[680px] space-y-3 sm:space-y-4 pb-4' : 'hidden'} aria-hidden={!isActive}>
                 {/* Active Users Table */}
-                <div className="rounded-[8px] border border-border/60 bg-card/30 shadow-sm overflow-hidden">
+                <motion.div
+                    initial={{ opacity: 0, y: 5 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.2, ease: EASE_OUT }}
+                    className="rounded-[8px] border border-border/60 bg-card/30 shadow-sm overflow-hidden"
+                >
                     <div className="flex flex-col min-[430px]:flex-row min-[430px]:items-center justify-between gap-2 px-3 py-3 sm:px-5 sm:py-4 border-b border-border/60">
                         <p className="text-sm font-semibold text-foreground">Tài khoản hiện tại</p>
                         <div className="flex items-center gap-3">
                             <span className="text-xs text-muted-foreground">{filteredUsers.length} tài khoản</span>
-                            <Button
-                                type="button"
-                                size="sm"
-                                variant="outline"
-                                onClick={() => {
-                                    onRefreshUsers();
-                                    onRefreshDeletedAccounts();
-                                }}
-                                disabled={isUsersLoading || isDeletedAccountsLoading}
-                                className="h-7 px-2.5 rounded-[8px] text-xs border-border text-muted-foreground hover:text-foreground"
-                                title="Làm mới danh sách"
+                            <motion.div
+                                whileTap={isUsersLoading || isDeletedAccountsLoading ? undefined : { scale: 0.96 }}
+                                transition={TAP_SPRING}
+                                className="inline-flex"
                             >
-                                <span className="inline-flex items-center gap-1.5">
-                                    <RefreshCw className={`w-3.5 h-3.5 ${isUsersLoading || isDeletedAccountsLoading ? 'animate-spin' : ''}`} />
-                                    Làm mới
-                                </span>
-                            </Button>
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    onClick={() => {
+                                        onRefreshUsers();
+                                        onRefreshDeletedAccounts();
+                                    }}
+                                    disabled={isUsersLoading || isDeletedAccountsLoading}
+                                    className="h-7 px-2.5 rounded-[8px] text-xs border-border text-muted-foreground hover:text-foreground"
+                                    title="Làm mới danh sách"
+                                >
+                                    <span className="inline-flex items-center gap-1.5">
+                                        <RefreshCw className={`w-3.5 h-3.5 ${isUsersLoading || isDeletedAccountsLoading ? 'animate-spin' : ''}`} />
+                                        Làm mới
+                                    </span>
+                                </Button>
+                            </motion.div>
                         </div>
                     </div>
 
@@ -443,10 +485,11 @@ export const UsersTab = memo(
                                     )}
                                 </div>
                             ) : (
-                                paginatedUsers.map((u) => (
+                                paginatedUsers.map((u, index) => (
                                     <UserMobileCard
                                         key={u._id}
                                         user={u}
+                                        index={index}
                                         isCurrentUser={u.email === currentUserEmail}
                                         isUpdatingRole={updatingRoleId === u._id}
                                         onChangeRole={onChangeRole}
@@ -499,10 +542,11 @@ export const UsersTab = memo(
                                             </td>
                                         </tr>
                                     ) : (
-                                        paginatedUsers.map((u) => (
+                                        paginatedUsers.map((u, index) => (
                                             <UserTableRow
                                                 key={u._id}
                                                 user={u}
+                                                index={index}
                                                 isCurrentUser={u.email === currentUserEmail}
                                                 isUpdatingRole={updatingRoleId === u._id}
                                                 onChangeRole={onChangeRole}
@@ -532,24 +576,35 @@ export const UsersTab = memo(
                             />
                         </div>
                     )}
-                </div>
+                </motion.div>
 
                 {/* Deleted Accounts Table */}
-                <div className="rounded-[8px] border border-border/60 bg-card/30 shadow-sm overflow-hidden">
+                <motion.div
+                    initial={{ opacity: 0, y: 5 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.2, delay: 0.04, ease: EASE_OUT }}
+                    className="rounded-[8px] border border-border/60 bg-card/30 shadow-sm overflow-hidden"
+                >
                     <div className="flex flex-col min-[430px]:flex-row min-[430px]:items-center justify-between gap-2 px-3 py-3 sm:px-5 sm:py-4 border-b border-border/60">
                         <p className="text-sm font-semibold text-foreground">Tài khoản bị xóa tự động (chưa xác thực)</p>
                         <div className="flex items-center gap-3">
                             <span className="text-xs text-muted-foreground">{filteredDeletedAccounts.length} tài khoản</span>
-                            <Button
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                className="h-8 rounded-[8px]"
-                                onClick={onRefreshDeletedAccounts}
-                                disabled={isDeletedAccountsLoading}
+                            <motion.div
+                                whileTap={isDeletedAccountsLoading ? undefined : { scale: 0.96 }}
+                                transition={TAP_SPRING}
+                                className="inline-flex"
                             >
-                                {isDeletedAccountsLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Làm mới'}
-                            </Button>
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    className="h-8 rounded-[8px]"
+                                    onClick={onRefreshDeletedAccounts}
+                                    disabled={isDeletedAccountsLoading}
+                                >
+                                    {isDeletedAccountsLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Làm mới'}
+                                </Button>
+                            </motion.div>
                         </div>
                     </div>
 
@@ -567,8 +622,18 @@ export const UsersTab = memo(
                                     <p className="text-sm">{searchQuery ? 'Không tìm thấy' : 'Chưa có tài khoản bị xóa tự động'}</p>
                                 </div>
                             ) : (
-                                paginatedDeletedAccounts.map((account) => (
-                                    <article key={account._id} className="rounded-[8px] border border-border/70 bg-card/75 p-3 shadow-sm">
+                                paginatedDeletedAccounts.map((account, index) => (
+                                    <motion.article
+                                        key={account._id}
+                                        initial={{ opacity: 0, y: 5 }}
+                                        animate={{ opacity: 1, y: 0 }}
+                                        transition={{
+                                            duration: 0.18,
+                                            delay: Math.min(index, 6) * 0.025,
+                                            ease: EASE_OUT,
+                                        }}
+                                        className="rounded-[8px] border border-border/70 bg-card/75 p-3 shadow-sm"
+                                    >
                                         <div className="min-w-0">
                                             <p className="truncate text-sm font-semibold text-foreground">{account.name || 'Ẩn danh'}</p>
                                             <p className="mt-0.5 break-all text-xs text-muted-foreground">{account.email}</p>
@@ -599,7 +664,7 @@ export const UsersTab = memo(
                                                 </p>
                                             </div>
                                         </div>
-                                    </article>
+                                    </motion.article>
                                 ))
                             )}
                         </div>
@@ -633,8 +698,18 @@ export const UsersTab = memo(
                                             </td>
                                         </tr>
                                     ) : (
-                                        paginatedDeletedAccounts.map((account) => (
-                                            <tr key={account._id} className="group hover:bg-secondary/70 dark:hover:bg-primary/10 transition-colors">
+                                        paginatedDeletedAccounts.map((account, index) => (
+                                            <motion.tr
+                                                key={account._id}
+                                                initial={{ opacity: 0, y: 5 }}
+                                                animate={{ opacity: 1, y: 0 }}
+                                                transition={{
+                                                    duration: 0.18,
+                                                    delay: Math.min(index, 6) * 0.025,
+                                                    ease: EASE_OUT,
+                                                }}
+                                                className="group hover:bg-secondary/70 dark:hover:bg-primary/10 transition-colors"
+                                            >
                                                 <td className="px-5 py-4 text-sm font-medium text-foreground border-r border-border/40 last:border-r-0">
                                                     {account.name || 'Ẩn danh'}
                                                 </td>
@@ -661,7 +736,7 @@ export const UsersTab = memo(
                                                 <td className="px-5 py-4 text-sm text-muted-foreground text-center whitespace-nowrap border-r border-border/40 last:border-r-0">
                                                     {formatDateTime(account.deletedAt)}
                                                 </td>
-                                            </tr>
+                                            </motion.tr>
                                         ))
                                     )}
                                 </tbody>
@@ -686,7 +761,7 @@ export const UsersTab = memo(
                             />
                         </div>
                     )}
-                </div>
+                </motion.div>
             </div>
         );
     },
