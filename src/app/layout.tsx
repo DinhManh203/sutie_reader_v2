@@ -10,6 +10,7 @@ import { GooeyToastProvider } from "@/components/GooeyToastProvider";
 import { DevPointerCaptureGuard } from "@/components/DevPointerCaptureGuard";
 import { DevToolsProtection } from "@/components/DevToolsProtection";
 import { ServiceWorkerRegistration } from "@/components/ServiceWorkerRegistration";
+import { GravityStarsBackground } from "@/components/animate-ui/backgrounds/gravity-stars";
 import "./globals.css";
 import { cn } from "@/lib/utils";
 import { SpeedInsights } from "@vercel/speed-insights/next";
@@ -122,13 +123,23 @@ export default async function RootLayout({
           Bỏ qua điều hướng, đến nội dung chính
         </a>
         <div
-          className="fixed inset-0 pointer-events-none z-0 transform-gpu [transform:translateZ(0)] will-change-transform"
+          className="fixed inset-0 pointer-events-none z-0 overflow-hidden"
           aria-hidden="true"
-          style={{ contain: 'strict' }}
         >
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_1px_1px,var(--primary)_1px,transparent_0)] bg-[size:28px_28px] opacity-[0.08] dark:opacity-[0.06]" />
-          <div className="hidden sm:block absolute inset-0 bg-[linear-gradient(90deg,var(--foreground)_1px,transparent_1px),linear-gradient(var(--foreground)_1px,transparent_1px)] bg-[size:180px_180px] opacity-[0.04] dark:opacity-[0.055]" />
-          <div className="absolute inset-0 bg-gradient-to-b from-background/0 via-background/0 to-background/35 dark:to-background/55" />
+          <GravityStarsBackground
+            globalPointer
+            starsCount={70}
+            starsSize={1.8}
+            starsOpacity={0.65}
+            glowIntensity={8}
+            glowAnimation="ease"
+            movementSpeed={0.25}
+            mouseInfluence={120}
+            mouseGravity="attract"
+            gravityStrength={60}
+            className="text-foreground/80 dark:text-foreground/90"
+          />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-background/0 via-background/0 to-background/35 dark:to-background/55" />
         </div>
         <Providers initialUser={initialUser}>
           <UploadProgressProvider>

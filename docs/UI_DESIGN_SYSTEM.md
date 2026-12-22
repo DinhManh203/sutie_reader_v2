@@ -27,7 +27,7 @@ Tài liệu đặc tả hệ thống thiết kế thực tế đang triển khai
 | `--ring` | `oklch(0.708 0 0)` | `oklch(0.556 0 0)` | Vòng focus `:focus-visible` |
 
 - **Bo góc mặc định**: `--radius: 0.5rem` (`8px`), đồng bộ `--radius-xs` đến `--radius-4xl` = `8px` trong `@theme inline` (tạo cảm giác tối giản Apple Minimalist).
-- **Nền lưới đặc trưng**: `src/app/layout.tsx` dựng lớp nền cố định `z-0` gồm lưới chấm `28px` + lưới ô `180px` phủ gradient đáy (`pointer-events-none`, `aria-hidden="true"`).
+- **Nền Gravity Stars toàn site**: `src/app/layout.tsx` dựng lớp nền cố định `fixed inset-0 z-0 pointer-events-none` sử dụng `GravityStarsBackground` (`src/components/animate-ui/backgrounds/gravity-stars.tsx`, tự đổi màu sao theo Light/Dark, tạm dừng khi ẩn tab hoặc bật `prefers-reduced-motion`, tương tác con trỏ qua `globalPointer` thụ động) phủ gradient đáy nhẹ.
 
 ---
 
