@@ -117,7 +117,7 @@ export function AdminSidebar({ activeTab, onTabChange, badges, user }: AdminSide
 
     return (
         <aside className="admin-sidebar print:hidden" aria-label="Thanh điều hướng quản trị">
-            <div className="px-3 pt-4 pb-3 flex items-center justify-between border-b border-border/50 mb-3">
+            <div className="admin-sidebar-brand border-b border-border/60">
                 <Link
                     href="/"
                     prefetch={false}
@@ -140,7 +140,7 @@ export function AdminSidebar({ activeTab, onTabChange, badges, user }: AdminSide
                 </Link>
             </div>
 
-            <div className="flex-1 overflow-y-auto px-2 pb-3 space-y-5" role="tablist" aria-orientation="vertical" aria-label="Danh mục quản trị">
+            <div className="flex-1 overflow-y-auto px-2 pt-3 pb-3 space-y-5" role="tablist" aria-orientation="vertical" aria-label="Danh mục quản trị">
                 <div className="space-y-0.5">
                     <p className="admin-sidebar-section-label px-2.5 pb-1 text-[11px] font-medium text-muted-foreground/80">
                         Nội dung
