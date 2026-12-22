@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useRef } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
 import {
   Dialog,
   DialogContent,
@@ -22,6 +23,8 @@ const MAX_PROFILE_IMAGE_SIZE_MB = 25;
 const MAX_PROFILE_IMAGE_SIZE_BYTES = MAX_PROFILE_IMAGE_SIZE_MB * 1024 * 1024;
 const MAX_AVATAR_PAYLOAD_MB = 2;
 const MAX_AVATAR_PAYLOAD_BYTES = MAX_AVATAR_PAYLOAD_MB * 1024 * 1024;
+const APPLE_EASE = [0.16, 1, 0.3, 1] as const;
+const TACTILE_SPRING = { type: 'spring', stiffness: 420, damping: 32 } as const;
 
 const getDataUrlByteSize = (dataUrl: string): number => {
   const commaIndex = dataUrl.indexOf(',');
@@ -164,133 +167,162 @@ export function ProfileDialog({ open, onOpenChange }: ProfileDialogProps) {
           </DialogDescription>
         </DialogHeader>
 
-        {imageSrc ? (
-          <div className="flex flex-col gap-4 mt-4 h-[400px]">
-            <div className="relative w-full grow bg-black">
-              <Cropper
-                image={imageSrc}
-                crop={crop}
-                zoom={zoom}
-                aspect={1}
-                cropShape="round"
-                showGrid={false}
-                onCropChange={setCrop}
-                onCropComplete={onCropComplete}
-                onZoomChange={setZoom}
-              />
-            </div>
-            <div className="px-4">
-              <input
-                type="range"
-                value={zoom}
-                min={1}
-                max={3}
-                step={0.1}
-                aria-labelledby="Zoom"
-                onChange={(e) => setZoom(Number(e.target.value))}
-                className="w-full h-2 bg-muted rounded-[8px] appearance-none cursor-pointer accent-primary"
-              />
-            </div>
-            <div className="flex justify-end gap-2 mt-2">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={cancelCrop}
-                className="rounded-[8px]"
-              >
-                Hủy
-              </Button>
-              <Button
-                type="button"
-                onClick={applyCrop}
-                disabled={isUploading}
-                className="rounded-[8px] bg-primary text-primary-foreground hover:bg-primary/90"
-              >
-                {isUploading ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
-                Cắt & Lưu
-              </Button>
-            </div>
-          </div>
-        ) : (
-          <form onSubmit={handleSubmit} className="space-y-6 mt-4">
-            <div className="flex flex-col items-center gap-4">
-              <div
-                className="relative w-24 h-24 rounded-full overflow-hidden border-2 border-border bg-muted group cursor-pointer"
-                onClick={() => fileInputRef.current?.click()}
-              >
-                {avatarUrl ? (
-                  <Image src={avatarUrl} alt="Avatar" width={96} height={96} className="w-full h-full object-cover" unoptimized />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center">
-                    <User className="w-10 h-10 text-muted-foreground" />
-                  </div>
-                )}
-
-                <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                  <ImagePlus className="w-6 h-6 text-white" />
-                </div>
-
-                {isUploading && (
-                  <div className="absolute inset-0 bg-background/80 flex items-center justify-center">
-                    <Loader2 className="w-6 h-6 animate-spin text-foreground" />
-                  </div>
-                )}
+        <AnimatePresence mode="wait" initial={false}>
+          {imageSrc ? (
+            <motion.div
+              key="cropper"
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.2, ease: APPLE_EASE }}
+              className="flex flex-col gap-4 mt-4 h-[400px]"
+            >
+              <div className="relative w-full grow bg-black">
+                <Cropper
+                  image={imageSrc}
+                  crop={crop}
+                  zoom={zoom}
+                  aspect={1}
+                  cropShape="round"
+                  showGrid={false}
+                  onCropChange={setCrop}
+                  onCropComplete={onCropComplete}
+                  onZoomChange={setZoom}
+                />
               </div>
-              <p className="text-xs text-muted-foreground font-medium tracking-tight">
-                Nhấn vào ảnh để thay đổi
-              </p>
-              <input
-                type="file"
-                accept="image/*"
-                className="hidden"
-                ref={fileInputRef}
-                onChange={handleImageUpload}
-              />
-            </div>
+              <div className="px-4">
+                <input
+                  type="range"
+                  value={zoom}
+                  min={1}
+                  max={3}
+                  step={0.1}
+                  aria-labelledby="Zoom"
+                  onChange={(e) => setZoom(Number(e.target.value))}
+                  className="w-full h-2 bg-muted rounded-[8px] appearance-none cursor-pointer accent-primary"
+                />
+              </div>
+              <div className="flex justify-end gap-2 mt-2">
+                <motion.div whileTap={{ scale: 0.96 }} transition={TACTILE_SPRING}>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={cancelCrop}
+                    className="rounded-[8px]"
+                  >
+                    Hủy
+                  </Button>
+                </motion.div>
+                <motion.div whileTap={isUploading ? undefined : { scale: 0.96 }} transition={TACTILE_SPRING}>
+                  <Button
+                    type="button"
+                    onClick={applyCrop}
+                    disabled={isUploading}
+                    className="rounded-[8px] bg-primary text-primary-foreground hover:bg-primary/90"
+                  >
+                    {isUploading ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
+                    Cắt & Lưu
+                  </Button>
+                </motion.div>
+              </div>
+            </motion.div>
+          ) : (
+            <motion.form
+              key="profile-form"
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.2, ease: APPLE_EASE }}
+              onSubmit={handleSubmit}
+              className="space-y-6 mt-4"
+            >
+              <div className="flex flex-col items-center gap-4">
+                <motion.div
+                  whileHover={{ scale: 1.03 }}
+                  whileTap={{ scale: 0.96 }}
+                  transition={TACTILE_SPRING}
+                  className="relative w-24 h-24 rounded-full overflow-hidden border-2 border-border bg-muted group cursor-pointer"
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  {avatarUrl ? (
+                    <Image src={avatarUrl} alt="Avatar" width={96} height={96} className="w-full h-full object-cover" unoptimized />
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center">
+                      <User className="w-10 h-10 text-muted-foreground" />
+                    </div>
+                  )}
 
-            <div className="space-y-4">
-              <div className="space-y-2">
-                <label className="text-sm font-medium text-foreground">Email</label>
-                <Input
-                  type="text"
-                  value={user.email}
-                  disabled
-                  className="bg-muted text-muted-foreground cursor-not-allowed"
+                  <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                    <ImagePlus className="w-6 h-6 text-white" />
+                  </div>
+
+                  {isUploading && (
+                    <div className="absolute inset-0 bg-background/80 flex items-center justify-center">
+                      <Loader2 className="w-6 h-6 animate-spin text-foreground" />
+                    </div>
+                  )}
+                </motion.div>
+                <p className="text-xs text-muted-foreground font-medium tracking-tight">
+                  Nhấn vào ảnh để thay đổi
+                </p>
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  ref={fileInputRef}
+                  onChange={handleImageUpload}
                 />
               </div>
 
-              <div className="space-y-2">
-                <label className="text-sm font-medium text-foreground">Tên hiển thị</label>
-                <div className="relative">
-                  <User className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+              <div className="space-y-4">
+                <div className="space-y-2">
+                  <label className="text-sm font-medium text-foreground">Email</label>
                   <Input
                     type="text"
-                    placeholder="Tên của bạn"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    className="pl-10"
-                    required
+                    value={user.email}
+                    disabled
+                    className="bg-muted text-muted-foreground cursor-not-allowed"
                   />
                 </div>
-              </div>
-            </div>
 
-            <Button
-              type="submit"
-              disabled={isLoading || isUploading}
-              className="rounded-[8px] w-full shadow-lg h-12 text-base font-bold bg-primary text-primary-foreground hover:bg-primary/90"
-            >
-              {isLoading ? (
-                <div className="flex items-center gap-2">
-                  <Loader2 className="w-5 h-5 animate-spin" />
-                  Đang lưu...
+                <div className="space-y-2">
+                  <label className="text-sm font-medium text-foreground">Tên hiển thị</label>
+                  <div className="relative">
+                    <User className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                    <Input
+                      type="text"
+                      placeholder="Tên của bạn"
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      className="pl-10"
+                      required
+                    />
+                  </div>
                 </div>
-              ) : (
-                'Lưu thay đổi'
-              )}
-            </Button>
-          </form>
-        )}
+              </div>
+
+              <motion.div
+                whileTap={isLoading || isUploading ? undefined : { scale: 0.98 }}
+                transition={TACTILE_SPRING}
+              >
+                <Button
+                  type="submit"
+                  disabled={isLoading || isUploading}
+                  className="rounded-[8px] w-full shadow-lg h-12 text-base font-bold bg-primary text-primary-foreground hover:bg-primary/90"
+                >
+                  {isLoading ? (
+                    <div className="flex items-center gap-2">
+                      <Loader2 className="w-5 h-5 animate-spin" />
+                      Đang lưu...
+                    </div>
+                  ) : (
+                    'Lưu thay đổi'
+                  )}
+                </Button>
+              </motion.div>
+            </motion.form>
+          )}
+        </AnimatePresence>
       </DialogContent>
     </Dialog>
   );

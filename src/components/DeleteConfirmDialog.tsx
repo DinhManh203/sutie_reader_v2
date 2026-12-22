@@ -1,4 +1,5 @@
 'use client';
+import { motion } from 'motion/react';
 import { AlertTriangle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -8,6 +9,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+
+const APPLE_EASE = [0.16, 1, 0.3, 1] as const;
+const TACTILE_SPRING = { type: 'spring', stiffness: 420, damping: 32 } as const;
+
 interface DeleteConfirmDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -34,36 +39,57 @@ export function DeleteConfirmDialog({
         className="sm:max-w-md rounded-[8px] border border-border shadow-2xl dark:shadow-primary/20"
       >
         <DialogHeader className="space-y-3">
-          <div className="w-11 h-11 rounded-[8px] bg-secondary dark:bg-primary/25 text-primary flex items-center justify-center border border-border dark:border-primary/35">
+          <motion.div
+            initial={{ opacity: 0, scale: 0.85 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={TACTILE_SPRING}
+            className="w-11 h-11 rounded-[8px] bg-secondary dark:bg-primary/25 text-primary flex items-center justify-center border border-border dark:border-primary/35"
+          >
             <AlertTriangle className="w-5 h-5" />
-          </div>
-          <DialogTitle className="text-xl font-medium text-foreground">
-            {title}
-          </DialogTitle>
-          <DialogDescription className="text-sm leading-relaxed text-foreground/70 dark:text-foreground/80">
-            {description}
-          </DialogDescription>
+          </motion.div>
+          <motion.div
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.2, delay: 0.03, ease: APPLE_EASE }}
+            className="space-y-2"
+          >
+            <DialogTitle className="text-xl font-medium text-foreground">
+              {title}
+            </DialogTitle>
+            <DialogDescription className="text-sm leading-relaxed text-foreground/70 dark:text-foreground/80">
+              {description}
+            </DialogDescription>
+          </motion.div>
         </DialogHeader>
-        <div className="flex items-center justify-end gap-2 pt-2">
-          <Button
-            type="button"
-            variant="outline"
-            className="rounded-[8px]"
-            onClick={() => onOpenChange(false)}
-            disabled={isLoading}
-          >
-            {cancelLabel}
-          </Button>
-          <Button
-            type="button"
-            variant="destructive"
-            className="rounded-[8px]"
-            onClick={onConfirm}
-            disabled={isLoading}
-          >
-            {confirmLabel}
-          </Button>
-        </div>
+        <motion.div
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.2, delay: 0.06, ease: APPLE_EASE }}
+          className="flex items-center justify-end gap-2 pt-2"
+        >
+          <motion.div whileTap={isLoading ? undefined : { scale: 0.96 }} transition={TACTILE_SPRING}>
+            <Button
+              type="button"
+              variant="outline"
+              className="rounded-[8px]"
+              onClick={() => onOpenChange(false)}
+              disabled={isLoading}
+            >
+              {cancelLabel}
+            </Button>
+          </motion.div>
+          <motion.div whileTap={isLoading ? undefined : { scale: 0.96 }} transition={TACTILE_SPRING}>
+            <Button
+              type="button"
+              variant="destructive"
+              className="rounded-[8px]"
+              onClick={onConfirm}
+              disabled={isLoading}
+            >
+              {confirmLabel}
+            </Button>
+          </motion.div>
+        </motion.div>
       </DialogContent>
     </Dialog>
   );

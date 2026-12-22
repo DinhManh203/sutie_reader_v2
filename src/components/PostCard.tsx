@@ -16,6 +16,10 @@ import { notify } from '@/lib/notify';
 import { GlareHover } from '@/components/GlareHover';
 import { parseScrambleParams } from '@/lib/scramble';
 import type { UpdatedPostPayload } from '@/components/EditPostForm';
+import { motion, AnimatePresence } from 'motion/react';
+
+const APPLE_EASE = [0.16, 1, 0.3, 1] as const;
+const TACTILE_SPRING = { type: 'spring' as const, stiffness: 420, damping: 32 };
 
 const THUMBNAIL_BADGE_CONFIG: Record<
   ThumbnailLeftBadge['kind'],
@@ -89,6 +93,7 @@ export const PostCard = React.memo(function PostCard({ post, onDelete, onUpdate,
   }
   const [nsfwRevealed, setNsfwRevealed] = useState(false);
   const [showNsfwConfirm, setShowNsfwConfirm] = useState(false);
+  const [nsfwPortalMounted, setNsfwPortalMounted] = useState(false);
   const { isAdmin } = useAuth();
   const { blurMode } = useThumbnailBlur();
   const isNSFW = (post.tags || []).some(tag => tag.toLowerCase().includes('18+'));
@@ -322,8 +327,11 @@ export const PostCard = React.memo(function PostCard({ post, onDelete, onUpdate,
 
   return (
     <>
-      <article
-        className="group/card flex flex-col h-full bg-card border border-border rounded-[8px] overflow-hidden card-hover-effect relative"
+      <motion.article
+        whileHover={{ y: -4 }}
+        whileTap={{ scale: 0.988 }}
+        transition={{ duration: 0.24, ease: APPLE_EASE }}
+        className="group/card flex flex-col h-full bg-card border border-border rounded-[8px] overflow-hidden transition-[border-color,box-shadow] duration-200 [@media(hover:hover)]:hover:shadow-[0_8px_30px_rgba(140,47,57,0.18)] [@media(hover:hover)]:hover:border-primary/40 relative"
       >
         <div
           className={cn(
@@ -341,15 +349,17 @@ export const PostCard = React.memo(function PostCard({ post, onDelete, onUpdate,
                 <span className="text-[11px] text-muted-foreground font-medium mb-2 line-clamp-1">
                   Không thể tải ảnh bìa
                 </span>
-                <button
+                <motion.button
                   type="button"
+                  whileTap={{ scale: 0.94 }}
+                  transition={TACTILE_SPRING}
                   onClick={handleManualRetry}
                   disabled={isRetrying}
-                  className="relative z-10 px-2.5 py-1 min-h-6 text-[10px] font-semibold rounded-[6px] bg-primary text-primary-foreground hover:bg-primary/90 transition-all flex items-center gap-1 shadow-xs cursor-pointer disabled:opacity-50"
+                  className="relative z-10 px-2.5 py-1 min-h-6 text-[10px] font-semibold rounded-[6px] bg-primary text-primary-foreground hover:bg-primary/90 transition-colors flex items-center gap-1 shadow-xs cursor-pointer disabled:opacity-50"
                 >
                   <RefreshCw className={cn("w-3 h-3", isRetrying && "animate-spin")} />
                   <span>{isRetrying ? 'Đang tải...' : 'Tải lại ảnh'}</span>
-                </button>
+                </motion.button>
               </div>
             ) : (
               (() => {
@@ -409,13 +419,16 @@ export const PostCard = React.memo(function PostCard({ post, onDelete, onUpdate,
             </div>
           )}
           {isNSFW && !nsfwRevealed && (
-            <button
+            <motion.button
               type="button"
+              whileTap={{ scale: 0.97 }}
+              transition={TACTILE_SPRING}
               aria-label={`Hiển thị ảnh bìa nội dung 18+ của ${post.title}`}
               className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-background/95 cursor-pointer transition-colors duration-200 border-0"
               onClick={(e) => {
                 e.preventDefault();
                 e.stopPropagation();
+                setNsfwPortalMounted(true);
                 setShowNsfwConfirm(true);
               }}
             >
@@ -424,7 +437,7 @@ export const PostCard = React.memo(function PostCard({ post, onDelete, onUpdate,
               <span className="text-muted-foreground text-sm mt-2 flex items-center gap-2 font-semibold">
                 <Eye className="w-5 h-5" /> Nhấn để hiển thị
               </span>
-            </button>
+            </motion.button>
           )}
           {/* Chapter / Status & Access Badges on Thumbnail */}
           <div className="absolute top-2 inset-x-2 z-[6] flex items-start justify-between gap-1.5 pointer-events-none">
@@ -490,8 +503,10 @@ export const PostCard = React.memo(function PostCard({ post, onDelete, onUpdate,
             {normalizedTags.length > 0 ? (
               <>
                 {firstTag && (
-                  <button
+                  <motion.button
                     type="button"
+                    whileTap={{ scale: 0.94 }}
+                    transition={TACTILE_SPRING}
                     onClick={(e) => handleTagClick(e, firstTag)}
                     key={`${post._id}-${firstTag}`}
                     title={`#${firstTag.toLowerCase()}`}
@@ -504,12 +519,14 @@ export const PostCard = React.memo(function PostCard({ post, onDelete, onUpdate,
                     )}
                   >
                     <span className="truncate min-w-0">#{firstTag.toLowerCase()}</span>
-                  </button>
+                  </motion.button>
                 )}
 
                 {secondTag && (
-                  <button
+                  <motion.button
                     type="button"
+                    whileTap={{ scale: 0.94 }}
+                    transition={TACTILE_SPRING}
                     onClick={(e) => handleTagClick(e, secondTag)}
                     key={`${post._id}-${secondTag}`}
                     title={`#${secondTag.toLowerCase()}`}
@@ -522,7 +539,7 @@ export const PostCard = React.memo(function PostCard({ post, onDelete, onUpdate,
                     )}
                   >
                     <span className="truncate min-w-0">#{secondTag.toLowerCase()}</span>
-                  </button>
+                  </motion.button>
                 )}
 
                 {mobileRemainingTags.length > 0 && (
@@ -618,42 +635,48 @@ export const PostCard = React.memo(function PostCard({ post, onDelete, onUpdate,
               </span>
             </div>
             <div className={cn("flex items-center shrink-0 ml-auto relative z-10", compact ? "gap-0.5" : "gap-1")}>
-              <button
+              <motion.button
                 type="button"
+                whileTap={{ scale: 0.9 }}
+                transition={TACTILE_SPRING}
                 onClick={handleShare}
-                className={cn("inline-flex items-center justify-center text-muted-foreground hover:text-primary hover:bg-primary/10 rounded-[6px] sm:rounded-[8px] transition-all cursor-pointer", compact ? "min-w-6 min-h-6 p-1" : "min-w-8 min-h-8 p-1.5 sm:p-2")}
+                className={cn("inline-flex items-center justify-center text-muted-foreground hover:text-primary hover:bg-primary/10 rounded-[6px] sm:rounded-[8px] transition-colors cursor-pointer", compact ? "min-w-6 min-h-6 p-1" : "min-w-8 min-h-8 p-1.5 sm:p-2")}
                 title="Chia sẻ"
                 aria-label="Chia sẻ"
               >
                 <AnimatedShare className={cn(compact ? "h-3 w-3 sm:h-3.5 sm:w-3.5" : "h-4 w-4")} />
-              </button>
+              </motion.button>
               {isAdmin && (
                 <>
-                  <button
+                  <motion.button
                     type="button"
+                    whileTap={{ scale: 0.9 }}
+                    transition={TACTILE_SPRING}
                     onClick={(e) => { e.preventDefault(); e.stopPropagation(); setIsEditOpen(true); }}
-                    className={cn("inline-flex items-center justify-center text-muted-foreground hover:text-primary hover:bg-primary/10 rounded-[6px] sm:rounded-[8px] transition-all cursor-pointer", compact ? "min-w-6 min-h-6 p-1" : "min-w-8 min-h-8 p-1.5 sm:p-2")}
+                    className={cn("inline-flex items-center justify-center text-muted-foreground hover:text-primary hover:bg-primary/10 rounded-[6px] sm:rounded-[8px] transition-colors cursor-pointer", compact ? "min-w-6 min-h-6 p-1" : "min-w-8 min-h-8 p-1.5 sm:p-2")}
                     title="Chỉnh sửa"
                     aria-label="Chỉnh sửa"
                   >
                     <AnimatedEdit className={cn(compact ? "h-3 w-3 sm:h-3.5 sm:w-3.5" : "h-4 w-4")} />
-                  </button>
-                  <button
+                  </motion.button>
+                  <motion.button
                     type="button"
+                    whileTap={{ scale: 0.9 }}
+                    transition={TACTILE_SPRING}
                     onClick={(e) => { e.preventDefault(); e.stopPropagation(); setIsDeleteConfirmOpen(true); }}
                     disabled={isDeleting}
-                    className={cn("inline-flex items-center justify-center text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-[6px] sm:rounded-[8px] transition-all disabled:opacity-50 cursor-pointer", compact ? "min-w-6 min-h-6 p-1" : "min-w-8 min-h-8 p-1.5 sm:p-2")}
+                    className={cn("inline-flex items-center justify-center text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-[6px] sm:rounded-[8px] transition-colors disabled:opacity-50 cursor-pointer", compact ? "min-w-6 min-h-6 p-1" : "min-w-8 min-h-8 p-1.5 sm:p-2")}
                     title="Xóa"
                     aria-label="Xóa"
                   >
                     <AnimatedTrash className={cn(compact ? "h-3 w-3 sm:h-3.5 sm:w-3.5" : "h-4 w-4")} />
-                  </button>
+                  </motion.button>
                 </>
               )}
             </div>
           </div>
         </div>
-      </article>
+      </motion.article>
       {isAdmin && (
         <>
           {isEditOpen && (
@@ -679,48 +702,65 @@ export const PostCard = React.memo(function PostCard({ post, onDelete, onUpdate,
         </>
       )}
       {
-        showNsfwConfirm && typeof document !== 'undefined' && createPortal(
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby={`nsfw-dialog-title-${post._id}`}
-            className="fixed inset-0 z-[10000] bg-background/92 dark:bg-background/92 backdrop-blur-md flex flex-col items-center justify-center px-6 text-center"
-            onClick={(e) => { e.stopPropagation(); setShowNsfwConfirm(false); }}
-          >
-            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-primary/20 filter blur-[100px] rounded-full pointer-events-none" />
-            <div
-              className="relative z-10 flex flex-col items-center max-w-[400px] w-full bg-card border border-border p-8 rounded-[8px] shadow-2xl"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="w-14 h-14 bg-secondary rounded-[8px] flex items-center justify-center mb-6 border border-border/50">
-                <ShieldAlert className="w-7 h-7 text-primary" />
-              </div>
-              <h3 id={`nsfw-dialog-title-${post._id}`} className="text-2xl font-bold mb-4 text-foreground">Cảnh báo !</h3>
-              <div className="inline-flex items-center gap-2 bg-secondary text-primary text-[10px] uppercase font-bold px-3 py-1 rounded-[8px] mb-6 border border-border/50">
-                <span className="w-1.5 h-1.5 bg-destructive rounded-full" />
-                Nội dung 18+
-              </div>
-              <p className="text-muted-foreground mb-8 text-sm leading-relaxed">
-                Đây là nội dung nhạy cảm dành cho người trên 18 tuổi. Khám phá nội dung này?
-              </p>
-              <div className="flex gap-3 w-full">
-                <button
-                  type="button"
-                  onClick={(e) => { e.stopPropagation(); setShowNsfwConfirm(false); setNsfwRevealed(true); }}
-                  className="flex-1 py-3 bg-primary text-primary-foreground font-bold rounded-[8px] hover:bg-primary/90 transition-colors shadow-[0_4px_14px_var(--color-primary)] text-sm cursor-pointer"
+        nsfwPortalMounted && typeof document !== 'undefined' && createPortal(
+          <AnimatePresence onExitComplete={() => setNsfwPortalMounted(false)}>
+            {showNsfwConfirm && (
+              <motion.div
+                key="nsfw-overlay"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby={`nsfw-dialog-title-${post._id}`}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.18, ease: APPLE_EASE }}
+                className="fixed inset-0 z-[10000] bg-background/92 dark:bg-background/92 backdrop-blur-md flex flex-col items-center justify-center px-6 text-center"
+                onClick={(e) => { e.stopPropagation(); setShowNsfwConfirm(false); }}
+              >
+                <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-primary/20 filter blur-[100px] rounded-full pointer-events-none" />
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.94, y: 10 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.96, y: 6 }}
+                  transition={{ duration: 0.22, ease: APPLE_EASE }}
+                  className="relative z-10 flex flex-col items-center max-w-[400px] w-full bg-card border border-border p-8 rounded-[8px] shadow-2xl"
+                  onClick={(e) => e.stopPropagation()}
                 >
-                  Hiển thị
-                </button>
-                <button
-                  type="button"
-                  onClick={(e) => { e.stopPropagation(); setShowNsfwConfirm(false); }}
-                  className="flex-1 py-3 bg-card text-foreground font-bold rounded-[8px] hover:bg-secondary transition-colors border border-border text-sm shadow-sm cursor-pointer"
-                >
-                  Hủy
-                </button>
-              </div>
-            </div>
-          </div>,
+                  <div className="w-14 h-14 bg-secondary rounded-[8px] flex items-center justify-center mb-6 border border-border/50">
+                    <ShieldAlert className="w-7 h-7 text-primary" />
+                  </div>
+                  <h3 id={`nsfw-dialog-title-${post._id}`} className="text-2xl font-bold mb-4 text-foreground">Cảnh báo !</h3>
+                  <div className="inline-flex items-center gap-2 bg-secondary text-primary text-[10px] uppercase font-bold px-3 py-1 rounded-[8px] mb-6 border border-border/50">
+                    <span className="w-1.5 h-1.5 bg-destructive rounded-full" />
+                    Nội dung 18+
+                  </div>
+                  <p className="text-muted-foreground mb-8 text-sm leading-relaxed">
+                    Đây là nội dung nhạy cảm dành cho người trên 18 tuổi. Khám phá nội dung này?
+                  </p>
+                  <div className="flex gap-3 w-full">
+                    <motion.button
+                      type="button"
+                      whileTap={{ scale: 0.96 }}
+                      transition={TACTILE_SPRING}
+                      onClick={(e) => { e.stopPropagation(); setShowNsfwConfirm(false); setNsfwRevealed(true); }}
+                      className="flex-1 py-3 bg-primary text-primary-foreground font-bold rounded-[8px] hover:bg-primary/90 transition-colors shadow-[0_4px_14px_var(--color-primary)] text-sm cursor-pointer"
+                    >
+                      Hiển thị
+                    </motion.button>
+                    <motion.button
+                      type="button"
+                      whileTap={{ scale: 0.96 }}
+                      transition={TACTILE_SPRING}
+                      onClick={(e) => { e.stopPropagation(); setShowNsfwConfirm(false); }}
+                      className="flex-1 py-3 bg-card text-foreground font-bold rounded-[8px] hover:bg-secondary transition-colors border border-border text-sm shadow-sm cursor-pointer"
+                    >
+                      Hủy
+                    </motion.button>
+                  </div>
+                </motion.div>
+              </motion.div>
+            )}
+          </AnimatePresence>,
           document.body
         )
       }

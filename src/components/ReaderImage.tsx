@@ -77,7 +77,7 @@ export const ReaderImage = React.memo(function ReaderImage({
         setIsInViewportOrNear(isNear);
       },
       {
-        rootMargin: '2500px 0px 2500px 0px',
+        rootMargin: '1200px 0px 1500px 0px',
         threshold: 0,
       }
     );

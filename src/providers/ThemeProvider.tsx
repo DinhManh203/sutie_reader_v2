@@ -1,5 +1,6 @@
 'use client';
 import { ThemeProvider } from 'next-themes';
+import { MotionConfig } from 'motion/react';
 import { AuthProvider, type User } from './AuthContext';
 import { ThumbnailBlurProvider } from './ThumbnailBlurProvider';
 import { PreloaderProvider } from './PreloaderContext';
@@ -12,14 +13,16 @@ export function Providers({
   initialUser?: User | null;
 }) {
   return (
-    <AuthProvider initialUser={initialUser}>
-      <ThemeProvider attribute="class" defaultTheme="dark">
-        <ThumbnailBlurProvider>
-          <PreloaderProvider>
-            {children}
-          </PreloaderProvider>
-        </ThumbnailBlurProvider>
-      </ThemeProvider>
-    </AuthProvider>
+    <MotionConfig reducedMotion="user">
+      <AuthProvider initialUser={initialUser}>
+        <ThemeProvider attribute="class" defaultTheme="dark">
+          <ThumbnailBlurProvider>
+            <PreloaderProvider>
+              {children}
+            </PreloaderProvider>
+          </ThumbnailBlurProvider>
+        </ThemeProvider>
+      </AuthProvider>
+    </MotionConfig>
   );
 }

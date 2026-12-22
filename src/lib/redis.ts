@@ -109,6 +109,23 @@ export async function redisGet(key: string): Promise<string | null> {
 }
 
 /**
+ * Đọc nhiều giá trị string cùng lúc bằng một lượt mạng (MGET).
+ * Trả về null nếu chưa cấu hình Redis hoặc lệnh lỗi (để caller tự rơi về đường dự phòng).
+ */
+export async function redisMGet(...keys: string[]): Promise<(string | null)[] | null> {
+  if (keys.length === 0) return [];
+  const client = getRedisClient();
+  if (!client) return null;
+
+  try {
+    return await client.mget(...keys);
+  } catch (err) {
+    console.warn(`[REDIS WARN] mget thất bại:`, err);
+    return null;
+  }
+}
+
+/**
  * Ghi giá trị string vào Redis kèm thời hạn sống (TTL tính bằng mili-giây).
  */
 export async function redisSet(key: string, value: string, ttlMs?: number): Promise<boolean> {

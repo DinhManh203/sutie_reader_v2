@@ -10,6 +10,10 @@ import { useAuth } from '@/providers/AuthContext';
 import dynamic from 'next/dynamic';
 import { Input } from '@/components/ui/input';
 import { normalizeSearchText } from '@/lib/utils';
+import { motion } from 'motion/react';
+
+const APPLE_EASE = [0.16, 1, 0.3, 1] as const;
+const TACTILE_SPRING = { type: 'spring' as const, stiffness: 420, damping: 32 };
 
 const subscribeNoop = () => () => {};
 
@@ -257,15 +261,29 @@ export default function ProductsClient() {
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full flex-1">
 
                 {/* Posts Card Wrapper */}
-                <div className="border border-border rounded-[8px] bg-card/40 p-5 md:p-6 shadow-sm mt-8">
+                <motion.div
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.26, ease: APPLE_EASE }}
+                    className="border border-border rounded-[8px] bg-card/40 p-5 md:p-6 shadow-sm mt-8"
+                >
 
                     <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-6 gap-4 border-b border-border/50 pb-4">
-                        <div>
+                        <motion.div
+                            initial={{ opacity: 0, y: 6 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ duration: 0.24, ease: APPLE_EASE }}
+                        >
                             <p className="text-xs font-bold uppercase tracking-wider text-primary mb-1">Danh mục</p>
                             <h1 className="text-base sm:text-lg font-extrabold text-foreground">Quản lý danh sách</h1>
-                        </div>
+                        </motion.div>
 
-                        <div className="flex flex-col sm:flex-row items-center gap-4 w-full sm:w-auto">
+                        <motion.div
+                            initial={{ opacity: 0, y: 6 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ duration: 0.24, delay: 0.04, ease: APPLE_EASE }}
+                            className="flex flex-col sm:flex-row items-center gap-4 w-full sm:w-auto"
+                        >
                             {user && (
                                 <div className="w-full sm:w-[240px] shrink-0">
                                     <div className="relative group">
@@ -291,16 +309,23 @@ export default function ProductsClient() {
                             )}
 
                             {isAdmin && (
-                                <Button
-                                    onClick={() => setIsCreateDialogOpen(true)}
-                                    size="sm"
-                                    className="rounded-[8px] flex items-center gap-1 bg-primary text-primary-foreground hover:bg-primary/90 border border-primary/20 text-[10px] h-8 font-bold w-full sm:w-auto justify-center"
+                                <motion.div
+                                    whileHover={{ y: -1 }}
+                                    whileTap={{ scale: 0.96 }}
+                                    transition={TACTILE_SPRING}
+                                    className="w-full sm:w-auto"
                                 >
-                                    <Plus className="w-3 h-3" />
-                                    Tạo bài viết
-                                </Button>
+                                    <Button
+                                        onClick={() => setIsCreateDialogOpen(true)}
+                                        size="sm"
+                                        className="rounded-[8px] flex items-center gap-1 bg-primary text-primary-foreground hover:bg-primary/90 border border-primary/20 text-[10px] h-8 font-bold w-full sm:w-auto justify-center"
+                                    >
+                                        <Plus className="w-3 h-3" />
+                                        Tạo bài viết
+                                    </Button>
+                                </motion.div>
                             )}
-                        </div>
+                        </motion.div>
                     </div>
 
                     {isLoading || isAuthLoading ? (
@@ -310,7 +335,12 @@ export default function ProductsClient() {
                             ))}
                         </div>
                     ) : !user ? (
-                        <div className="flex flex-col items-center justify-center py-20 px-6 bg-card border border-border rounded-[8px] text-center shadow-lg group relative overflow-hidden">
+                        <motion.div
+                            initial={{ opacity: 0, y: 10, scale: 0.985 }}
+                            animate={{ opacity: 1, y: 0, scale: 1 }}
+                            transition={{ duration: 0.26, ease: APPLE_EASE }}
+                            className="flex flex-col items-center justify-center py-20 px-6 bg-card border border-border rounded-[8px] text-center shadow-lg group relative overflow-hidden"
+                        >
                             <div className="absolute inset-0 bg-gradient-to-br from-primary/5 to-transparent pointer-events-none" />
                             <div className="relative z-10 w-16 h-16 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform duration-500">
                                 <Lock className="w-8 h-8 text-primary group-hover:brightness-110 transition-colors group-hover:animate-bounce" />
@@ -319,32 +349,50 @@ export default function ProductsClient() {
                             <p className="relative z-10 text-muted-foreground max-w-sm mb-8">
                                 Bạn cần đăng nhập hoặc tạo tài khoản mới để có thể xem được danh sách tất cả các bài viết.
                             </p>
-                            <Button
-                                onClick={() => setIsAuthDialogOpen(true)}
-                                className="relative z-10 rounded-[8px] px-8 py-5 bg-primary text-primary-foreground hover:bg-primary/90 shadow-xl shadow-primary/20 text-base font-bold transition-all cursor-pointer"
-                            >
-                                Đăng nhập ngay
-                            </Button>
-                        </div>
+                            <motion.div whileTap={{ scale: 0.96 }} transition={TACTILE_SPRING} className="relative z-10">
+                                <Button
+                                    onClick={() => setIsAuthDialogOpen(true)}
+                                    className="rounded-[8px] px-8 py-5 bg-primary text-primary-foreground hover:bg-primary/90 shadow-xl shadow-primary/20 text-base font-bold transition-all cursor-pointer"
+                                >
+                                    Đăng nhập ngay
+                                </Button>
+                            </motion.div>
+                        </motion.div>
                     ) : filteredPosts.length === 0 ? (
-                        <div className="text-center py-20 px-6 bg-card border border-border rounded-[8px]">
+                        <motion.div
+                            initial={{ opacity: 0, y: 8 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ duration: 0.24, ease: APPLE_EASE }}
+                            className="text-center py-20 px-6 bg-card border border-border rounded-[8px]"
+                        >
                             <p className="text-muted-foreground text-sm">
                                 Danh sách đang trống.
                             </p>
-                        </div>
+                        </motion.div>
                     ) : (
                         <>
                             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-3 sm:gap-4 auto-rows-max content-start">
                                 {paginatedPosts.map((post, index) => (
-                                    <PostCard
+                                    <motion.div
                                         key={post._id}
-                                        post={post}
-                                        onDelete={handlePostDeleted}
-                                        onUpdate={handlePostUpdated}
-                                        availableTags={availableTags}
-                                        compact
-                                        priority={index < 4}
-                                    />
+                                        initial={{ opacity: 0, y: 10 }}
+                                        animate={{ opacity: 1, y: 0 }}
+                                        transition={{
+                                            duration: 0.24,
+                                            delay: Math.min(index, 8) * 0.03,
+                                            ease: APPLE_EASE,
+                                        }}
+                                        className="h-full"
+                                    >
+                                        <PostCard
+                                            post={post}
+                                            onDelete={handlePostDeleted}
+                                            onUpdate={handlePostUpdated}
+                                            availableTags={availableTags}
+                                            compact
+                                            priority={index < 4}
+                                        />
+                                    </motion.div>
                                 ))}
                             </div>
 
@@ -356,7 +404,7 @@ export default function ProductsClient() {
                             />
                         </>
                     )}
-                </div>
+                </motion.div>
             </div>
 
             {isAuthDialogOpen && (

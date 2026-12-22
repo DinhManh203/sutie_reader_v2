@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
-import { AnimatePresence, motion, useIsPresent, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, motion, useIsPresent, useReducedMotion } from 'motion/react';
 import { AlertTriangle, Bell, CheckCircle2, Info, Loader2, XCircle } from 'lucide-react';
 import {
   dismissToast,

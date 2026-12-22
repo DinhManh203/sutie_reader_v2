@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -26,6 +27,9 @@ const getPasswordStrength = (pass: string) => {
 
 const getErrorMessage = (error: unknown): string =>
     error instanceof Error ? error.message : 'Đã có lỗi xảy ra';
+
+const APPLE_EASE = [0.16, 1, 0.3, 1] as const;
+const TACTILE_SPRING = { type: 'spring', stiffness: 420, damping: 32 } as const;
 
 /** Toạ độ (px) đo động cho đầu nhân vật half_head, tính từ mép trên nút Đăng nhập */
 interface MascotMetrics {
@@ -1379,33 +1383,59 @@ export function AuthDialog({ open, onOpenChange, initialMode = 'login', showClos
                 )}
             >
                 <DialogHeader className="mb-1 sm:mb-2">
-                    <DialogTitle className="text-xl sm:text-2xl font-bold text-center text-foreground mb-1 sm:mb-2">
-                        {mode === 'login' && 'Chào mừng trở lại'}
-                        {mode === 'register' && 'Tạo tài khoản mới'}
-                        {mode === 'forgot-password' && 'Khôi phục mật khẩu'}
-                        {mode === 'verify' && 'Xác thực tài khoản'}
-                        {mode === 'pin' && 'Mã PIN bảo mật'}
-                    </DialogTitle>
-                    <DialogDescription className="text-xs sm:text-sm text-center text-neutral-600 dark:text-neutral-100">
-                        {mode === 'login' && 'Đăng nhập để tiếp tục trải nghiệm của bạn'}
-                        {mode === 'register' && ''}
-                        {mode === 'forgot-password' && 'Hỗ trợ khôi phục mật khẩu tài khoản'}
-                        {mode === 'verify' && 'Nhập mã gồm 6 chữ số được gửi đến email của bạn'}
-                        {mode === 'pin' && 'Tài khoản yêu cầu mã PIN bảo mật để hoàn tất đăng nhập'}
-                    </DialogDescription>
+                    <AnimatePresence mode="wait" initial={false}>
+                        <motion.div
+                            key={mode}
+                            initial={{ opacity: 0, y: 4 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: -4 }}
+                            transition={{ duration: 0.16, ease: APPLE_EASE }}
+                        >
+                            <DialogTitle className="text-xl sm:text-2xl font-bold text-center text-foreground mb-1 sm:mb-2">
+                                {mode === 'login' && 'Chào mừng trở lại'}
+                                {mode === 'register' && 'Tạo tài khoản mới'}
+                                {mode === 'forgot-password' && 'Khôi phục mật khẩu'}
+                                {mode === 'verify' && 'Xác thực tài khoản'}
+                                {mode === 'pin' && 'Mã PIN bảo mật'}
+                            </DialogTitle>
+                            <DialogDescription className="text-xs sm:text-sm text-center text-neutral-600 dark:text-neutral-100">
+                                {mode === 'login' && 'Đăng nhập để tiếp tục trải nghiệm của bạn'}
+                                {mode === 'register' && ''}
+                                {mode === 'forgot-password' && 'Hỗ trợ khôi phục mật khẩu tài khoản'}
+                                {mode === 'verify' && 'Nhập mã gồm 6 chữ số được gửi đến email của bạn'}
+                                {mode === 'pin' && 'Tài khoản yêu cầu mã PIN bảo mật để hoàn tất đăng nhập'}
+                            </DialogDescription>
+                        </motion.div>
+                    </AnimatePresence>
                 </DialogHeader>
 
-                {error && (
-                    <p className="text-sm font-medium text-red-500 dark:text-red-400 text-center animate-in fade-in-0 duration-200">
-                        {error}
-                    </p>
-                )}
+                <AnimatePresence initial={false}>
+                    {error && (
+                        <motion.p
+                            key={`error-${error}`}
+                            initial={{ opacity: 0, y: -4 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: -4 }}
+                            transition={{ duration: 0.18, ease: APPLE_EASE }}
+                            className="text-sm font-medium text-red-500 dark:text-red-400 text-center"
+                        >
+                            {error}
+                        </motion.p>
+                    )}
 
-                {success && (
-                    <p className="text-sm font-medium text-emerald-600 dark:text-emerald-400 text-center animate-in fade-in-0 duration-200">
-                        {success}
-                    </p>
-                )}
+                    {success && (
+                        <motion.p
+                            key={`success-${success}`}
+                            initial={{ opacity: 0, y: -4 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: -4 }}
+                            transition={{ duration: 0.18, ease: APPLE_EASE }}
+                            className="text-sm font-medium text-emerald-600 dark:text-emerald-400 text-center"
+                        >
+                            {success}
+                        </motion.p>
+                    )}
+                </AnimatePresence>
 
                 <form
                     onSubmit={handleSubmit}
@@ -1434,7 +1464,12 @@ export function AuthDialog({ open, onOpenChange, initialMode = 'login', showClos
                     />
 
                     {mode === 'register' && (
-                        <div className="relative">
+                        <motion.div
+                            initial={{ opacity: 0, y: 6 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ duration: 0.2, ease: APPLE_EASE }}
+                            className="relative"
+                        >
                             <User className="absolute left-3 top-3 h-4 w-4 text-neutral-400" />
                             <Input
                                 type="text"
@@ -1448,22 +1483,29 @@ export function AuthDialog({ open, onOpenChange, initialMode = 'login', showClos
                                 className="pl-10 bg-white/80 dark:bg-transparent shadow-xs"
                                 required
                             />
-                        </div>
+                        </motion.div>
                     )}
 
                     {mode === 'forgot-password' && (
-                        <div className="rounded-[10px] border border-border bg-secondary/50 p-4 text-center space-y-3">
+                        <motion.div
+                            initial={{ opacity: 0, y: 6 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ duration: 0.2, ease: APPLE_EASE }}
+                            className="rounded-[10px] border border-border bg-secondary/50 p-4 text-center space-y-3"
+                        >
                             <p className="text-xs sm:text-sm text-foreground leading-relaxed">
                                 Liên hệ Quản trị viên để được hỗ trợ đặt lại mật khẩu.
                             </p>
-                            <Link
-                                href="/contact"
-                                onClick={() => onOpenChange(false)}
-                                className="inline-flex items-center justify-center rounded-[8px] bg-primary px-4 py-2 text-xs sm:text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors"
-                            >
-                                Đi tới trang Liên hệ
-                            </Link>
-                        </div>
+                            <motion.div whileTap={{ scale: 0.96 }} transition={TACTILE_SPRING} className="inline-block">
+                                <Link
+                                    href="/contact"
+                                    onClick={() => onOpenChange(false)}
+                                    className="inline-flex items-center justify-center rounded-[8px] bg-primary px-4 py-2 text-xs sm:text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors"
+                                >
+                                    Đi tới trang Liên hệ
+                                </Link>
+                            </motion.div>
+                        </motion.div>
                     )}
 
                     {mode !== 'pin' && mode !== 'verify' && mode !== 'forgot-password' && (
@@ -1579,11 +1621,16 @@ export function AuthDialog({ open, onOpenChange, initialMode = 'login', showClos
                             </BrokenInputWrapper>
 
                             {mode === 'register' && password.length > 0 && (
-                                <div className="space-y-1.5 px-1">
+                                <motion.div
+                                    initial={{ opacity: 0, y: 4 }}
+                                    animate={{ opacity: 1, y: 0 }}
+                                    transition={{ duration: 0.18, ease: APPLE_EASE }}
+                                    className="space-y-1.5 px-1"
+                                >
                                     <div className="flex gap-1.5 h-1.5">
                                         {[1, 2, 3, 4].map((level) => {
                                             const strength = getPasswordStrength(password);
-                                            let bgColor = 'bg-red-100 dark:bg-red-900/30';
+                                            let bgColor = 'bg-transparent';
                                             if (strength >= level) {
                                                 if (strength === 1) bgColor = 'bg-red-500';
                                                 else if (strength === 2) bgColor = 'bg-orange-500';
@@ -1593,8 +1640,15 @@ export function AuthDialog({ open, onOpenChange, initialMode = 'login', showClos
                                             return (
                                                 <div
                                                     key={level}
-                                                    className={`flex-1 rounded-[8px] transition-colors duration-300 ${bgColor}`}
-                                                />
+                                                    className="relative flex-1 overflow-hidden rounded-[8px] bg-red-100 dark:bg-red-900/30"
+                                                >
+                                                    <motion.div
+                                                        initial={false}
+                                                        animate={{ scaleX: strength >= level ? 1 : 0 }}
+                                                        transition={{ duration: 0.22, ease: APPLE_EASE }}
+                                                        className={cn('h-full w-full origin-left transition-colors duration-300', bgColor)}
+                                                    />
+                                                </div>
                                             );
                                         })}
                                     </div>
@@ -1605,11 +1659,16 @@ export function AuthDialog({ open, onOpenChange, initialMode = 'login', showClos
                                         {getPasswordStrength(password) === 3 && 'Khá'}
                                         {getPasswordStrength(password) === 4 && 'Mạnh'}
                                     </div>
-                                </div>
+                                </motion.div>
                             )}
 
                             {mode === 'register' && (
-                                <div className="relative">
+                                <motion.div
+                                    initial={{ opacity: 0, y: 6 }}
+                                    animate={{ opacity: 1, y: 0 }}
+                                    transition={{ duration: 0.2, delay: 0.03, ease: APPLE_EASE }}
+                                    className="relative"
+                                >
                                     <Lock className="absolute left-3 top-3 h-4 w-4 text-neutral-400" />
                                     <Input
                                         type={showConfirmPassword && confirmPassword.length > 0 ? 'text' : 'password'}
@@ -1644,37 +1703,53 @@ export function AuthDialog({ open, onOpenChange, initialMode = 'login', showClos
                                             {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                                         </button>
                                     )}
-                                </div>
+                                </motion.div>
                             )}
                         </div>
                     )}
 
                     {mode === 'verify' && (
-                        <OtpPinSlots
-                            value={verificationCode}
-                            onChange={setVerificationCode}
-                            onComplete={(finalCode) => handleSubmit(undefined, undefined, finalCode)}
-                            idPrefix="otp"
-                            label="Nhập mã 6 chữ số"
-                            disabled={isLoading}
-                        />
+                        <motion.div
+                            key="verify-slots"
+                            initial={{ opacity: 0, y: 6 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ duration: 0.2, ease: APPLE_EASE }}
+                        >
+                            <OtpPinSlots
+                                value={verificationCode}
+                                onChange={setVerificationCode}
+                                onComplete={(finalCode) => handleSubmit(undefined, undefined, finalCode)}
+                                idPrefix="otp"
+                                label="Nhập mã 6 chữ số"
+                                disabled={isLoading}
+                            />
+                        </motion.div>
                     )}
 
                     {mode === 'pin' && (
-                        <OtpPinSlots
-                            value={pin}
-                            onChange={setPin}
-                            onComplete={(finalPin) => handleSubmit(undefined, finalPin)}
-                            idPrefix="pin-input"
-                            label="Nhập mã PIN 6 chữ số"
-                            numericInputMode
-                            disabled={isLoading}
-                        />
+                        <motion.div
+                            key="pin-slots"
+                            initial={{ opacity: 0, y: 6 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ duration: 0.2, ease: APPLE_EASE }}
+                        >
+                            <OtpPinSlots
+                                value={pin}
+                                onChange={setPin}
+                                onComplete={(finalPin) => handleSubmit(undefined, finalPin)}
+                                idPrefix="pin-input"
+                                label="Nhập mã PIN 6 chữ số"
+                                numericInputMode
+                                disabled={isLoading}
+                            />
+                        </motion.div>
                     )}
 
                     {mode === 'login' && (
                         <div className="flex items-center justify-end">
-                            <button
+                            <motion.button
+                                whileTap={{ scale: 0.96 }}
+                                transition={TACTILE_SPRING}
                                 type="button"
                                 onClick={() => switchMode('forgot-password')}
                                 className={cn(
@@ -1683,7 +1758,7 @@ export function AuthDialog({ open, onOpenChange, initialMode = 'login', showClos
                                 )}
                             >
                                 Quên mật khẩu?
-                            </button>
+                            </motion.button>
                         </div>
                     )}
 
@@ -1850,62 +1925,101 @@ export function AuthDialog({ open, onOpenChange, initialMode = 'login', showClos
                                     </div>
                                 </>
                             )}
-                            <Button
-                                type="submit"
-                                onClick={() => {
-                                    if (mode === 'login' && email.trim() && password) {
-                                        triggerPawsAnimation();
-                                    }
-                                }}
-                                disabled={isLoading || (mode === 'verify' && !/^\d{6}$/.test(verificationCode))}
-                                className="rounded-[8px] w-full shadow-lg h-9 sm:h-10 text-sm font-medium"
+                            <motion.div
+                                whileTap={isLoading || (mode === 'verify' && !/^\d{6}$/.test(verificationCode)) ? undefined : { scale: 0.98 }}
+                                transition={TACTILE_SPRING}
                             >
-                                {isLoading ? (
-                                    <Loader2 className="w-5 h-5 animate-spin" />
-                                ) : (
-                                    <>
-                                        {mode === 'login' && 'Đăng nhập'}
-                                        {mode === 'register' && 'Đăng ký'}
-                                        {mode === 'verify' && 'Xác thực'}
-                                    </>
-                                )}
-                            </Button>
+                                <Button
+                                    type="submit"
+                                    onClick={() => {
+                                        if (mode === 'login' && email.trim() && password) {
+                                            triggerPawsAnimation();
+                                        }
+                                    }}
+                                    disabled={isLoading || (mode === 'verify' && !/^\d{6}$/.test(verificationCode))}
+                                    className="rounded-[8px] w-full shadow-lg h-9 sm:h-10 text-sm font-medium"
+                                >
+                                    {isLoading ? (
+                                        <Loader2 className="w-5 h-5 animate-spin" />
+                                    ) : (
+                                        <>
+                                            {mode === 'login' && 'Đăng nhập'}
+                                            {mode === 'register' && 'Đăng ký'}
+                                            {mode === 'verify' && 'Xác thực'}
+                                        </>
+                                    )}
+                                </Button>
+                            </motion.div>
                         </div>
                     )}
                 </form>
 
                 <div className="mt-4 sm:mt-6 text-center text-xs sm:text-sm text-neutral-500 dark:text-neutral-300">
-                    {mode === 'login' && (
-                        <p>
-                            Chưa có tài khoản?{' '}
-                            <button
-                                type="button"
-                                onClick={() => switchMode('register')}
-                                className={cn(
-                                    "text-primary font-semibold hover:underline decoration-2",
-                                    isHintVisible && hintTarget === 'register' && "mascot-hint-pulse"
-                                )}
+                    <AnimatePresence mode="wait" initial={false}>
+                        {mode === 'login' && (
+                            <motion.p
+                                key="footer-login"
+                                initial={{ opacity: 0, y: 4 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                exit={{ opacity: 0, y: -4 }}
+                                transition={{ duration: 0.16, ease: APPLE_EASE }}
                             >
-                                Đăng ký ngay
-                            </button>
-                        </p>
-                    )}
-                    {mode === 'pin' && (
-                        <p>
-                            Muốn đăng nhập tài khoản khác?{' '}
-                            <button type="button" onClick={() => switchMode('login')} className="text-primary font-semibold hover:underline decoration-2">
-                                Quay lại
-                            </button>
-                        </p>
-                    )}
-                    {(mode === 'register' || mode === 'forgot-password' || mode === 'verify') && (
-                        <p>
-                            Đã có tài khoản?{' '}
-                            <button type="button" onClick={() => switchMode('login')} className="text-primary font-semibold hover:underline decoration-2">
-                                Đăng nhập
-                            </button>
-                        </p>
-                    )}
+                                Chưa có tài khoản?{' '}
+                                <motion.button
+                                    whileTap={{ scale: 0.96 }}
+                                    transition={TACTILE_SPRING}
+                                    type="button"
+                                    onClick={() => switchMode('register')}
+                                    className={cn(
+                                        "text-primary font-semibold hover:underline decoration-2",
+                                        isHintVisible && hintTarget === 'register' && "mascot-hint-pulse"
+                                    )}
+                                >
+                                    Đăng ký ngay
+                                </motion.button>
+                            </motion.p>
+                        )}
+                        {mode === 'pin' && (
+                            <motion.p
+                                key="footer-pin"
+                                initial={{ opacity: 0, y: 4 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                exit={{ opacity: 0, y: -4 }}
+                                transition={{ duration: 0.16, ease: APPLE_EASE }}
+                            >
+                                Muốn đăng nhập tài khoản khác?{' '}
+                                <motion.button
+                                    whileTap={{ scale: 0.96 }}
+                                    transition={TACTILE_SPRING}
+                                    type="button"
+                                    onClick={() => switchMode('login')}
+                                    className="text-primary font-semibold hover:underline decoration-2"
+                                >
+                                    Quay lại
+                                </motion.button>
+                            </motion.p>
+                        )}
+                        {(mode === 'register' || mode === 'forgot-password' || mode === 'verify') && (
+                            <motion.p
+                                key="footer-back"
+                                initial={{ opacity: 0, y: 4 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                exit={{ opacity: 0, y: -4 }}
+                                transition={{ duration: 0.16, ease: APPLE_EASE }}
+                            >
+                                Đã có tài khoản?{' '}
+                                <motion.button
+                                    whileTap={{ scale: 0.96 }}
+                                    transition={TACTILE_SPRING}
+                                    type="button"
+                                    onClick={() => switchMode('login')}
+                                    className="text-primary font-semibold hover:underline decoration-2"
+                                >
+                                    Đăng nhập
+                                </motion.button>
+                            </motion.p>
+                        )}
+                    </AnimatePresence>
                 </div>
             </DialogContent>
         </Dialog>

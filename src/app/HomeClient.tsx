@@ -15,6 +15,7 @@ import {
   ArrowUpAZ 
 } from 'lucide-react';
 import { useAuth } from '@/providers/AuthContext';
+import { motion, AnimatePresence } from 'motion/react';
 import { usePreloader } from '@/providers/PreloaderContext';
 import { useThumbnailBlur } from '@/providers/ThumbnailBlurProvider';
 import { ThumbnailBlurToggle } from '@/components/ThumbnailBlurToggle';
@@ -38,6 +39,9 @@ import {
 const AuthDialog = dynamic(() => import('@/components/AuthDialog').then(m => ({ default: m.AuthDialog })), { ssr: false });
 
 type SortOption = 'newest' | 'oldest' | 'recently' | 'a-z' | 'z-a';
+
+const APPLE_EASE = [0.16, 1, 0.3, 1] as const;
+const TACTILE_SPRING = { type: 'spring' as const, stiffness: 420, damping: 32 };
 
 const SORT_CONFIG: Record<SortOption, { label: string; icon: React.ComponentType<{ className?: string }> }> = {
   'newest': { label: 'Mới nhất', icon: Sparkles },
@@ -522,15 +526,23 @@ function HomeContent({ initialPosts = [], initialTags = [] }: HomeContentProps) 
 
   if (isAuthLoading) {
     return (
-      <div className="fixed inset-0 z-40 bg-black flex items-center justify-center">
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.2, ease: APPLE_EASE }}
+        className="fixed inset-0 z-40 bg-black flex items-center justify-center"
+      >
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-white"></div>
-      </div>
+      </motion.div>
     );
   }
 
   if (!user) {
     return (
-      <div
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.26, ease: APPLE_EASE }}
         className="fixed inset-0 z-40 bg-white dark:bg-black flex items-center justify-center select-none transition-colors duration-200 cursor-default"
         onClick={() => {
           if (!isAuthDialogOpen && !isPreloading) setIsAuthDialogOpen(true);
@@ -544,7 +556,7 @@ function HomeContent({ initialPosts = [], initialTags = [] }: HomeContentProps) 
 
         {/* Hiển thị trực tiếp popup đăng nhập / đăng ký trên màn hình */}
         <AuthDialog open={isAuthDialogOpen} onOpenChange={setIsAuthDialogOpen} showCloseButton={false} />
-      </div>
+      </motion.div>
     );
   }
 
@@ -556,25 +568,43 @@ function HomeContent({ initialPosts = [], initialTags = [] }: HomeContentProps) 
 
           {user && bookmarks.length > 0 && (
             <div className="reveal border border-border rounded-[8px] bg-card p-5 md:p-6 shadow-sm">
-              <div className="flex items-center gap-2 mb-4">
+              <motion.div
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.24, ease: APPLE_EASE }}
+                className="flex items-center gap-2 mb-4"
+              >
                 <AnimatedBookmarkCheck className="w-4 h-4 text-primary" />
                 <h2 className="text-xs font-bold uppercase tracking-wider text-foreground">Đang đọc dở</h2>
-              </div>
+              </motion.div>
 
               <div className="flex gap-4 overflow-x-auto pb-2 no-scrollbar">
-                {bookmarks.map((bm) => {
+                <AnimatePresence initial={false}>
+                {bookmarks.map((bm, index) => {
                   const progress = bm.totalPages > 1 ? ((bm.currentPage) / (bm.totalPages - 1)) * 100 : 100;
                   return (
-                    <div key={bm._id} className="group relative flex-shrink-0 w-[240px] sm:w-[280px] bg-card border border-border rounded-[8px] overflow-hidden hover:border-primary/50 transition-all shadow-sm">
-                      <button
+                    <motion.div
+                      key={bm._id}
+                      layout="position"
+                      initial={{ opacity: 0, y: 8, scale: 0.98 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      exit={{ opacity: 0, scale: 0.94, transition: { duration: 0.16, ease: APPLE_EASE } }}
+                      whileHover={{ y: -3 }}
+                      whileTap={{ scale: 0.985 }}
+                      transition={{ duration: 0.24, delay: Math.min(index, 6) * 0.03, ease: APPLE_EASE }}
+                      className="group relative flex-shrink-0 w-[240px] sm:w-[280px] bg-card border border-border rounded-[8px] overflow-hidden hover:border-primary/50 transition-[border-color,box-shadow] shadow-sm"
+                    >
+                      <motion.button
                         type="button"
+                        whileTap={{ scale: 0.88 }}
+                        transition={TACTILE_SPRING}
                         onClick={(e) => { e.preventDefault(); e.stopPropagation(); removeBookmark(bm.postId); }}
                         className="absolute top-2 right-2 z-10 w-7 h-7 md:top-2.5 md:right-2.5 md:w-6 md:h-6 rounded-full bg-black/60 text-white/80 hover:text-white hover:bg-destructive/80 flex items-center justify-center opacity-100 md:opacity-0 md:group-hover:opacity-100 focus-visible:opacity-100 transition-all cursor-pointer border-0"
                         title="Xóa đánh dấu"
                         aria-label="Xóa đánh dấu"
                       >
                         <X className="w-3.5 h-3.5 md:w-2.5 md:h-2.5" />
-                      </button>
+                      </motion.button>
 
                       <Link href={`/posts/${bm.postId}`} prefetch={false} className="block">
                         <div className="relative h-32 bg-secondary/30 overflow-hidden">
@@ -625,9 +655,10 @@ function HomeContent({ initialPosts = [], initialTags = [] }: HomeContentProps) 
                           </div>
                         </div>
                       </Link>
-                    </div>
+                    </motion.div>
                   );
                 })}
+                </AnimatePresence>
               </div>
             </div>
           )}
@@ -635,12 +666,22 @@ function HomeContent({ initialPosts = [], initialTags = [] }: HomeContentProps) 
           {user && (
             <div className="reveal border border-border rounded-[8px] bg-card p-5 md:p-6 shadow-sm">
               <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between mb-6 gap-3.5 sm:gap-4 border-b border-border/50 pb-4">
-                <div className="shrink-0">
+                <motion.div
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.24, ease: APPLE_EASE }}
+                  className="shrink-0"
+                >
                   <p className="text-xs font-bold uppercase tracking-wider text-primary mb-1">Thư viện</p>
                   <h1 className="text-base sm:text-lg font-extrabold text-foreground font-sans">Danh sách truyện</h1>
-                </div>
+                </motion.div>
 
-                <div className="w-full lg:w-auto flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-2.5">
+                <motion.div
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.24, delay: 0.04, ease: APPLE_EASE }}
+                  className="w-full lg:w-auto flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-2.5"
+                >
                   <div className="relative group flex-1 sm:w-auto lg:w-[210px] xl:w-[240px] lg:flex-initial min-w-0">
                     <span className="pointer-events-none absolute left-2.5 sm:left-3 top-1/2 z-10 -translate-y-1/2 text-primary/80 transition-colors group-focus-within:text-primary">
                       <Search className="w-3.5 h-3.5" />
@@ -676,16 +717,24 @@ function HomeContent({ initialPosts = [], initialTags = [] }: HomeContentProps) 
                       holdDuration={3000}
                       pauseDuration={900}
                     />
-                    {searchTerm && (
-                      <button
-                        type="button"
-                        onClick={() => setSearchTerm('')}
-                        className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors p-0.5 rounded-full hover:bg-muted/50 cursor-pointer"
-                        title="Xóa tìm kiếm"
-                      >
-                        <X className="w-3.5 h-3.5" />
-                      </button>
-                    )}
+                    <AnimatePresence>
+                      {searchTerm && (
+                        <motion.button
+                          key="search-clear-btn"
+                          type="button"
+                          initial={{ opacity: 0, scale: 0.75 }}
+                          animate={{ opacity: 1, scale: 1 }}
+                          exit={{ opacity: 0, scale: 0.75 }}
+                          whileTap={{ scale: 0.85 }}
+                          transition={{ duration: 0.15, ease: APPLE_EASE }}
+                          onClick={() => setSearchTerm('')}
+                          className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors p-0.5 rounded-full hover:bg-muted/50 cursor-pointer"
+                          title="Xóa tìm kiếm"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </motion.button>
+                      )}
+                    </AnimatePresence>
                   </div>
 
                   <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 sm:gap-2.5 shrink-0">
@@ -753,7 +802,7 @@ function HomeContent({ initialPosts = [], initialTags = [] }: HomeContentProps) 
                     </Select>
                   </div>
                 </div>
-              </div>
+              </motion.div>
             </div>
 
               {isLoading ? (
@@ -763,24 +812,40 @@ function HomeContent({ initialPosts = [], initialTags = [] }: HomeContentProps) 
                   ))}
                 </div>
               ) : filteredPosts.length === 0 ? (
-                <div className="text-center py-20 px-6 bg-card border border-border rounded-[8px]">
+                <motion.div
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.24, ease: APPLE_EASE }}
+                  className="text-center py-20 px-6 bg-card border border-border rounded-[8px]"
+                >
                   <p className="text-muted-foreground text-sm">
                     {!isAdmin ? 'Chưa có truyện nào được công khai hoặc chia sẻ với bạn.' : 'Danh sách đang trống.'}
                   </p>
-                </div>
+                </motion.div>
               ) : (
                 <>
                   <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-3 sm:gap-4 auto-rows-max content-start">
                     {paginatedPosts.map((post, index) => (
-                      <PostCard
+                      <motion.div
                         key={post._id}
-                        post={post}
-                        onDelete={handlePostDeleted}
-                        onUpdate={handlePostUpdated}
-                        availableTags={availableTags}
-                        compact
-                        priority={index < 4}
-                      />
+                        initial={{ opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{
+                          duration: 0.24,
+                          delay: Math.min(index, 8) * 0.03,
+                          ease: APPLE_EASE,
+                        }}
+                        className="h-full"
+                      >
+                        <PostCard
+                          post={post}
+                          onDelete={handlePostDeleted}
+                          onUpdate={handlePostUpdated}
+                          availableTags={availableTags}
+                          compact
+                          priority={index < 4}
+                        />
+                      </motion.div>
                     ))}
                   </div>
 

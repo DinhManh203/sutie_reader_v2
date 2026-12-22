@@ -2,11 +2,15 @@
 
 import { useState, useMemo, memo } from 'react';
 import Image from 'next/image';
+import { motion } from 'motion/react';
 import { Pagination } from '@/components/Pagination';
 import { FileText, Pencil, Trash2, Loader2, Tag, Globe, Lock, Share2 } from 'lucide-react';
 import { getOptimizedImageUrl } from '@/lib/utils';
 import { useIsDesktop } from '@/hooks/use-media-query';
 import { Post } from '../types';
+
+const EASE_OUT = [0.16, 1, 0.3, 1] as const;
+const TAP_SPRING = { type: 'spring' as const, stiffness: 500, damping: 30 };
 
 const DATE_FORMATTER = new Intl.DateTimeFormat('vi-VN', {
     day: '2-digit',
@@ -102,25 +106,32 @@ export const PostsTab = memo(
             <div className={isActive ? 'space-y-4 sm:space-y-6' : 'hidden'} aria-hidden={!isActive}>
                 {/* Tag List Banner */}
                 {availablePostTags.length > 0 && (
-                    <div className="bg-card p-3 sm:p-5 rounded-[8px] border border-border shadow-sm">
+                    <motion.div
+                        initial={{ opacity: 0, y: 5 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.2, ease: EASE_OUT }}
+                        className="bg-card p-3 sm:p-5 rounded-[8px] border border-border shadow-sm"
+                    >
                         <h3 className="text-sm font-semibold text-neutral-800 dark:text-neutral-200 mb-3 flex items-center gap-2">
                             <Tag className="w-4 h-4 text-primary" />
                             Danh sách Tag đã sử dụng ({availablePostTags.length})
                         </h3>
                         <div className="flex flex-wrap gap-2 mt-3">
                             {availablePostTags.map((tag) => (
-                                <button
+                                <motion.button
                                     key={tag}
                                     type="button"
+                                    whileTap={{ scale: 0.95 }}
+                                    transition={TAP_SPRING}
                                     onClick={() => onSearchTagClick(tag)}
                                     className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[8px] text-xs font-medium bg-card text-primary border border-border hover:border-primary/60 dark:hover:border-primary/75 hover:text-primary transition-colors cursor-pointer"
                                     title={`Lọc bài viết theo thẻ: ${tag}`}
                                 >
                                     #{tag}
-                                </button>
+                                </motion.button>
                             ))}
                         </div>
-                    </div>
+                    </motion.div>
                 )}
 
                 {/* Posts Content */}
@@ -141,9 +152,16 @@ export const PostsTab = memo(
                                     </p>
                                 </div>
                             ) : (
-                                paginatedPosts.map(({ post, formattedDate }) => (
-                                    <article
+                                paginatedPosts.map(({ post, formattedDate }, index) => (
+                                    <motion.article
                                         key={post._id}
+                                        initial={isLargeList && index >= 15 ? false : { opacity: 0, y: 5 }}
+                                        animate={{ opacity: 1, y: 0 }}
+                                        transition={{
+                                            duration: 0.18,
+                                            delay: Math.min(index, 6) * 0.025,
+                                            ease: EASE_OUT,
+                                        }}
                                         style={isLargeList ? { contentVisibility: 'auto', containIntrinsicSize: '180px' } : undefined}
                                         className="rounded-[8px] border border-border/70 bg-card/75 p-3 shadow-sm"
                                     >
@@ -165,8 +183,10 @@ export const PostsTab = memo(
                                             </div>
                                             <div className="min-w-0 flex-1">
                                                 <div className="mb-1 flex items-center gap-1.5">
-                                                    <button
+                                                    <motion.button
                                                         type="button"
+                                                        whileTap={{ scale: 0.95 }}
+                                                        transition={TAP_SPRING}
                                                         onClick={() => onOpenShareDialog({ id: post._id, title: post.title })}
                                                         className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-[6px] text-[10px] font-medium cursor-pointer transition-opacity hover:opacity-85 ${
                                                             post.accessType === 'public'
@@ -186,7 +206,7 @@ export const PostsTab = memo(
                                                                 Hạn chế
                                                             </>
                                                         )}
-                                                    </button>
+                                                    </motion.button>
                                                 </div>
                                                 <p className="line-clamp-2 text-sm font-semibold leading-tight text-foreground">
                                                     {post.title}
@@ -221,32 +241,38 @@ export const PostsTab = memo(
                                             </div>
                                         </div>
                                         <div className="mt-3 grid grid-cols-3 gap-2">
-                                            <button
+                                            <motion.button
                                                 type="button"
+                                                whileTap={{ scale: 0.96 }}
+                                                transition={TAP_SPRING}
                                                 onClick={() => onOpenShareDialog({ id: post._id, title: post.title })}
                                                 className="inline-flex h-9 items-center justify-center gap-1.5 rounded-[8px] border border-border bg-background/70 text-xs font-medium text-foreground/85 transition-colors hover:bg-secondary hover:text-primary cursor-pointer"
                                             >
                                                 <Share2 className="w-4 h-4" />
                                                 Chia sẻ
-                                            </button>
-                                            <button
+                                            </motion.button>
+                                            <motion.button
                                                 type="button"
+                                                whileTap={{ scale: 0.96 }}
+                                                transition={TAP_SPRING}
                                                 onClick={() => onEditPost(post)}
                                                 className="inline-flex h-9 items-center justify-center gap-1.5 rounded-[8px] border border-border bg-background/70 text-xs font-medium text-foreground/85 transition-colors hover:bg-secondary hover:text-primary cursor-pointer"
                                             >
                                                 <Pencil className="w-4 h-4" />
                                                 Sửa
-                                            </button>
-                                            <button
+                                            </motion.button>
+                                            <motion.button
                                                 type="button"
+                                                whileTap={{ scale: 0.96 }}
+                                                transition={TAP_SPRING}
                                                 onClick={() => onDeletePost(post)}
                                                 className="inline-flex h-9 items-center justify-center gap-1.5 rounded-[8px] border border-border bg-background/70 text-xs font-medium text-foreground/85 transition-colors hover:bg-secondary hover:text-primary cursor-pointer"
                                             >
                                                 <Trash2 className="w-4 h-4" />
                                                 Xóa
-                                            </button>
+                                            </motion.button>
                                         </div>
-                                    </article>
+                                    </motion.article>
                                 ))
                             )}
                         </div>
@@ -293,9 +319,16 @@ export const PostsTab = memo(
                                             </td>
                                         </tr>
                                     ) : (
-                                        paginatedPosts.map(({ post, formattedDate }) => (
-                                            <tr
+                                        paginatedPosts.map(({ post, formattedDate }, index) => (
+                                            <motion.tr
                                                 key={post._id}
+                                                initial={isLargeList && index >= 15 ? false : { opacity: 0, y: 5 }}
+                                                animate={{ opacity: 1, y: 0 }}
+                                                transition={{
+                                                    duration: 0.18,
+                                                    delay: Math.min(index, 6) * 0.025,
+                                                    ease: EASE_OUT,
+                                                }}
                                                 style={isLargeList ? { contentVisibility: 'auto', containIntrinsicSize: '76px' } : undefined}
                                                 className="group hover:bg-secondary/70 dark:hover:bg-primary/10 transition-colors"
                                             >
@@ -345,8 +378,10 @@ export const PostsTab = memo(
                                                     </div>
                                                 </td>
                                                 <td className="px-5 py-4 text-center border-r border-border/40 last:border-r-0 whitespace-nowrap">
-                                                    <button
+                                                    <motion.button
                                                         type="button"
+                                                        whileTap={{ scale: 0.95 }}
+                                                        transition={TAP_SPRING}
                                                         onClick={() => onOpenShareDialog({ id: post._id, title: post.title })}
                                                         className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[6px] text-xs font-medium cursor-pointer transition-opacity hover:opacity-85 ${
                                                             post.accessType === 'public'
@@ -366,7 +401,7 @@ export const PostsTab = memo(
                                                                 Hạn chế
                                                             </>
                                                         )}
-                                                    </button>
+                                                    </motion.button>
                                                 </td>
                                                 <td className="px-5 py-4 text-sm text-foreground/90 text-center border-r border-border/40 last:border-r-0">
                                                     {post.author}
@@ -376,33 +411,39 @@ export const PostsTab = memo(
                                                 </td>
                                                 <td className="px-5 py-4 border-r border-border/40 last:border-r-0">
                                                     <div className="flex justify-center gap-2">
-                                                        <button
+                                                        <motion.button
                                                             type="button"
+                                                            whileTap={{ scale: 0.92 }}
+                                                            transition={TAP_SPRING}
                                                             onClick={() => onOpenShareDialog({ id: post._id, title: post.title })}
                                                             className="p-2 text-foreground/85 hover:text-primary dark:hover:text-primary/80 hover:bg-secondary/80 rounded-[8px] transition-colors cursor-pointer"
                                                             title="Chia sẻ & công khai"
                                                         >
                                                             <Share2 className="w-4 h-4" />
-                                                        </button>
-                                                        <button
+                                                        </motion.button>
+                                                        <motion.button
                                                             type="button"
+                                                            whileTap={{ scale: 0.92 }}
+                                                            transition={TAP_SPRING}
                                                             onClick={() => onEditPost(post)}
                                                             className="p-2 text-foreground/85 hover:text-primary dark:hover:text-primary/80 hover:bg-secondary/80 rounded-[8px] transition-colors cursor-pointer"
                                                             title="Chỉnh sửa"
                                                         >
                                                             <Pencil className="w-4 h-4" />
-                                                        </button>
-                                                        <button
+                                                        </motion.button>
+                                                        <motion.button
                                                             type="button"
+                                                            whileTap={{ scale: 0.92 }}
+                                                            transition={TAP_SPRING}
                                                             onClick={() => onDeletePost(post)}
                                                             className="p-2 text-foreground/85 hover:text-primary hover:bg-secondary/80 rounded-[8px] transition-colors cursor-pointer"
                                                             title="Xóa"
                                                         >
                                                             <Trash2 className="w-4 h-4" />
-                                                        </button>
+                                                        </motion.button>
                                                     </div>
                                                 </td>
-                                            </tr>
+                                            </motion.tr>
                                         ))
                                     )}
                                 </tbody>
