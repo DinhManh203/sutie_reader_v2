@@ -47,6 +47,7 @@ export const ReaderImage = React.memo(function ReaderImage({
     setStatus('loading');
     setRetryCount(0);
     setIsRetrying(false);
+    setMeasuredHeight(null);
     if (priority) {
       setIsInViewportOrNear(true);
     }
@@ -155,10 +156,10 @@ export const ReaderImage = React.memo(function ReaderImage({
         status === 'loaded' ? '' : 'min-h-[300px] bg-muted/10'
       }`}
     >
-      {/* Loading Skeleton & Indicator */}
+      {/* Loading Skeleton & Indicator (không dùng backdrop-blur/bounce trên hàng chục trang cùng lúc) */}
       {status === 'loading' && (
-        <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-card/40 backdrop-blur-xs text-muted-foreground animate-pulse z-10">
-          <ImageIcon className="w-8 h-8 opacity-40 animate-bounce" />
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-muted/20 text-muted-foreground animate-pulse z-10">
+          <ImageIcon className="w-8 h-8 opacity-40" />
           <span className="text-xs font-medium opacity-60">Đang tải trang {idx + 1}...</span>
         </div>
       )}
@@ -198,6 +199,7 @@ export const ReaderImage = React.memo(function ReaderImage({
             alt={alt}
             idx={idx}
             className={className}
+            showLoadingSkeleton={false}
             onLoad={handleLoaded}
             onError={handleAutoFallback}
           />

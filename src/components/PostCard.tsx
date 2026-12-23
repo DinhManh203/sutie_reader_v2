@@ -136,6 +136,8 @@ export const PostCard = React.memo(function PostCard({ post, onDelete, onUpdate,
   const [imgError, setImgError] = useState(false);
   const [isRetrying, setIsRetrying] = useState(false);
   const retryCountRef = useRef(0);
+  const retryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const manualRetryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   if (prevInitialThumbSrc !== initialThumbSrc) {
     setPrevInitialThumbSrc(initialThumbSrc);
@@ -148,11 +150,19 @@ export const PostCard = React.memo(function PostCard({ post, onDelete, onUpdate,
     retryCountRef.current = 0;
   }, [initialThumbSrc]);
 
+  useEffect(() => {
+    return () => {
+      if (retryTimerRef.current) clearTimeout(retryTimerRef.current);
+      if (manualRetryTimerRef.current) clearTimeout(manualRetryTimerRef.current);
+    };
+  }, []);
+
   const handleImageError = useCallback(() => {
     if (retryCountRef.current < 2) {
       retryCountRef.current += 1;
       setIsRetrying(true);
-      setTimeout(() => {
+      if (retryTimerRef.current) clearTimeout(retryTimerRef.current);
+      retryTimerRef.current = setTimeout(() => {
         const fileId = extractDriveImageId(post.images?.[0] || '');
         if (fileId) {
           setThumbSrc(`/api/image/${encodeURIComponent(fileId)}.webp?v=2&thumb=1&retry=${retryCountRef.current}&t=${Date.now()}`);
@@ -178,7 +188,8 @@ export const PostCard = React.memo(function PostCard({ post, onDelete, onUpdate,
     } else {
       setThumbSrc((prev) => `${prev}${prev.includes('?') ? '&' : '?'}manual=1&t=${Date.now()}`);
     }
-    setTimeout(() => setIsRetrying(false), 500);
+    if (manualRetryTimerRef.current) clearTimeout(manualRetryTimerRef.current);
+    manualRetryTimerRef.current = setTimeout(() => setIsRetrying(false), 500);
   }, [post.images]);
 
   useEffect(() => {

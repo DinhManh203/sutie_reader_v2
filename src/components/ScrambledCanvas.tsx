@@ -12,6 +12,7 @@ interface ScrambledCanvasProps {
   alt?: string;
   idx?: number;
   className?: string;
+  showLoadingSkeleton?: boolean;
   onLoad?: () => void;
   onError?: () => void;
 }
@@ -23,11 +24,13 @@ export const ScrambledCanvas = React.memo(function ScrambledCanvas({
   cols = 8,
   idx = 0,
   className = 'w-full h-auto block select-none',
+  showLoadingSkeleton = true,
   onLoad,
   onError,
 }: ScrambledCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const rawImgRef = useRef<HTMLImageElement | null>(null);
+  const loadGenRef = useRef(0);
   const [status, setStatus] = useState<'loading' | 'loaded' | 'error'>('loading');
   const [isRetrying, setIsRetrying] = useState(false);
 
@@ -106,7 +109,7 @@ export const ScrambledCanvas = React.memo(function ScrambledCanvas({
   }, [rows, cols, seedKey]);
 
   useEffect(() => {
-    let cancelled = false;
+    const gen = ++loadGenRef.current;
     const canvas = canvasRef.current;
     setStatus('loading');
     const img = new window.Image();
@@ -116,12 +119,12 @@ export const ScrambledCanvas = React.memo(function ScrambledCanvas({
     rawImgRef.current = img;
 
     img.onload = () => {
-      if (cancelled) return;
+      if (loadGenRef.current !== gen) return;
       drawReconstructedImage();
     };
 
     img.onerror = () => {
-      if (cancelled) return;
+      if (loadGenRef.current !== gen) return;
       setStatus('error');
       onErrorRef.current?.();
     };
@@ -129,19 +132,26 @@ export const ScrambledCanvas = React.memo(function ScrambledCanvas({
     img.src = src;
 
     return () => {
-      cancelled = true;
-      img.onload = null;
-      img.onerror = null;
+      loadGenRef.current += 1;
+      if (rawImgRef.current) {
+        rawImgRef.current.onload = null;
+        rawImgRef.current.onerror = null;
+        rawImgRef.current = null;
+      }
       // Giải phóng GPU VRAM và bộ nhớ Canvas lập tức khi unmount
       if (canvas) {
         canvas.width = 0;
         canvas.height = 0;
       }
-      rawImgRef.current = null;
     };
   }, [src, drawReconstructedImage]);
 
   const handleRetry = () => {
+    const gen = ++loadGenRef.current;
+    if (rawImgRef.current) {
+      rawImgRef.current.onload = null;
+      rawImgRef.current.onerror = null;
+    }
     setIsRetrying(true);
     setStatus('loading');
     const freshSrc = `${src}${src.includes('?') ? '&' : '?'}t=${Date.now()}`;
@@ -152,10 +162,12 @@ export const ScrambledCanvas = React.memo(function ScrambledCanvas({
     rawImgRef.current = img;
 
     img.onload = () => {
+      if (loadGenRef.current !== gen) return;
       drawReconstructedImage();
       setIsRetrying(false);
     };
     img.onerror = () => {
+      if (loadGenRef.current !== gen) return;
       setStatus('error');
       setIsRetrying(false);
     };
@@ -169,10 +181,10 @@ export const ScrambledCanvas = React.memo(function ScrambledCanvas({
       }`}
       onContextMenu={(e) => e.preventDefault()}
     >
-      {/* Loading Skeleton */}
-      {status === 'loading' && (
-        <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-card/40 backdrop-blur-xs text-muted-foreground animate-pulse z-10">
-          <ImageIcon className="w-8 h-8 opacity-40 animate-bounce" />
+      {/* Loading Skeleton (tắt khi lồng trong ReaderImage để tránh vẽ trùng 2 lớp) */}
+      {showLoadingSkeleton && status === 'loading' && (
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-muted/20 text-muted-foreground animate-pulse z-10">
+          <ImageIcon className="w-8 h-8 opacity-40" />
           <span className="text-xs font-medium opacity-60">
             Đang tải trang {idx + 1}...
           </span>

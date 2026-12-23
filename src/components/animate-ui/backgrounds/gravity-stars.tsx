@@ -66,6 +66,7 @@ function GravityStarsBackgroundContent({
   const containerRef = React.useRef<HTMLDivElement | null>(null);
   React.useImperativeHandle(ref, () => containerRef.current as HTMLDivElement);
   const canvasRef = React.useRef<HTMLCanvasElement | null>(null);
+  const canvasRectRef = React.useRef<{ left: number; top: number }>({ left: 0, top: 0 });
   const starsRef = React.useRef<Particle[]>([]);
   const mouseRef = React.useRef<{ x: number; y: number }>({ x: -9999, y: -9999 });
 
@@ -109,9 +110,51 @@ function GravityStarsBackgroundContent({
     let width = 0;
     let height = 0;
     let dpr = 1;
+    let isCompact = false;
     let color = '#ffffff';
+    let glowSprite: HTMLCanvasElement | null = null;
     let running = false;
     let frameId = 0;
+
+    // Tạo sprite hào quang một lần khi đổi màu để tránh ctx.shadowBlur phần mềm mỗi khung hình
+    const buildGlowSprite = (cssColor: string) => {
+      const probe = document.createElement('canvas');
+      probe.width = 1;
+      probe.height = 1;
+      const pCtx = probe.getContext('2d');
+      let r = 255;
+      let g = 255;
+      let b = 255;
+      if (pCtx) {
+        pCtx.fillStyle = cssColor;
+        pCtx.fillRect(0, 0, 1, 1);
+        const data = pCtx.getImageData(0, 0, 1, 1).data;
+        r = data[0] ?? 255;
+        g = data[1] ?? 255;
+        b = data[2] ?? 255;
+      }
+
+      const size = 64;
+      const half = size / 2;
+      const sprite = document.createElement('canvas');
+      sprite.width = size;
+      sprite.height = size;
+      const sCtx = sprite.getContext('2d');
+      if (sCtx) {
+        const grad = sCtx.createRadialGradient(half, half, 0, half, half, half);
+        grad.addColorStop(0, `rgba(${r}, ${g}, ${b}, 0.95)`);
+        grad.addColorStop(0.28, `rgba(${r}, ${g}, ${b}, 0.4)`);
+        grad.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0)`);
+        sCtx.fillStyle = grad;
+        sCtx.fillRect(0, 0, size, size);
+      }
+      glowSprite = sprite;
+    };
+
+    const getEffectiveStarsCount = () => {
+      const base = optionsRef.current.starsCount;
+      return isCompact ? Math.max(24, Math.floor(base * 0.5)) : base;
+    };
 
     const createStar = (): Particle => {
       const { movementSpeed, starsSize, starsOpacity } = optionsRef.current;
@@ -134,27 +177,39 @@ function GravityStarsBackgroundContent({
     const draw = () => {
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, canvas.width, canvas.height);
-      ctx.save();
-      ctx.shadowColor = color;
-      ctx.fillStyle = color;
       const { glowIntensity } = optionsRef.current;
-      let shadowBlur = -1;
-      for (const p of starsRef.current) {
-        const blur = glowIntensity * (p.glowMultiplier || 1) * 2;
-        if (blur !== shadowBlur) {
-          ctx.shadowBlur = blur;
-          shadowBlur = blur;
+      const sprite = glowSprite;
+
+      if (sprite && glowIntensity > 0) {
+        for (const p of starsRef.current) {
+          const haloRadius = (p.size + glowIntensity * (p.glowMultiplier || 1) * 1.4) * dpr;
+          ctx.globalAlpha = p.opacity * 0.55;
+          ctx.drawImage(
+            sprite,
+            p.x * dpr - haloRadius,
+            p.y * dpr - haloRadius,
+            haloRadius * 2,
+            haloRadius * 2,
+          );
         }
+      }
+
+      ctx.fillStyle = color;
+      for (const p of starsRef.current) {
         ctx.globalAlpha = p.opacity;
         ctx.beginPath();
         ctx.arc(p.x * dpr, p.y * dpr, p.size * dpr, 0, Math.PI * 2);
         ctx.fill();
       }
-      ctx.restore();
+      ctx.globalAlpha = 1;
     };
 
     const readColor = () => {
-      color = getComputedStyle(container).color || '#ffffff';
+      const nextColor = getComputedStyle(container).color || '#ffffff';
+      if (nextColor !== color || !glowSprite) {
+        color = nextColor;
+        buildGlowSprite(color);
+      }
       if (!running) draw();
     };
 
@@ -174,7 +229,7 @@ function GravityStarsBackgroundContent({
 
     const createStars = () => {
       starsRef.current = Array.from(
-        { length: optionsRef.current.starsCount },
+        { length: getEffectiveStarsCount() },
         createStar,
       );
       retuneStars();
@@ -182,17 +237,27 @@ function GravityStarsBackgroundContent({
 
     const resize = () => {
       const rect = container.getBoundingClientRect();
-      const nextDpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 2));
+      canvasRectRef.current = { left: rect.left, top: rect.top };
+      const nextIsCompact =
+        window.matchMedia('(pointer: coarse)').matches || rect.width < 640;
+      const maxDpr = nextIsCompact ? 1.5 : 2;
+      const nextDpr = Math.max(1, Math.min(window.devicePixelRatio || 1, maxDpr));
       const sizeChanged = rect.width !== width || rect.height !== height;
-      if (!sizeChanged && nextDpr === dpr && starsRef.current.length > 0)
+      const densityChanged = nextIsCompact !== isCompact;
+      if (!sizeChanged && !densityChanged && nextDpr === dpr && starsRef.current.length > 0)
         return;
       width = rect.width;
       height = rect.height;
       dpr = nextDpr;
+      isCompact = nextIsCompact;
       canvas.width = Math.max(1, Math.floor(width * dpr));
       canvas.height = Math.max(1, Math.floor(height * dpr));
-      color = getComputedStyle(container).color || '#ffffff';
-      if (starsRef.current.length === 0) {
+      const nextColor = getComputedStyle(container).color || '#ffffff';
+      if (nextColor !== color || !glowSprite) {
+        color = nextColor;
+        buildGlowSprite(color);
+      }
+      if (starsRef.current.length === 0 || densityChanged) {
         createStars();
       } else if (width > 0 && height > 0) {
         for (const p of starsRef.current) {
@@ -402,9 +467,7 @@ function GravityStarsBackgroundContent({
   React.useEffect(() => {
     if (!globalPointer) return;
     const handleWindowPointerMove = (e: PointerEvent) => {
-      const canvas = canvasRef.current;
-      if (!canvas) return;
-      const rect = canvas.getBoundingClientRect();
+      const rect = canvasRectRef.current;
       mouseRef.current = {
         x: e.clientX - rect.left,
         y: e.clientY - rect.top,
@@ -424,9 +487,7 @@ function GravityStarsBackgroundContent({
   }, [globalPointer]);
 
   const handlePointerMove = (e: React.MouseEvent | React.TouchEvent) => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const rect = canvas.getBoundingClientRect();
+    const rect = canvasRectRef.current;
     const point = 'touches' in e ? e.touches[0] : e;
     if (!point) return;
     mouseRef.current = {

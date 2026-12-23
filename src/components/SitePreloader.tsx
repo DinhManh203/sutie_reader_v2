@@ -2,11 +2,18 @@
 
 import React, { useState, useEffect } from 'react';
 import Image from 'next/image';
+import dynamic from 'next/dynamic';
+import { usePathname } from 'next/navigation';
 import { useAuth } from '@/providers/AuthContext';
 import { usePreloader } from '@/providers/PreloaderContext';
 import { useTheme } from 'next-themes';
 import { motion, AnimatePresence } from 'motion/react';
-import { SakugaProgressBar } from '@/components/SakugaProgressBar';
+
+// Tải lười SakugaProgressBar (canvas VFX ~32KB source) để không nằm trong root bundle của mọi trang
+const SakugaProgressBar = dynamic(
+  () => import('@/components/SakugaProgressBar').then((m) => ({ default: m.SakugaProgressBar })),
+  { ssr: false }
+);
 
 const STICKER_FRAMES = [
   '/images_welcome/sticker_vuive.webp',
@@ -17,6 +24,8 @@ const BUBBLE_IMAGE = '/bubblechat_images/bubble_chat.webp';
 const PRELOADER_SEEN_KEY = 'lubu:preloader-seen';
 
 export function SitePreloader() {
+  const pathname = usePathname();
+  const isHome = pathname === '/';
   const { isLoading: isAuthLoading } = useAuth();
   const { finishPreloader } = usePreloader();
   const { resolvedTheme } = useTheme();
@@ -25,10 +34,14 @@ export function SitePreloader() {
   const [progress, setProgress] = useState(0);
   const [showBubble, setShowBubble] = useState(false);
   const [isFading, setIsFading] = useState(false);
-  const [isMounted, setIsMounted] = useState(true);
+  const [isMounted, setIsMounted] = useState(isHome);
 
-  // Lần tải lại trong cùng phiên: đóng màn hình chờ ngay, không bắt người dùng chờ lại
+  // Chỉ hiển thị màn hình chờ ở lần đầu vào trang chủ; các route khác bỏ qua để không chặn LCP
   useEffect(() => {
+    if (!isHome) {
+      finishPreloader();
+      return;
+    }
     let seen = false;
     try {
       seen = sessionStorage.getItem(PRELOADER_SEEN_KEY) === '1';
@@ -41,36 +54,29 @@ export function SitePreloader() {
       finishPreloader();
     });
     return () => cancelAnimationFrame(frame);
-  }, [finishPreloader]);
+  }, [isHome, finishPreloader]);
 
-  // Kích hoạt bong bóng chat xuất hiện sau 300ms
+  // Kích hoạt bong bóng chat xuất hiện sau 200ms
   useEffect(() => {
+    if (!isHome || !isMounted) return;
     const timer = setTimeout(() => {
       setShowBubble(true);
-    }, 300);
+    }, 200);
     return () => clearTimeout(timer);
-  }, []);
+  }, [isHome, isMounted]);
 
-  // 1. Tải trước (preload) cả ảnh sticker và bubble chat vào bộ nhớ đệm
+  // 1. Chuyển đổi khung hình chậm rãi, êm dịu (750ms mỗi ảnh)
   useEffect(() => {
-    [...STICKER_FRAMES, BUBBLE_IMAGE].forEach((src) => {
-      const img = new window.Image();
-      img.src = src;
-    });
-  }, []);
-
-  // 2. Chuyển đổi khung hình chậm rãi, êm dịu (750ms mỗi ảnh)
-  useEffect(() => {
-    if (!isMounted) return;
+    if (!isHome || !isMounted) return;
     const interval = setInterval(() => {
       setFrameIndex((prev) => (prev === 0 ? 1 : 0));
     }, 750);
     return () => clearInterval(interval);
-  }, [isMounted]);
+  }, [isHome, isMounted]);
 
-  // 3. Khóa cuộn trang khi preloader đang hiển thị
+  // 2. Khóa cuộn trang khi preloader đang hiển thị
   useEffect(() => {
-    if (isMounted && !isFading) {
+    if (isHome && isMounted && !isFading) {
       document.body.style.overflow = 'hidden';
     } else {
       document.body.style.overflow = '';
@@ -78,10 +84,11 @@ export function SitePreloader() {
     return () => {
       document.body.style.overflow = '';
     };
-  }, [isMounted, isFading]);
+  }, [isHome, isMounted, isFading]);
 
-  // 4. Theo dõi tiến trình tải tài nguyên, font, auth và window load
+  // 3. Theo dõi tiến trình tải tài nguyên, font, auth và window load
   useEffect(() => {
+    if (!isHome || !isMounted) return;
     let windowLoaded = typeof document !== 'undefined' && document.readyState === 'complete';
     let fontsLoaded = false;
 
@@ -106,7 +113,7 @@ export function SitePreloader() {
     }
 
     const startTime = Date.now();
-    const minDuration = 1200; // Đủ để thấy bong bóng chat nảy lên, không bắt người dùng chờ lâu
+    const minDuration = 800; // Đủ để thấy bong bóng chat nảy lên, không bắt người dùng chờ lâu
 
     const timer = setInterval(() => {
       const elapsed = Date.now() - startTime;
@@ -137,9 +144,9 @@ export function SitePreloader() {
       clearInterval(timer);
       window.removeEventListener('load', checkWindowLoad);
     };
-  }, [isAuthLoading]);
+  }, [isHome, isMounted, isAuthLoading]);
 
-  // 5. Kết thúc preloader khi hoạt ảnh "ドン!" và chúc mừng hoàn tất trọn vẹn
+  // 4. Kết thúc preloader khi hoạt ảnh "ドン!" và chúc mừng hoàn tất trọn vẹn
   const handleProgressDone = React.useCallback(() => {
     try {
       sessionStorage.setItem(PRELOADER_SEEN_KEY, '1');
@@ -156,14 +163,14 @@ export function SitePreloader() {
 
   // Fallback an toàn: nếu sau khi đạt 100% mà 2s chưa hoàn tất thì tự động đóng
   useEffect(() => {
-    if (progress < 100) return;
+    if (!isHome || progress < 100) return;
     const safetyTimer = setTimeout(() => {
       handleProgressDone();
     }, 2000);
     return () => clearTimeout(safetyTimer);
-  }, [progress, handleProgressDone]);
+  }, [isHome, progress, handleProgressDone]);
 
-  if (!isMounted) return null;
+  if (!isHome || !isMounted) return null;
 
   return (
     <div
@@ -200,8 +207,8 @@ export function SitePreloader() {
                   <Image
                     src={BUBBLE_IMAGE}
                     alt="Bong bóng chat"
-                    width={640}
-                    height={640}
+                    width={480}
+                    height={480}
                     priority
                     className="w-full h-full object-contain filter drop-shadow-[0_8px_20px_rgba(0,0,0,0.12)]"
                     unoptimized

@@ -104,10 +104,10 @@ function UnlockForm() {
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center relative overflow-hidden p-4 select-none touch-manipulation">
-      {/* Ambient background glows - hardware accelerated for smooth 60/120fps */}
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[400px] sm:w-[500px] h-[400px] sm:h-[500px] bg-primary/10 rounded-full blur-[80px] pointer-events-none transform-gpu" />
-      <div className="absolute top-0 right-0 w-[250px] sm:w-[300px] h-[250px] sm:h-[300px] bg-blue-500/10 rounded-full blur-[60px] pointer-events-none transform-gpu" />
-      <div className="absolute bottom-0 left-0 w-[300px] sm:w-[400px] h-[300px] sm:h-[400px] bg-purple-500/10 rounded-full blur-[70px] pointer-events-none transform-gpu" />
+      {/* Ambient background glows bằng radial-gradient (tránh GPU blur rasterization nặng trên mobile) */}
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[560px] sm:w-[680px] h-[560px] sm:h-[680px] bg-[radial-gradient(circle,color-mix(in_oklab,var(--primary)_14%,transparent)_0%,transparent_68%)] pointer-events-none" aria-hidden="true" />
+      <div className="absolute -top-12 -right-12 w-[360px] sm:w-[440px] h-[360px] sm:h-[440px] bg-[radial-gradient(circle,rgb(59_130_246/0.12)_0%,transparent_68%)] pointer-events-none" aria-hidden="true" />
+      <div className="absolute -bottom-16 -left-16 w-[420px] sm:w-[520px] h-[420px] sm:h-[520px] bg-[radial-gradient(circle,rgb(168_85_247/0.12)_0%,transparent_68%)] pointer-events-none" aria-hidden="true" />
 
       <motion.div 
         initial={{ opacity: 0, y: 15 }}

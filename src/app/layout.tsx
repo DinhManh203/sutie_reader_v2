@@ -10,7 +10,7 @@ import { GooeyToastProvider } from "@/components/GooeyToastProvider";
 import { DevPointerCaptureGuard } from "@/components/DevPointerCaptureGuard";
 import { DevToolsProtection } from "@/components/DevToolsProtection";
 import { ServiceWorkerRegistration } from "@/components/ServiceWorkerRegistration";
-import { GravityStarsBackground } from "@/components/animate-ui/backgrounds/gravity-stars";
+import { RouteAwareStars } from "@/components/RouteAwareStars";
 import "./globals.css";
 import { cn } from "@/lib/utils";
 import { SpeedInsights } from "@vercel/speed-insights/next";
@@ -58,10 +58,11 @@ export const metadata: Metadata = {
   icons: {
     icon: [
       { url: "/favicon.ico" },
-      { url: "/logo.png", type: "image/png" },
+      { url: "/icon-32.png", sizes: "32x32", type: "image/png" },
+      { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
     ],
     shortcut: "/favicon.ico",
-    apple: "/logo.png",
+    apple: { url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
   },
   openGraph: {
     type: "website",
@@ -122,25 +123,7 @@ export default async function RootLayout({
         >
           Bỏ qua điều hướng, đến nội dung chính
         </a>
-        <div
-          className="fixed inset-0 pointer-events-none z-0 overflow-hidden"
-          aria-hidden="true"
-        >
-          <GravityStarsBackground
-            globalPointer
-            starsCount={70}
-            starsSize={1.8}
-            starsOpacity={0.65}
-            glowIntensity={8}
-            glowAnimation="ease"
-            movementSpeed={0.25}
-            mouseInfluence={120}
-            mouseGravity="attract"
-            gravityStrength={60}
-            className="text-foreground/80 dark:text-foreground/90"
-          />
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-background/0 via-background/0 to-background/35 dark:to-background/55" />
-        </div>
+        <RouteAwareStars />
         <Providers initialUser={initialUser}>
           <UploadProgressProvider>
             <SmoothScrollProvider>

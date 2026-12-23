@@ -42,9 +42,7 @@ function scheduleTrimCache(cache, maxEntries) {
         const keys = await cache.keys();
         if (keys.length > maxEntries) {
           const deleteCount = keys.length - maxEntries;
-          for (let i = 0; i < deleteCount; i++) {
-            await cache.delete(keys[i]);
-          }
+          await Promise.all(keys.slice(0, deleteCount).map((key) => cache.delete(key)));
         }
       }
     } catch {

@@ -1,9 +1,10 @@
 import type { Metadata } from 'next';
+import { cache } from 'react';
 import { getSiteUrl } from '@/lib/siteUrl';
 import { connectDB } from '@/lib/db';
 import { Post } from '@/models/Post';
 import { ObjectId } from 'mongodb';
-import { getPostChapters, protectedImageUrl, getOptimizedImageUrl } from '@/lib/utils';
+import { protectedImageUrl, type NormalizedPostChapter } from '@/lib/utils';
 import PostDetailClient from './PostDetailClient';
 import { notFound } from 'next/navigation';
 import { getCurrentUser } from '@/lib/server-auth';
@@ -14,21 +15,124 @@ export const dynamic = 'force-dynamic';
 
 const SITE_NAME = 'Lubu Corp';
 
+type RawSummaryChapter = {
+  _id?: { toString: () => string } | string;
+  title?: string;
+  chapterNumber?: number;
+  content?: string;
+  translator?: string;
+  accessType?: 'inherit' | 'restricted' | 'public';
+  sharedWith?: PostShareLike[];
+  imageCount?: number;
+};
+
+type PostSummaryDoc = {
+  _id?: { toString: () => string } | string;
+  title?: string;
+  description?: string;
+  author?: string;
+  translator?: string;
+  tags?: string[];
+  accessType?: 'restricted' | 'public';
+  sharedWith?: PostShareLike[];
+  accessedUsers?: PostAccessedLike[];
+  content?: string;
+  legacyImageCount?: number;
+  chapters?: RawSummaryChapter[];
+  createdAt?: Date | string;
+  updatedAt?: Date | string;
+};
+
+/**
+ * Dùng chung 1 truy vấn nhẹ qua React.cache() giữa generateMetadata() và PostPage,
+ * chỉ lấy `$size` của mảng ảnh từng chương (không kéo hàng trăm URL ảnh của các chương chưa mở).
+ */
+const getPostSummary = cache(async (id: string): Promise<PostSummaryDoc | null> => {
+  if (!ObjectId.isValid(id)) return null;
+  await connectDB();
+  const rows = await Post.aggregate([
+    { $match: { _id: new ObjectId(id) } },
+    { $limit: 1 },
+    {
+      $project: {
+        title: 1,
+        description: 1,
+        author: 1,
+        translator: 1,
+        tags: 1,
+        accessType: 1,
+        sharedWith: 1,
+        accessedUsers: 1,
+        content: 1,
+        legacyImageCount: { $size: { $ifNull: ['$images', []] } },
+        createdAt: 1,
+        updatedAt: 1,
+        chapters: {
+          $map: {
+            input: { $ifNull: ['$chapters', []] },
+            as: 'c',
+            in: {
+              _id: '$$c._id',
+              title: '$$c.title',
+              chapterNumber: '$$c.chapterNumber',
+              content: '$$c.content',
+              translator: '$$c.translator',
+              accessType: '$$c.accessType',
+              sharedWith: '$$c.sharedWith',
+              imageCount: { $size: { $ifNull: ['$$c.images', []] } },
+            },
+          },
+        },
+      },
+    },
+  ]);
+  return (rows[0] as PostSummaryDoc | undefined) ?? null;
+});
+
+async function fetchInitialChapterImages(
+  postId: string,
+  hasStructuredChapters: boolean,
+  chapter: { _id?: string; chapterNumber: number }
+): Promise<string[]> {
+  if (!hasStructuredChapters) {
+    const doc = await Post.findById(postId).select('images').lean<{ images?: unknown } | null>();
+    return Array.isArray(doc?.images) ? doc.images.filter((v): v is string => typeof v === 'string' && Boolean(v)) : [];
+  }
+
+  const chapterObjectId = chapter._id && ObjectId.isValid(chapter._id) ? new ObjectId(chapter._id) : null;
+  const rows = await Post.aggregate<{ images?: unknown }>([
+    { $match: { _id: new ObjectId(postId) } },
+    { $limit: 1 },
+    {
+      $project: {
+        matched: {
+          $filter: {
+            input: { $ifNull: ['$chapters', []] },
+            as: 'c',
+            cond: chapterObjectId
+              ? { $eq: ['$$c._id', chapterObjectId] }
+              : { $eq: ['$$c.chapterNumber', chapter.chapterNumber] },
+          },
+        },
+      },
+    },
+    {
+      $project: {
+        images: { $ifNull: [{ $arrayElemAt: ['$matched.images', 0] }, []] },
+      },
+    },
+  ]);
+  const raw = rows[0]?.images;
+  return Array.isArray(raw) ? raw.filter((v): v is string => typeof v === 'string' && Boolean(v)) : [];
+}
+
 export async function generateMetadata({
   params,
 }: {
   params: Promise<{ id: string }>;
 }): Promise<Metadata> {
   const { id } = await params;
-
-  if (!ObjectId.isValid(id)) {
-    return { title: SITE_NAME };
-  }
-
-  await connectDB();
-  const post = await Post.findById(id)
-    .select('title description accessType sharedWith chapters.accessType chapters.sharedWith')
-    .lean();
+  const post = await getPostSummary(id);
 
   if (!post) {
     return { title: SITE_NAME };
@@ -78,12 +182,13 @@ export async function generateMetadata({
 
 type PostShareLike = {
   email: string;
-  userId?: { toString: () => string };
+  userId?: { toString: () => string } | string;
   role?: string;
+  addedAt?: Date | string;
 };
 
 type PostAccessedLike = {
-  userId?: { toString: () => string };
+  userId?: { toString: () => string } | string;
   email: string;
   name?: string;
   avatar?: string;
@@ -91,43 +196,64 @@ type PostAccessedLike = {
   lastAccessedAt?: Date | string;
 };
 
-type PostDocLike = {
-  _id?: { toString: () => string } | string;
-  title?: string;
-  description?: string;
-  author?: string;
-  translator?: string;
-  tags?: string[];
-  accessType?: 'restricted' | 'public';
-  sharedWith?: PostShareLike[];
-  accessedUsers?: PostAccessedLike[];
-  chapters?: unknown;
-  content?: unknown;
-  images?: unknown;
-  createdAt?: Date | string;
-  updatedAt?: Date | string;
-  toObject?: () => PostDocLike;
-  [key: string]: unknown;
+type SummaryChapterNormalized = Omit<NormalizedPostChapter, 'images'> & {
+  imageCount: number;
 };
 
-function toPlainPost(postDoc: unknown): PostDocLike {
-  if (postDoc && typeof postDoc === 'object') {
-    const doc = postDoc as PostDocLike;
-    if (typeof doc.toObject === 'function') {
-      return doc.toObject();
-    }
-    return doc;
-  }
-  return {};
-}
+function serializePostSummary(post: PostSummaryDoc) {
+  const rawChapters = Array.isArray(post.chapters) ? post.chapters : [];
+  const hasStructuredChapters = rawChapters.length > 0;
 
-function serializePost(postDoc: unknown) {
-  const post = toPlainPost(postDoc);
-  const chapters = getPostChapters(post);
+  const chapters: SummaryChapterNormalized[] = hasStructuredChapters
+    ? rawChapters
+        .map((chapter, index) => {
+          const rawNumber =
+            typeof chapter.chapterNumber === 'number' && Number.isFinite(chapter.chapterNumber)
+              ? Math.floor(chapter.chapterNumber)
+              : index + 1;
+          const chapterNumber = rawNumber > 0 ? rawNumber : index + 1;
+          return {
+            ...(chapter._id ? { _id: chapter._id.toString() } : {}),
+            title:
+              typeof chapter.title === 'string' && chapter.title.trim()
+                ? chapter.title.trim()
+                : `Chương ${chapterNumber}`,
+            chapterNumber,
+            content: typeof chapter.content === 'string' ? chapter.content : '',
+            translator:
+              typeof chapter.translator === 'string' && chapter.translator.trim()
+                ? chapter.translator.trim()
+                : typeof post.translator === 'string' && post.translator.trim()
+                  ? post.translator.trim()
+                  : '',
+            accessType: chapter.accessType || 'inherit',
+            sharedWith: Array.isArray(chapter.sharedWith)
+              ? chapter.sharedWith.map((s) => ({
+                  email: typeof s?.email === 'string' ? s.email.trim() : '',
+                  userId: s?.userId ? String(s.userId) : undefined,
+                  role: 'viewer' as const,
+                  addedAt: s?.addedAt instanceof Date ? s.addedAt : undefined,
+                }))
+              : [],
+            imageCount: typeof chapter.imageCount === 'number' ? chapter.imageCount : 0,
+          };
+        })
+        .sort((a, b) => a.chapterNumber - b.chapterNumber)
+    : [
+        {
+          title: 'Oneshot',
+          chapterNumber: 1,
+          content: typeof post.content === 'string' ? post.content : '',
+          translator: typeof post.translator === 'string' ? post.translator.trim() : '',
+          accessType: 'inherit' as const,
+          sharedWith: [],
+          imageCount: typeof post.legacyImageCount === 'number' ? post.legacyImageCount : 0,
+        },
+      ];
+
   const firstChapter = chapters[0];
 
   return {
-    ...post,
     _id: post._id?.toString() || '',
     title: post.title || '',
     description: post.description || '',
@@ -152,10 +278,10 @@ function serializePost(postDoc: unknown) {
           lastAccessedAt: u.lastAccessedAt instanceof Date ? u.lastAccessedAt.toISOString() : u.lastAccessedAt,
         }))
       : [],
+    hasStructuredChapters,
     chapters,
     chapterCount: chapters.length,
     content: firstChapter?.content || '',
-    images: firstChapter?.images || [],
     createdAt: post.createdAt instanceof Date ? post.createdAt.toISOString() : post.createdAt || '',
     updatedAt: post.updatedAt instanceof Date ? post.updatedAt.toISOString() : post.updatedAt || '',
   };
@@ -171,30 +297,13 @@ export default async function PostPage({
   const { id } = await params;
   const resolvedSearchParams = searchParams ? await searchParams : undefined;
   const requestedChapterNum = resolvedSearchParams?.chapter ? parseInt(resolvedSearchParams.chapter, 10) : undefined;
-  
-  if (!ObjectId.isValid(id)) {
-    return notFound();
-  }
 
-  await connectDB();
-  const post = await Post.findById(id).lean();
+  const post = await getPostSummary(id);
   if (!post) {
     return notFound();
   }
 
-  const serialized = serializePost(post);
-
-  if (serialized.images) {
-    serialized.images = serialized.images.map(getOptimizedImageUrl);
-  }
-  if (Array.isArray(serialized.chapters)) {
-    serialized.chapters = serialized.chapters.map((chapter) => ({
-      ...chapter,
-      images: (chapter.images || []).map((img: string) => protectedImageUrl(img, id)),
-    }));
-  }
-
-
+  const serialized = serializePostSummary(post);
   const user = await getCurrentUser();
 
   // Khớp với GET /api/posts/[id]: người chưa có quyền xem truyện không nhận bất kỳ thông tin nào về truyện
@@ -273,9 +382,20 @@ export default async function PostPage({
   const firstUnlockedIndex = allChapters.findIndex((c) => canViewChapter(user, serialized, c).allowed);
   const initialChapterIdx = requestedIndex >= 0 ? requestedIndex : Math.max(firstUnlockedIndex, 0);
 
+  // Chỉ nạp danh sách ảnh của đúng chương mở đầu tiên từ MongoDB
+  const initialChapter = allChapters[initialChapterIdx];
+  const initialChapterAllowed = initialChapter
+    ? canViewChapter(user, serialized as unknown as PostContext, initialChapter).allowed
+    : false;
+  const initialChapterRawImages =
+    initialChapter && initialChapterAllowed && initialChapter.imageCount > 0
+      ? await fetchInitialChapterImages(id, serialized.hasStructuredChapters, initialChapter)
+      : [];
+  const initialChapterImages = initialChapterRawImages.map((img: string) => protectedImageUrl(img, id));
+
   // Lọc dữ liệu chương an toàn theo từng chương (Phương án 2)
   const safeChapters = allChapters.map((ch, idx) => {
-    const chDecision = canViewChapter(user, serialized, ch);
+    const chDecision = canViewChapter(user, serialized as unknown as PostContext, ch);
     const translator = ch.translator || serialized.translator || '';
 
     if (!chDecision.allowed) {
@@ -320,14 +440,14 @@ export default async function PostPage({
       content: ch.content || '',
       ...(idx === initialChapterIdx
         ? {
-            images: (ch.images || []).map((img: string) => protectedImageUrl(img, id)),
-            imageCount: (ch.images || []).length,
+            images: initialChapterImages,
+            imageCount: initialChapterImages.length,
             imagesLoaded: true,
           }
         : {
             images: [] as string[],
-            imageCount: (ch.images || []).length,
-            imagesLoaded: (ch.images || []).length === 0,
+            imageCount: ch.imageCount,
+            imagesLoaded: ch.imageCount === 0,
           }),
     };
   });

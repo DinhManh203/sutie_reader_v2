@@ -97,6 +97,7 @@ const nextConfig: NextConfig = {
   },
 
   async headers() {
+    const staticAssetCache = { key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=604800' };
     return [
       {
         source: '/(.*)',
@@ -108,6 +109,20 @@ const nextConfig: NextConfig = {
           { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), browsing-topics=()' },
           { key: 'Content-Security-Policy', value: contentSecurityPolicy },
         ],
+      },
+      {
+        source: '/fonts/:path*',
+        headers: [
+          { key: 'Cache-Control', value: 'public, max-age=31536000, immutable' },
+        ],
+      },
+      {
+        source: '/(images_welcome|images_login|bubblechat_images|donate|blurImg)/:path*',
+        headers: [staticAssetCache],
+      },
+      {
+        source: '/(icon-32.png|icon-192.png|apple-touch-icon.png|favicon.ico|logo.png)',
+        headers: [staticAssetCache],
       },
     ];
   },

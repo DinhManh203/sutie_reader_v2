@@ -1807,8 +1807,8 @@ export function AuthDialog({ open, onOpenChange, initialMode = 'login', showClos
                                             <Image
                                                 src="/images_login/half_head_2_trimmed.webp"
                                                 alt=""
-                                                width={1486}
-                                                height={842}
+                                                width={450}
+                                                height={255}
                                                 sizes="(min-width: 640px) 150px, 130px"
                                                 className="w-full h-auto drop-shadow-[0_4px_10px_rgba(0,0,0,0.35)]"
                                                 draggable={false}

@@ -49,12 +49,12 @@ export default function ContactPage() {
 
   return (
     <div className="min-h-screen text-foreground transition-colors pt-24 pb-0 flex flex-col justify-between relative">
-      <div className="fixed inset-0 pointer-events-none bg-[radial-gradient(var(--primary)_1px,transparent_1px)] opacity-[0.05] z-0 mix-blend-screen" />
+      <div className="fixed inset-0 pointer-events-none bg-[radial-gradient(var(--primary)_1px,transparent_1px)] opacity-[0.05] z-0" aria-hidden="true" />
       
-      {/* Decorative Orbs */}
+      {/* Decorative Orbs (radial-gradient không dùng blur-[120px]) */}
       <div className="absolute inset-0 pointer-events-none overflow-hidden z-0" aria-hidden="true">
         <div className="absolute top-[8%] left-[2%] w-48 h-48 rounded-full border border-primary/10 bg-primary/5 opacity-30 animate-float-y-soft float-y-fast" />
-        <div className="absolute top-[20%] right-[10%] w-72 h-72 rounded-full bg-primary/10 blur-[120px] opacity-20 animate-float-y-soft float-y-slow" />
+        <div className="absolute top-[12%] right-[4%] w-[460px] h-[460px] rounded-full bg-[radial-gradient(circle,color-mix(in_oklab,var(--primary)_16%,transparent)_0%,transparent_70%)] opacity-45 animate-float-y-soft float-y-slow" />
       </div>
 
       <main id="main-content" className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full flex-1 flex flex-col items-center">

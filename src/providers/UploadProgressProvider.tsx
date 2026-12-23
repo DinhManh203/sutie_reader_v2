@@ -1,8 +1,15 @@
 'use client';
 
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo, ReactNode } from 'react';
-import { UploadProgressWidget, UploadProgressState } from '@/components/UploadProgressWidget';
+import dynamic from 'next/dynamic';
+import type { UploadProgressState } from '@/components/UploadProgressWidget';
 import { notifyTelegramStart, notifyTelegramProgress, clearTelegramTask } from '@/lib/telegramClient';
+
+// Chỉ nạp widget tiến trình upload khi thực sự có tác vụ (admin tải ảnh/chương)
+const UploadProgressWidget = dynamic(
+  () => import('@/components/UploadProgressWidget').then((m) => ({ default: m.UploadProgressWidget })),
+  { ssr: false }
+);
 
 let globalTasks: UploadProgressState[] = [];
 let listeners: ((tasks: UploadProgressState[]) => void)[] = [];
@@ -87,7 +94,7 @@ export function UploadProgressProvider({ children }: { children: ReactNode }) {
   return (
     <UploadProgressContext.Provider value={value}>
       {children}
-      <UploadProgressWidget tasks={tasks} onClose={hideProgress} />
+      {tasks.length > 0 && <UploadProgressWidget tasks={tasks} onClose={hideProgress} />}
     </UploadProgressContext.Provider>
   );
 }
