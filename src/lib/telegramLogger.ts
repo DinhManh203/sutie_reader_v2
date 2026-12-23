@@ -1,6 +1,27 @@
 import https from 'https';
 import type { NextRequest } from 'next/server';
+import { after } from 'next/server';
 import { getClientIp } from '@/lib/clientIp';
+
+/**
+ * Đẩy tác vụ gửi Telegram vào `after()` để Vercel giữ container sống đến khi gửi xong
+ * sau khi HTTP response đã trả về; rơi về chạy trực tiếp nếu nằm ngoài request scope (test, Redis listener).
+ */
+function scheduleTelegramTask(task: () => Promise<unknown>): void {
+  try {
+    after(async () => {
+      try {
+        await task();
+      } catch (err) {
+        console.error('[TELEGRAM BACKGROUND FAILED]', err);
+      }
+    });
+  } catch {
+    void task().catch((err) => {
+      console.error('[TELEGRAM BACKGROUND FAILED]', err);
+    });
+  }
+}
 
 /**
  * Lấy cấu hình Telegram từ biến môi trường
@@ -344,7 +365,7 @@ export const logApiError = async ({
       lines.push(`Stack Trace:\n${cleanStack}`);
     }
 
-    await sendTelegramMessage(lines.join('\n'));
+    scheduleTelegramTask(() => sendTelegramMessage(lines.join('\n')));
   } catch (tgError) {
     console.error('[TELEGRAM LOGGER FAILED]', tgError);
   }
@@ -412,7 +433,7 @@ export const logApiAction = async ({
       }
     }
 
-    await sendTelegramMessage(lines.join('\n'));
+    scheduleTelegramTask(() => sendTelegramMessage(lines.join('\n')));
   } catch (tgError) {
     console.error('[TELEGRAM ACTION LOGGER FAILED]', tgError);
   }

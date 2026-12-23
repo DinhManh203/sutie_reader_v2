@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { cookies } from 'next/headers';
+import { after } from 'next/server';
 import { jwtVerify } from 'jose';
 import { cache } from 'react';
 import { createHash } from 'node:crypto';
@@ -159,6 +160,21 @@ function setUserCache(token: string, user: AuthUser | null, ttlMs: number) {
   userMemoryCache.set(token, { user, expiresAt: Date.now() + ttlMs });
 }
 
+function scheduleCacheWrite(task: () => Promise<unknown>): void {
+  try {
+    after(async () => {
+      try {
+        await task();
+      } catch {
+        // redisSet / redisSAdd đã tự ghi cảnh báo khi lỗi
+      }
+    });
+  } catch {
+    // Ngoài phạm vi request của Next.js (vd. test/script) thì chạy trực tiếp
+    void task().catch(() => undefined);
+  }
+}
+
 export const getCurrentUserFromToken = cache(async (token?: string | null): Promise<AuthUser | null> => {
   if (!token) return null;
 
@@ -251,12 +267,12 @@ export const getCurrentUserFromToken = cache(async (token?: string | null): Prom
 
     if (!user || !user.email || !user.role) {
       setUserCache(token, null, 10_000);
-      void redisSet(sessionKey, JSON.stringify({ user: null, cachedAt: queryStartedAt }), 10_000);
+      scheduleCacheWrite(() => redisSet(sessionKey, JSON.stringify({ user: null, cachedAt: queryStartedAt }), 10_000));
       return null;
     }
     if (user.role !== 'admin' && user.isVerified !== true) {
       setUserCache(token, null, 10_000);
-      void redisSet(sessionKey, JSON.stringify({ user: null, cachedAt: queryStartedAt }), 10_000);
+      scheduleCacheWrite(() => redisSet(sessionKey, JSON.stringify({ user: null, cachedAt: queryStartedAt }), 10_000));
       return null;
     }
 
@@ -271,9 +287,14 @@ export const getCurrentUserFromToken = cache(async (token?: string | null): Prom
     if (!(hasRedis && authUser.role === 'admin')) {
       setUserCache(token, authUser, USER_CACHE_TTL_MS);
     }
-    void redisSet(sessionKey, JSON.stringify({ user: authUser, cachedAt: queryStartedAt }), USER_REDIS_TTL_MS);
-    // Chỉ mục user -> khóa phiên: để clearUserCache(userId) xóa đúng các khóa của người đó. Hạn dài hơn hạn của khóa phiên.
-    void redisSAdd(`session:uidx:${authUser.id}`, tokenHash, USER_REDIS_TTL_MS * 5);
+    // Ghi cache phiên trong after() để Vercel không đóng băng container giữa chừng khiến lệnh ghi bị timeout
+    scheduleCacheWrite(() =>
+      Promise.all([
+        redisSet(sessionKey, JSON.stringify({ user: authUser, cachedAt: queryStartedAt }), USER_REDIS_TTL_MS),
+        // Chỉ mục user -> khóa phiên: để clearUserCache(userId) xóa đúng các khóa của người đó. Hạn dài hơn hạn của khóa phiên.
+        redisSAdd(`session:uidx:${authUser.id}`, tokenHash, USER_REDIS_TTL_MS * 5),
+      ])
+    );
     return authUser;
   } catch {
     return null;
