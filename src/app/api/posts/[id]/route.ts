@@ -5,12 +5,12 @@ import { NextRequest, NextResponse, after } from 'next/server';
 import { ObjectId } from 'mongodb';
 import { isAdmin, getAuthUser } from '@/lib/auth';
 import { canViewPost, canViewChapter, type PostContext } from '@/lib/permissions';
-import { getPostChapters, ensureScrambledImageUrl, type NormalizedPostChapter } from '@/lib/utils';
+import { getPostChapters, ensureScrambledImageUrl, sanitizeFileName, type NormalizedPostChapter } from '@/lib/utils';
 import { invalidateApiCache } from '@/lib/api-cache';
 import { signImageUrls } from '@/lib/image-signing';
 import { normalizeImages } from '@/lib/imageUrls';
 import { collectImageIds } from '@/lib/imageIds';
-import { deleteDriveImageFiles } from '@/lib/driveDirect';
+import { deleteDriveImageFiles, planChapterImageRenames, renameDriveImageFiles, type DriveImageRenameItem } from '@/lib/driveDirect';
 import { sendTelegramMessage, formatters, logApiError } from '@/lib/telegram';
 import { updatePostSchema } from '@/lib/validations';
 import { revalidatePath } from 'next/cache';
@@ -775,10 +775,26 @@ export async function PUT(
       updatePayload.description = data.description;
     }
 
-    // So sánh ID ảnh cũ/mới để dọn file mồ côi trên Drive sau khi cập nhật DB thành công
+    // So sánh ID ảnh cũ/mới để dọn file mồ côi và đổi tên file bị dịch chuyển vị trí trên Drive sau khi cập nhật DB thành công
     const oldImageIds = collectImageIds(existingPost.images, existingPost.chapters);
     const nextImageIdSet = new Set(updatePayload.imageIds);
     const candidateRemovedIds = oldImageIds.filter((fileId) => !nextImageIdSet.has(fileId));
+    const sanitizedNextTitle = sanitizeFileName(title) || 'truyen';
+    const imageRenames: DriveImageRenameItem[] = [];
+    for (const nextChap of nextChapters) {
+      const currChap = findMatchingChapter(currentChapters, nextChap);
+      if (!currChap) continue;
+      imageRenames.push(
+        ...planChapterImageRenames({
+          oldImages: currChap.images,
+          nextImages: nextChap.images,
+          sanitizedTitle: sanitizedNextTitle,
+          chapterNumber: nextChap.chapterNumber,
+          chapterNumberChanged: currChap.chapterNumber !== nextChap.chapterNumber,
+        })
+      );
+    }
+    const candidateRenameIds = imageRenames.map((item) => item.fileId);
 
     // So sánh-và-ghi theo updatedAt đã đọc: nếu có tiến trình khác ghi xen giữa (vd. thêm chương) thì không ghi đè mất dữ liệu
     const updated = await Post.findOneAndUpdate({ _id: id, updatedAt: existingPost.updatedAt }, updatePayload, {
@@ -818,15 +834,16 @@ export async function PUT(
     }
 
     // Các tác vụ Google Drive chạy nền qua after() của Next.js
-    if (titleChanged || chapterTitleChanges.length > 0 || candidateRemovedIds.length > 0) {
+    if (titleChanged || chapterTitleChanges.length > 0 || candidateRemovedIds.length > 0 || imageRenames.length > 0) {
       try {
         after(async () => {
-          if (candidateRemovedIds.length > 0) {
+          const candidateCheckIds = [...new Set([...candidateRemovedIds, ...candidateRenameIds])];
+          if (candidateCheckIds.length > 0) {
             try {
               const otherPosts = await Post.find({
                 _id: { $ne: id },
                 $or: [
-                  { imageIds: { $in: candidateRemovedIds } },
+                  { imageIds: { $in: candidateCheckIds } },
                   { imageIds: { $exists: false } },
                 ],
               })
@@ -853,8 +870,16 @@ export async function PUT(
                   `[PUT /api/posts/${id}] Dọn ảnh Drive: deleted=${res.deleted.length}, skipped=${res.skipped.length}, failed=${res.failed.length}`
                 );
               }
+
+              const renamesToApply = imageRenames.filter((item) => !referencedIds.has(item.fileId));
+              if (renamesToApply.length > 0) {
+                const res = await renameDriveImageFiles(renamesToApply);
+                console.log(
+                  `[PUT /api/posts/${id}] Đổi tên ảnh Drive: renamed=${res.renamed.length}, skipped=${res.skipped.length}, failed=${res.failed.length}`
+                );
+              }
             } catch (err) {
-              console.warn('Lỗi khi xóa ảnh cũ trên Google Drive:', err);
+              console.warn('Lỗi khi đồng bộ ảnh cũ trên Google Drive:', err);
             }
           }
 

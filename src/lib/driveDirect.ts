@@ -1,5 +1,6 @@
 import type { drive_v3 } from 'googleapis';
 import { detectImageType, IMAGE_MIME_BY_TYPE } from './imageMagic';
+import { extractDriveImageId } from './utils';
 
 export interface DirectDriveClient {
   files: {
@@ -9,6 +10,10 @@ export interface DirectDriveClient {
     ): Promise<{ data: unknown }>;
     delete?(
       params: { fileId: string; supportsAllDrives: boolean },
+      options?: { signal?: AbortSignal }
+    ): Promise<unknown>;
+    update?(
+      params: { fileId: string; requestBody: { name: string }; supportsAllDrives: boolean },
       options?: { signal?: AbortSignal }
     ): Promise<unknown>;
   };
@@ -22,11 +27,35 @@ const allowedFolderCache = new Set<string>();
 
 type DriveFileMeta = {
   id?: string;
+  name?: string;
   mimeType?: string;
   parents?: string[];
   trashed?: boolean;
   appProperties?: Record<string, string>;
 };
+
+const EXT_BY_IMAGE_MIME: Record<string, string> = {
+  'image/webp': 'webp',
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+  'image/gif': 'gif',
+  'image/avif': 'avif',
+};
+
+function isComicImageMeta(meta: DriveFileMeta): boolean {
+  return Boolean(
+    meta.mimeType &&
+    meta.mimeType !== DRIVE_FOLDER_MIME_TYPE &&
+    meta.mimeType.startsWith('image/') &&
+    meta.appProperties?.sutieKind !== 'avatar'
+  );
+}
+
+function resolveRenamedFileName(targetBaseName: string, currentName?: string, mimeType?: string): string {
+  const extMatch = typeof currentName === 'string' ? currentName.match(/\.([a-zA-Z0-9]{1,8})$/) : null;
+  const ext = extMatch ? extMatch[1].toLowerCase() : (mimeType && EXT_BY_IMAGE_MIME[mimeType.toLowerCase()]) || 'webp';
+  return `${targetBaseName}.${ext}`;
+}
 
 /** Thư mục gốc chứa ảnh truyện, cùng quy tắc với Cloudflare Worker (chấp nhận cả URL thư mục Drive) */
 export function getDriveRootFolderId(): string | null {
@@ -38,7 +67,7 @@ export function getDriveRootFolderId(): string | null {
 
 async function getFileMeta(drive: DirectDriveClient, fileId: string, signal: AbortSignal): Promise<DriveFileMeta> {
   const res = await drive.files.get(
-    { fileId, fields: 'id,mimeType,parents,trashed,appProperties', supportsAllDrives: true },
+    { fileId, fields: 'id,name,mimeType,parents,trashed,appProperties', supportsAllDrives: true },
     { signal }
   );
   return (res.data || {}) as DriveFileMeta;
@@ -231,12 +260,7 @@ export async function deleteDriveImageFiles(
       const timer = setTimeout(() => controller.abort(), timeoutMs);
       try {
         const meta = await getFileMeta(drive, fileId, controller.signal);
-        if (
-          !meta.mimeType ||
-          meta.mimeType === DRIVE_FOLDER_MIME_TYPE ||
-          !meta.mimeType.startsWith('image/') ||
-          meta.appProperties?.sutieKind === 'avatar'
-        ) {
+        if (!isComicImageMeta(meta)) {
           console.warn(`[DirectDrive] Skipping non-comic delete for ${fileId} (mime=${meta.mimeType || 'unknown'})`);
           skipped.push(fileId);
           continue;
@@ -264,4 +288,144 @@ export async function deleteDriveImageFiles(
 
   await Promise.all(Array.from({ length: Math.min(concurrency, uniqueIds.length) }, () => worker()));
   return { deleted, skipped, failed };
+}
+
+export type DriveImageRenameItem = {
+  fileId: string;
+  targetBaseName: string;
+};
+
+export type RenameDriveFilesResult = {
+  renamed: string[];
+  skipped: string[];
+  failed: string[];
+};
+
+/**
+ * Lập danh sách ảnh cũ trên Drive cần đổi tên để khớp thứ tự mới của chương
+ * (vd. chèn ảnh vào vị trí 31 trên chương 32 trang -> ảnh cũ 31, 32 đổi thành _032, _033).
+ * Bỏ qua ảnh không đổi vị trí và ảnh mới upload (client đã đặt tên đúng theo vị trí mới).
+ */
+export function planChapterImageRenames(options: {
+  oldImages?: readonly string[];
+  nextImages?: readonly string[];
+  sanitizedTitle: string;
+  chapterNumber: number;
+  chapterNumberChanged?: boolean;
+}): DriveImageRenameItem[] {
+  const { oldImages = [], nextImages = [], sanitizedTitle, chapterNumber, chapterNumberChanged = false } = options;
+  if (nextImages.length === 0) return [];
+
+  const oldIndexMap = new Map<string, number>();
+  oldImages.forEach((url, idx) => {
+    const id = extractDriveImageId(url);
+    if (id && !oldIndexMap.has(id)) oldIndexMap.set(id, idx);
+  });
+
+  const safeTitle = sanitizedTitle || 'truyen';
+  const padWidth = Math.max(3, String(nextImages.length).length);
+  const seen = new Set<string>();
+  const renames: DriveImageRenameItem[] = [];
+
+  nextImages.forEach((url, idx) => {
+    const fileId = extractDriveImageId(url);
+    if (!fileId || seen.has(fileId)) return;
+    seen.add(fileId);
+
+    const prevIdx = oldIndexMap.get(fileId);
+    if (prevIdx === undefined) return;
+    if (!chapterNumberChanged && prevIdx === idx) return;
+
+    const formattedIndex = String(idx + 1).padStart(padWidth, '0');
+    renames.push({
+      fileId,
+      targetBaseName: `${safeTitle}_chap_${chapterNumber}_${formattedIndex}`,
+    });
+  });
+
+  return renames;
+}
+
+/**
+ * Đổi tên các file ảnh truyện đã dịch chuyển/đổi thứ tự trên Google Drive để đồng bộ với MongoDB
+ * (tránh trùng số thứ tự khi dùng chức năng "Đồng bộ ảnh từ Drive").
+ * Fail-closed: chỉ đổi tên file `image/*` không bị xóa, không phải thư mục/avatar và nằm trong `GOOGLE_DRIVE_FOLDER_ID`.
+ */
+export async function renameDriveImageFiles(
+  items: DriveImageRenameItem[],
+  options: {
+    concurrency?: number;
+    timeoutMs?: number;
+    driveInstance?: DirectDriveClient;
+    rootFolderId?: string | null;
+  } = {}
+): Promise<RenameDriveFilesResult> {
+  const uniqueMap = new Map<string, DriveImageRenameItem>();
+  for (const item of items) {
+    if (DRIVE_FILE_ID_PATTERN.test(item.fileId) && item.targetBaseName.trim() && !uniqueMap.has(item.fileId)) {
+      uniqueMap.set(item.fileId, { fileId: item.fileId, targetBaseName: item.targetBaseName.trim() });
+    }
+  }
+  const uniqueItems = [...uniqueMap.values()];
+  if (uniqueItems.length === 0) {
+    return { renamed: [], skipped: [], failed: [] };
+  }
+
+  const drive: DirectDriveClient | null = options.driveInstance || (await getDirectDriveService());
+  const rootFolderId = options.rootFolderId === undefined ? getDriveRootFolderId() : options.rootFolderId;
+  if (!drive || !rootFolderId || typeof drive.files.update !== 'function') {
+    return { renamed: [], skipped: uniqueItems.map((i) => i.fileId), failed: [] };
+  }
+
+  const timeoutMs = options.timeoutMs ?? 10_000;
+  const concurrency = Math.min(Math.max(Math.floor(options.concurrency ?? 4), 1), 8);
+  const renamed: string[] = [];
+  const skipped: string[] = [];
+  const failed: string[] = [];
+
+  let cursor = 0;
+  const worker = async () => {
+    while (cursor < uniqueItems.length) {
+      const item = uniqueItems[cursor++];
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        const meta = await getFileMeta(drive, item.fileId, controller.signal);
+        if (meta.trashed || !isComicImageMeta(meta)) {
+          skipped.push(item.fileId);
+          continue;
+        }
+        if (!(await isInAllowedFolder(drive, rootFolderId, meta, controller.signal))) {
+          console.warn(`[DirectDrive] Skipping rename outside allowed folder for ${item.fileId}`);
+          skipped.push(item.fileId);
+          continue;
+        }
+
+        const nextName = resolveRenamedFileName(item.targetBaseName, meta.name, meta.mimeType);
+        if (meta.name === nextName) {
+          skipped.push(item.fileId);
+          continue;
+        }
+
+        await drive.files.update!(
+          { fileId: item.fileId, requestBody: { name: nextName }, supportsAllDrives: true },
+          { signal: controller.signal }
+        );
+        renamed.push(item.fileId);
+      } catch (error: unknown) {
+        const driveErr = error as { status?: number; code?: number; message?: string } | null;
+        if (driveErr?.status === 404 || driveErr?.code === 404) {
+          skipped.push(item.fileId);
+        } else {
+          console.warn(`[DirectDrive] Failed to rename ${item.fileId}:`, driveErr?.message || error);
+          failed.push(item.fileId);
+        }
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+  };
+
+  await Promise.all(Array.from({ length: Math.min(concurrency, uniqueItems.length) }, () => worker()));
+  return { renamed, skipped, failed };
 }

@@ -825,14 +825,15 @@ export function EditPostForm({ post, open, onOpenChange, onPostUpdated, availabl
       for (let i = 0; i < chapters.length; i++) {
         const ch = chapters[i];
 
-        const sanitizedTitle = sanitizeFileName(currentTitle || 'truyen');
+        const sanitizedTitle = sanitizeFileName(currentTitle) || 'truyen';
+        const padWidth = Math.max(3, String(ch.images.length).length);
         const newFiles: File[] = [];
         
         ch.images.forEach((img, idx) => {
           if (img.isNew && img.file) {
             const ext = img.file.name.split('.').pop() || 'webp';
-            const formattedIndex = String(idx + 1).padStart(3, '0');
-            const fileName = `${sanitizedTitle}_chap_${ch.chapterNumber}_${formattedIndex}.${ext}`;
+            const formattedIndex = String(idx + 1).padStart(padWidth, '0');
+            const fileName = `${sanitizedTitle}_chap_${i + 1}_${formattedIndex}.${ext}`;
             const newFile: FileWithSkipCompression = new File([img.file], fileName, { type: img.file.type });
             if ((img.file as FileWithSkipCompression).skipCompression) {
               newFile.skipCompression = true;

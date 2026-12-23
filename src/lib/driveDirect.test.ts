@@ -4,6 +4,8 @@ import {
   isDirectDriveConfigured,
   fetchDirectDriveImageBuffer,
   deleteDriveImageFiles,
+  planChapterImageRenames,
+  renameDriveImageFiles,
   type DirectDriveError,
 } from './driveDirect';
 
@@ -226,5 +228,121 @@ describe('deleteDriveImageFiles', () => {
     const failed = await deleteDriveImageFiles(['VALID_IMG_002'], { driveInstance: drive, rootFolderId: ROOT });
     assert.deepEqual(failed.deleted, []);
     assert.deepEqual(failed.failed, ['VALID_IMG_002']);
+  });
+});
+
+describe('planChapterImageRenames', () => {
+  const img = (n: string) => `/api/image/${n}`;
+
+  it('chèn 1 ảnh mới vào vị trí 31 trong chương 32 trang: chỉ đổi tên ảnh cũ 31 -> 032 và 32 -> 033', () => {
+    const oldImages = Array.from({ length: 32 }, (_, i) => img(`OLD_IMAGE_${String(i + 1).padStart(3, '0')}`));
+    const nextImages = [
+      ...oldImages.slice(0, 30),
+      img('NEW_IMAGE_031'),
+      oldImages[30],
+      oldImages[31],
+    ];
+
+    const renames = planChapterImageRenames({
+      oldImages,
+      nextImages,
+      sanitizedTitle: 'anh_hung_cua_toi',
+      chapterNumber: 1,
+    });
+
+    assert.deepEqual(renames, [
+      { fileId: 'OLD_IMAGE_031', targetBaseName: 'anh_hung_cua_toi_chap_1_032' },
+      { fileId: 'OLD_IMAGE_032', targetBaseName: 'anh_hung_cua_toi_chap_1_033' },
+    ]);
+  });
+
+  it('xóa trang 5 -> dịch các trang sau lùi lại; đổi chỗ hoặc đổi số chương đều lập đúng danh sách', () => {
+    const oldImages = [img('IMG_000001'), img('IMG_000002'), img('IMG_000003')];
+    const deletedRes = planChapterImageRenames({
+      oldImages,
+      nextImages: [img('IMG_000001'), img('IMG_000003')],
+      sanitizedTitle: 'truyen_a',
+      chapterNumber: 2,
+    });
+    assert.deepEqual(deletedRes, [{ fileId: 'IMG_000003', targetBaseName: 'truyen_a_chap_2_002' }]);
+
+    const movedChapterRes = planChapterImageRenames({
+      oldImages,
+      nextImages: oldImages,
+      sanitizedTitle: 'truyen_a',
+      chapterNumber: 1,
+      chapterNumberChanged: true,
+    });
+    assert.equal(movedChapterRes.length, 3);
+    assert.equal(movedChapterRes[0].targetBaseName, 'truyen_a_chap_1_001');
+  });
+});
+
+describe('renameDriveImageFiles', () => {
+  it('giữ đuôi file, bỏ qua file đã đúng tên/404/trashed/avatar/folder/ngoài thư mục gốc và ghi nhận failed', async () => {
+    const updates: Array<{ fileId: string; name: string }> = [];
+    const metas: Record<string, Meta & { name?: string; appProperties?: Record<string, string> }> = {
+      OLD_IMAGE_031: { name: 'truyen_chap_1_031.webp', mimeType: 'image/webp', parents: [ROOT] },
+      OLD_IMAGE_032: { name: 'truyen_chap_1_032.png', mimeType: 'image/png', parents: [ROOT] },
+      SAME_NAME_001: { name: 'truyen_chap_1_001.webp', mimeType: 'image/webp', parents: [ROOT] },
+      TRASHED_IMG01: { name: 'old.webp', mimeType: 'image/webp', parents: [ROOT], trashed: true },
+      OUTSIDE_IMG01: { name: 'old.webp', mimeType: 'image/webp', parents: ['OTHER'] },
+      AVATAR_IMG_01: { name: 'av.png', mimeType: 'image/png', parents: [ROOT], appProperties: { sutieKind: 'avatar' } },
+      SOME_FOLDER01: { name: 'dir', mimeType: FOLDER, parents: [ROOT] },
+      FAIL_RENAME01: { name: 'old.webp', mimeType: 'image/webp', parents: [ROOT] },
+    };
+
+    const drive = {
+      files: {
+        get: async (params: { fileId: string }) => {
+          if (params.fileId === 'MISSING_IMG01') {
+            const err: DirectDriveError = new Error('not found');
+            err.status = 404;
+            throw err;
+          }
+          return { data: metas[params.fileId] };
+        },
+        update: async (params: { fileId: string; requestBody: { name: string } }) => {
+          if (params.fileId === 'FAIL_RENAME01') {
+            const err: DirectDriveError = new Error('rate limited');
+            err.status = 429;
+            throw err;
+          }
+          updates.push({ fileId: params.fileId, name: params.requestBody.name });
+        },
+      },
+    };
+
+    const res = await renameDriveImageFiles(
+      [
+        { fileId: 'OLD_IMAGE_031', targetBaseName: 'truyen_chap_1_032' },
+        { fileId: 'OLD_IMAGE_031', targetBaseName: 'truyen_chap_1_999' },
+        { fileId: 'OLD_IMAGE_032', targetBaseName: 'truyen_chap_1_033' },
+        { fileId: 'SAME_NAME_001', targetBaseName: 'truyen_chap_1_001' },
+        { fileId: 'MISSING_IMG01', targetBaseName: 'truyen_chap_1_002' },
+        { fileId: 'TRASHED_IMG01', targetBaseName: 'truyen_chap_1_003' },
+        { fileId: 'OUTSIDE_IMG01', targetBaseName: 'truyen_chap_1_004' },
+        { fileId: 'AVATAR_IMG_01', targetBaseName: 'truyen_chap_1_005' },
+        { fileId: 'SOME_FOLDER01', targetBaseName: 'truyen_chap_1_006' },
+        { fileId: 'FAIL_RENAME01', targetBaseName: 'truyen_chap_1_007' },
+        { fileId: 'short', targetBaseName: 'truyen_chap_1_008' },
+      ],
+      { driveInstance: drive, rootFolderId: ROOT, concurrency: 2 }
+    );
+
+    assert.deepEqual(updates, [
+      { fileId: 'OLD_IMAGE_031', name: 'truyen_chap_1_032.webp' },
+      { fileId: 'OLD_IMAGE_032', name: 'truyen_chap_1_033.png' },
+    ]);
+    assert.deepEqual(res.renamed, ['OLD_IMAGE_031', 'OLD_IMAGE_032']);
+    assert.deepEqual(res.failed, ['FAIL_RENAME01']);
+    assert.equal(res.skipped.length, 6);
+
+    const noRoot = await renameDriveImageFiles(
+      [{ fileId: 'OLD_IMAGE_031', targetBaseName: 'truyen_chap_1_032' }],
+      { driveInstance: drive, rootFolderId: null }
+    );
+    assert.deepEqual(noRoot.renamed, []);
+    assert.deepEqual(noRoot.skipped, ['OLD_IMAGE_031']);
   });
 });
