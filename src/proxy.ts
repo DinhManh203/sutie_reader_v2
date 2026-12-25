@@ -6,6 +6,15 @@ import { verifySiteAccessTokenValue } from '@/lib/siteAccessToken';
 const STATIC_FILE_PATTERN =
   /\.(?:png|jpe?g|gif|webp|avif|svg|ico|css|js|mjs|map|txt|xml|json|webmanifest|woff2?|ttf|otf|eot|mp4|webm|mp3)$/i;
 
+function isPrivatePath(pathname: string): boolean {
+  return (
+    pathname === '/admin' ||
+    pathname.startsWith('/admin/') ||
+    pathname === '/products' ||
+    pathname.startsWith('/products/')
+  );
+}
+
 /**
  * Các trang CÔNG KHAI có chủ đích, không bị chặn bởi mã PIN toàn site:
  * trang chủ, trang đọc truyện (/posts, cần để chia sẻ link và xem trước OG), trang liên hệ, trang donate và trang nhập PIN.
@@ -15,6 +24,7 @@ function isPublicPath(pathname: string): boolean {
   return (
     pathname === '/' ||
     pathname.startsWith('/unlock') ||
+    pathname.startsWith('/reset-password') ||
     pathname.startsWith('/posts') ||
     pathname.startsWith('/contact') ||
     pathname.startsWith('/donate')
@@ -46,8 +56,11 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
+  const isAdminPath = pathname === '/admin' || pathname.startsWith('/admin/');
+  const isProductsPath = pathname === '/products' || pathname.startsWith('/products/');
+
   // Chặn truy cập trang quản trị nếu không có vai trò Quản trị viên (admin)
-  if (pathname.startsWith('/admin')) {
+  if (isAdminPath) {
     const token = request.cookies.get('token')?.value;
     if (!token) {
       return NextResponse.redirect(new URL('/', request.url));
@@ -65,12 +78,13 @@ export async function proxy(request: NextRequest) {
     }
   }
 
-  if (isPublicPath(pathname)) {
+  if (isPublicPath(pathname) || !isPrivatePath(pathname)) {
+    // Các đường dẫn công khai hoặc không tồn tại sẽ đi tiếp để Next.js xử lý (hoặc trả HTTP 404 thật sự qua not-found.tsx).
     return NextResponse.next();
   }
 
   // Chặn truy cập các trang nội bộ nếu chưa đăng nhập (từ chối token sai chữ ký hoặc token sai scope)
-  if (pathname.startsWith('/products')) {
+  if (isProductsPath) {
     const token = request.cookies.get('token')?.value;
     if (!token || !(await verifySessionToken(token))) {
       return NextResponse.redirect(new URL('/', request.url));

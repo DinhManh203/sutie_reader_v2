@@ -831,6 +831,29 @@ describe('Bảo Mật Bổ Sung (Security Enhancements)', () => {
       if (okPost.success) assert.equal(okPost.data.title, 'Truyện Hay');
     });
   });
+
+  describe('25. Làm sạch khóa nhạy cảm ghép trong sanitizeData', () => {
+    it('ẩn cả khóa ghép như refreshToken, accessToken, clientSecret, apiKey, site_access_token', async () => {
+      const { sanitizeData } = await import('./telegramLogger');
+      const result = sanitizeData({
+        refreshToken: 'ref-secret',
+        accessToken: 'acc-secret',
+        clientSecret: 'cli-secret',
+        apiKey: 'api-secret',
+        site_access_token: 'pin-jwt',
+        key: 'plain-key',
+        nested: { userPasswordHash: 'hash123', safeField: 'hello' },
+      }) as Record<string, unknown>;
+
+      assert.equal(result.refreshToken, '******');
+      assert.equal(result.accessToken, '******');
+      assert.equal(result.clientSecret, '******');
+      assert.equal(result.apiKey, '******');
+      assert.equal(result.site_access_token, '******');
+      assert.equal(result.key, '******');
+      assert.deepEqual(result.nested, { userPasswordHash: '******', safeField: 'hello' });
+    });
+  });
 });
 
 

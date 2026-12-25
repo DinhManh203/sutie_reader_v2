@@ -12,7 +12,7 @@ const MAX_VERIFY_ATTEMPTS_PER_IP = 20;
 
 const verifySchema = z.object({
   email: z.string().trim().email('Email không hợp lệ'),
-  code: z.string().trim().min(1, 'Mã xác thực không được để trống').max(10, 'Mã xác thực không hợp lệ'),
+  code: z.string().trim().min(1, 'Nhập mã xác thực.').max(10, 'Nhập đủ 6 chữ số của mã xác thực.'),
 });
 
 export async function POST(request: NextRequest) {
@@ -33,18 +33,18 @@ export async function POST(request: NextRequest) {
     });
     if (!verifyAttempt.allowed) {
       return NextResponse.json(
-        { error: `Bạn đã thử xác thực quá nhiều lần. Vui lòng thử lại sau ${verifyAttempt.retryAfterMinutes} phút.` },
+        { error: `Đã hết lượt xác thực. Hãy thử lại sau ${verifyAttempt.retryAfterMinutes} phút.` },
         { status: 429 }
       );
     }
 
     const user = await User.findOne({ email: normalizedEmail }).select('+verificationCode');
     if (!user) {
-      return NextResponse.json({ error: 'Tài khoản không tồn tại' }, { status: 404 });
+      return NextResponse.json({ error: 'Không tìm thấy tài khoản. Hãy kiểm tra email đăng ký.' }, { status: 404 });
     }
 
     if (user.isVerified) {
-      return NextResponse.json({ error: 'Tài khoản đã được xác thực trước đó' }, { status: 400 });
+      return NextResponse.json({ error: 'Tài khoản đã được xác thực. Bạn có thể đăng nhập.' }, { status: 400 });
     }
 
     const isExpiredAccountDeleted = await handleExpiredUnverifiedUser(user, 'verify');
@@ -52,7 +52,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         {
           error:
-            'Mã xác thực đã hết hạn. Tài khoản chưa kích hoạt đã được dọn dẹp, vui lòng đăng ký lại.',
+            'Đã hết hạn xác thực tài khoản. Hãy đăng ký lại.',
         },
         { status: 410 }
       );
@@ -60,7 +60,7 @@ export async function POST(request: NextRequest) {
 
     if (!user.verificationCode) {
       return NextResponse.json(
-        { error: 'Mã xác thực không tồn tại hoặc đã bị vô hiệu hóa. Vui lòng đăng ký lại để nhận mã mới.' },
+        { error: 'Không có mã còn hiệu lực. Hãy đăng ký lại để nhận mã mới.' },
         { status: 400 }
       );
     }
@@ -80,7 +80,7 @@ export async function POST(request: NextRequest) {
         { $unset: { verificationCode: 1, otpExpiresAt: 1 }, $set: { verificationAttempts: 0 } }
       );
       return NextResponse.json(
-        { error: 'Mã xác thực đã hết hạn. Vui lòng đăng ký lại để nhận mã mới.' },
+        { error: 'Mã xác thực đã hết hạn. Hãy đăng ký lại để nhận mã mới.' },
         { status: 400 }
       );
     }
@@ -101,7 +101,7 @@ export async function POST(request: NextRequest) {
 
     if (!reserved || !reserved.verificationCode) {
       return NextResponse.json(
-        { error: 'Mã xác thực đã bị vô hiệu hóa do nhập sai nhiều lần hoặc đã được xác thực. Vui lòng đăng ký lại để nhận mã mới.' },
+        { error: 'Mã không còn hiệu lực. Nếu tài khoản chưa được xác thực, hãy đăng ký lại để nhận mã mới.' },
         { status: 429 }
       );
     }
@@ -132,13 +132,13 @@ export async function POST(request: NextRequest) {
         });
 
         return NextResponse.json(
-          { error: 'Bạn đã nhập sai mã xác thực quá 5 lần. Mã đã bị vô hiệu hóa, vui lòng đăng ký lại để nhận mã mới.' },
+          { error: 'Mã đã bị vô hiệu hóa sau 5 lần nhập sai. Hãy đăng ký lại để nhận mã mới.' },
           { status: 429 }
         );
       }
 
       return NextResponse.json(
-        { error: `Mã xác thực không chính xác (còn ${MAX_VERIFICATION_ATTEMPTS - attempts} lần thử)` },
+        { error: `Mã xác thực chưa đúng. Còn ${MAX_VERIFICATION_ATTEMPTS - attempts} lần thử.` },
         { status: 400 }
       );
     }
@@ -164,7 +164,7 @@ export async function POST(request: NextRequest) {
     });
 
     return NextResponse.json({
-      message: 'Xác thực thành công. Bạn có thể đăng nhập.',
+      message: 'Đã xác thực tài khoản. Bạn có thể đăng nhập.',
     });
   } catch (error) {
     console.error('Lỗi xác thực:', error);
@@ -174,6 +174,6 @@ export async function POST(request: NextRequest) {
       request,
       statusCode: 500,
     });
-    return NextResponse.json({ error: 'Xác thực không thành công' }, { status: 500 });
+    return NextResponse.json({ error: 'Chưa xác thực được tài khoản. Hãy thử lại sau.' }, { status: 500 });
   }
 }

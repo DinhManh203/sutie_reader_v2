@@ -39,8 +39,8 @@ interface NavItemDef {
 }
 
 const CONTENT_ITEMS: readonly NavItemDef[] = [
-    { key: 'posts', label: 'Bài viết', Icon: FileText },
-    { key: 'tags', label: 'Thẻ Tag', Icon: Tag },
+    { key: 'posts', label: 'Truyện', Icon: FileText },
+    { key: 'tags', label: 'Thẻ', Icon: Tag },
 ];
 
 const OPS_ITEMS: readonly NavItemDef[] = [
@@ -122,7 +122,7 @@ export function AdminSidebar({ activeTab, onTabChange, badges, user }: AdminSide
                     href="/"
                     prefetch={false}
                     className="admin-sidebar-expanded-flex items-baseline gap-2 px-1.5 min-w-0"
-                    aria-label="Sutie — Về trang chủ"
+                    aria-label="Sutie Reader – Về trang chủ"
                 >
                     <span className="sutie-logo-effect relative -top-[2px] text-[22px] leading-none">Sutie</span>
                     <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
@@ -133,7 +133,7 @@ export function AdminSidebar({ activeTab, onTabChange, badges, user }: AdminSide
                     href="/"
                     prefetch={false}
                     className="admin-sidebar-rail-mark mx-auto h-8 w-8 items-center justify-center rounded-[8px] bg-muted/60 text-xs font-bold text-foreground"
-                    title="Sutie — Về trang chủ"
+                    title="Sutie Reader – Về trang chủ"
                     aria-label="Về trang chủ"
                 >
                     S
@@ -162,13 +162,13 @@ export function AdminSidebar({ activeTab, onTabChange, badges, user }: AdminSide
                     <Link
                         href="/products"
                         prefetch={false}
-                        title="Quản lý danh sách"
-                        aria-label="Quản lý danh sách"
+                        title="Quản lý truyện"
+                        aria-label="Quản lý truyện"
                         className="admin-sidebar-item admin-touch-row-btn flex w-full items-center gap-2.5 rounded-[8px] py-2 text-[13px] font-medium text-muted-foreground transition-colors [@media(hover:hover)]:hover:bg-muted/70 [@media(hover:hover)]:hover:text-foreground"
                     >
                         <span className="flex items-center gap-2.5 min-w-0">
                             <Newspaper className="w-4 h-4 shrink-0" aria-hidden="true" />
-                            <span className="admin-sidebar-expanded-only truncate">Quản lý danh sách</span>
+                            <span className="admin-sidebar-expanded-only truncate">Quản lý truyện</span>
                         </span>
                     </Link>
                     <Link
@@ -192,7 +192,7 @@ export function AdminSidebar({ activeTab, onTabChange, badges, user }: AdminSide
                         {user.avatar ? (
                             <Image
                                 src={getOptimizedImageUrl(user.avatar)}
-                                alt={user.name || 'Ảnh đại diện quản trị'}
+                                alt={user.name || 'Ảnh đại diện quản trị viên'}
                                 fill
                                 sizes="32px"
                                 className="object-cover"

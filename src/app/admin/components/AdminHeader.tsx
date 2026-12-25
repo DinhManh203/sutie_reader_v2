@@ -12,24 +12,24 @@ import {
 
 const TAB_META: Record<AdminTabKey, { title: string; subtitle: string }> = {
     posts: {
-        title: 'Bài viết',
-        subtitle: 'Quản lý truyện, chế độ hiển thị và thẻ phân loại.',
+        title: 'Truyện',
+        subtitle: 'Quản lý truyện, thẻ và quyền truy cập.',
     },
     shares: {
         title: 'Chia sẻ',
-        subtitle: 'Theo dõi tài khoản khách đã đọc và quyền truy cập.',
+        subtitle: 'Xem lượt truy cập của khách và quản lý quyền đọc.',
     },
     tags: {
-        title: 'Thẻ Tag',
-        subtitle: 'Chuẩn hóa danh mục tag dùng chung cho toàn bộ truyện.',
+        title: 'Thẻ',
+        subtitle: 'Tạo, đổi tên hoặc xóa thẻ dùng chung cho các truyện.',
     },
     users: {
         title: 'Người dùng',
-        subtitle: 'Phân quyền vai trò và theo dõi tài khoản chưa xác thực.',
+        subtitle: 'Quản lý vai trò và theo dõi trạng thái xác thực tài khoản.',
     },
     donations: {
         title: 'Ủng hộ',
-        subtitle: 'Đối soát giao dịch VietQR / SePay và lời nhắn bạn đọc.',
+        subtitle: 'Xem giao dịch, số tiền đã nhận và lời nhắn của người ủng hộ.',
     },
 };
 
@@ -98,11 +98,11 @@ export function AdminHeader({
                             type="button"
                             size="sm"
                             onClick={onCreatePost}
-                            aria-label="Tạo bài viết mới"
+                            aria-label="Tạo truyện"
                             className="admin-touch-row-btn h-9 rounded-[8px] px-3 sm:px-3.5 text-xs font-medium"
                         >
                             <Plus className="w-4 h-4 sm:mr-1.5" aria-hidden="true" />
-                            <span className="hidden min-[380px]:inline">Tạo bài mới</span>
+                            <span className="hidden min-[380px]:inline">Tạo truyện</span>
                         </Button>
                     </motion.div>
                 )}

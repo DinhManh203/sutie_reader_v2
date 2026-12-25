@@ -100,13 +100,13 @@ export function AuthProvider({
                 void clearImageCache();
                 setUser(null);
                 setIsLoading(false);
-                notify.success('Đăng xuất thành công');
+                notify.success('Đã đăng xuất');
             } else {
-                notify.error('Đăng xuất không thành công');
+                notify.error('Chưa đăng xuất được. Hãy thử lại.');
             }
         } catch (error) {
             console.error('Logout failed', error);
-            notify.error('Đã xảy ra lỗi khi đăng xuất');
+            notify.error('Chưa đăng xuất được. Hãy thử lại.');
         }
     }, []);
     const value = useMemo(

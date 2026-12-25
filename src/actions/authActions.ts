@@ -46,7 +46,7 @@ export async function unlockSiteAction(pin: string): Promise<{ success: boolean;
       error,
       statusCode: 500,
     });
-    return { success: false, error: 'Đã xảy ra lỗi' };
+    return { success: false, error: 'Không thể mở khóa. Hãy thử lại sau.' };
   }
 }
 

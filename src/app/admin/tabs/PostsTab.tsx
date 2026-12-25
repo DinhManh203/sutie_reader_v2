@@ -43,8 +43,8 @@ type PostSortKey = 'newest' | 'oldest' | 'title-asc' | 'title-desc';
 const SORT_LABELS: Record<PostSortKey, string> = {
     newest: 'Mới nhất',
     oldest: 'Cũ nhất',
-    'title-asc': 'Tên A → Z',
-    'title-desc': 'Tên Z → A',
+    'title-asc': 'Tên A–Z',
+    'title-desc': 'Tên Z–A',
 };
 
 interface PostsTabProps {
@@ -96,7 +96,7 @@ export const PostsTab = memo(function PostsTab({
 
     const kpiItems = useMemo(
         () => [
-            { label: 'Tổng bài viết', value: posts.length },
+            { label: 'Tổng số truyện', value: posts.length },
             { label: 'Công khai', value: accessCounts.publicCount, tone: 'emerald' as const },
             { label: 'Hạn chế', value: accessCounts.restrictedCount, tone: 'amber' as const },
         ],
@@ -165,8 +165,8 @@ export const PostsTab = memo(function PostsTab({
                         onSearchChange(val);
                         onPageChange(1);
                     }}
-                    placeholder="Tìm bài viết, tác giả, dịch giả, tag..."
-                    ariaLabel="Tìm kiếm bài viết"
+                    placeholder="Tìm truyện, tác giả, dịch giả, thẻ…"
+                    ariaLabel="Tìm truyện"
                     inputRef={searchInputRef}
                     className="sm:max-w-xs lg:max-w-sm flex-1 min-w-[200px]"
                 />
@@ -197,7 +197,7 @@ export const PostsTab = memo(function PostsTab({
                         }}
                     >
                         <SelectTrigger
-                            aria-label="Sắp xếp bài viết"
+                            aria-label="Sắp xếp truyện"
                             className="h-9 min-w-[122px] rounded-[8px] border-border/80 bg-background/80 text-xs"
                         >
                             <SelectValue>{() => SORT_LABELS[sortBy]}</SelectValue>
@@ -221,7 +221,7 @@ export const PostsTab = memo(function PostsTab({
                             className="admin-touch-row-btn h-9 rounded-[8px] text-xs px-2.5"
                         >
                             <Filter className="w-3.5 h-3.5 mr-1.5" aria-hidden="true" />
-                            <span>Tag</span>
+                            <span>Thẻ</span>
                             <span
                                 className={cn(
                                     'ml-1 rounded-[5px] px-1 text-[11px] tabular-nums leading-none py-0.5',
@@ -251,7 +251,7 @@ export const PostsTab = memo(function PostsTab({
                         <div className="px-[var(--admin-header-px)] py-3 flex flex-wrap items-center gap-1.5">
                             <span className="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground mr-1">
                                 <Tag className="w-3 h-3" aria-hidden="true" />
-                                Chọn tag:
+                                Chọn thẻ
                             </span>
                             {availablePostTags.map((tag) => {
                                 const isActive = lowercaseSearch === tag;
@@ -285,16 +285,16 @@ export const PostsTab = memo(function PostsTab({
                 {isLoading ? (
                     <div className="flex flex-col items-center justify-center py-20 text-muted-foreground">
                         <Loader2 className="w-6 h-6 animate-spin mb-2.5 text-foreground/70" />
-                        <p className="text-xs">Đang tải danh sách bài viết...</p>
+                        <p className="text-xs">Đang tải danh sách truyện…</p>
                     </div>
                 ) : filteredPosts.length === 0 ? (
                     <AdminEmptyState
                         icon={<FileText className="w-5 h-5" aria-hidden="true" />}
-                        title={hasFilter ? 'Không tìm thấy bài viết phù hợp' : 'Chưa có bài viết nào'}
+                        title={hasFilter ? 'Không tìm thấy truyện phù hợp' : 'Chưa có truyện'}
                         description={
                             hasFilter
-                                ? 'Thử xóa bộ lọc hoặc tìm bằng từ khóa khác.'
-                                : 'Nhấn "Tạo bài mới" ở góc trên để thêm bộ truyện đầu tiên.'
+                                ? 'Hãy đặt lại bộ lọc hoặc thử từ khóa khác.'
+                                : 'Chọn “Tạo truyện” để thêm truyện đầu tiên.'
                         }
                         action={
                             hasFilter ? (
@@ -321,7 +321,7 @@ export const PostsTab = memo(function PostsTab({
                             <table className="w-full text-left border-collapse">
                                 <thead>
                                     <tr className="border-b border-border/70 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
-                                        <th className="py-2.5 pr-4 pl-2 font-medium">Bài viết</th>
+                                        <th className="py-2.5 pr-4 pl-2 font-medium">Truyện</th>
                                         <th className="py-2.5 px-3 font-medium whitespace-nowrap">Hiển thị</th>
                                         <th className="py-2.5 px-3 font-medium">Tác giả</th>
                                         <th className="py-2.5 px-3 font-medium whitespace-nowrap text-right">Ngày tạo</th>
@@ -380,20 +380,20 @@ export const PostsTab = memo(function PostsTab({
                                                                             onSearchChange(tag.trim().toLowerCase());
                                                                             onPageChange(1);
                                                                         }}
-                                                                        className="inline-flex min-h-5 items-center rounded-[5px] border border-border/70 bg-muted/40 px-1.5 text-[11px] text-muted-foreground transition-colors [@media(hover:hover)]:hover:border-primary/40 [@media(hover:hover)]:hover:text-foreground"
+                                                                        className="inline-flex min-h-6 items-center rounded-[5px] border border-border/70 bg-muted/40 px-1.5 text-[11px] text-muted-foreground transition-colors [@media(hover:hover)]:hover:border-primary/40 [@media(hover:hover)]:hover:text-foreground"
                                                                     >
                                                                         #{tag.toLowerCase()}
                                                                     </button>
                                                                 ))}
                                                                 {post.tags.length > 3 && (
-                                                                    <span className="inline-flex min-h-5 items-center px-1 text-[11px] text-muted-foreground tabular-nums">
+                                                                    <span className="inline-flex min-h-6 items-center px-1 text-[11px] text-muted-foreground tabular-nums">
                                                                         +{post.tags.length - 3}
                                                                     </span>
                                                                 )}
                                                             </div>
                                                         ) : (
                                                             <p className="mt-0.5 text-[11px] text-muted-foreground">
-                                                                Chưa gắn tag
+                                                                Chưa gắn thẻ
                                                             </p>
                                                         )}
                                                     </div>
@@ -403,8 +403,8 @@ export const PostsTab = memo(function PostsTab({
                                                 <AccessBadge
                                                     accessType={post.accessType}
                                                     onClick={() => onOpenShareDialog({ id: post._id, title: post.title })}
-                                                    title="Đổi quyền truy cập & chia sẻ"
-                                                    ariaLabel={`Đổi quyền hiển thị cho ${post.title}`}
+                                                    title="Quản lý quyền truy cập và chia sẻ"
+                                                    ariaLabel={`Đổi quyền truy cập truyện ${post.title}`}
                                                 />
                                             </td>
                                             <td className="py-3 px-3 min-w-0">
@@ -428,7 +428,7 @@ export const PostsTab = memo(function PostsTab({
                                                         transition={ADMIN_TAP_SPRING}
                                                         onClick={() => onOpenShareDialog({ id: post._id, title: post.title })}
                                                         aria-label={`Chia sẻ ${post.title}`}
-                                                        title="Chia sẻ & công khai"
+                                                        title="Quản lý chia sẻ"
                                                         className="admin-touch-target inline-flex h-8 w-8 items-center justify-center rounded-[7px] text-muted-foreground transition-colors [@media(hover:hover)]:hover:bg-muted [@media(hover:hover)]:hover:text-foreground"
                                                     >
                                                         <Share2 className="w-4 h-4" aria-hidden="true" />
@@ -439,7 +439,7 @@ export const PostsTab = memo(function PostsTab({
                                                         transition={ADMIN_TAP_SPRING}
                                                         onClick={() => onEditPost(post)}
                                                         aria-label={`Chỉnh sửa ${post.title}`}
-                                                        title="Chỉnh sửa"
+                                                        title="Sửa truyện"
                                                         className="admin-touch-target inline-flex h-8 w-8 items-center justify-center rounded-[7px] text-muted-foreground transition-colors [@media(hover:hover)]:hover:bg-muted [@media(hover:hover)]:hover:text-foreground"
                                                     >
                                                         <Pencil className="w-4 h-4" aria-hidden="true" />
@@ -506,7 +506,7 @@ export const PostsTab = memo(function PostsTab({
                                                 <AccessBadge
                                                     accessType={post.accessType}
                                                     onClick={() => onOpenShareDialog({ id: post._id, title: post.title })}
-                                                    ariaLabel={`Đổi quyền hiển thị cho ${post.title}`}
+                                                    ariaLabel={`Đổi quyền truy cập truyện ${post.title}`}
                                                 />
                                                 <span className="text-[11px] text-muted-foreground tabular-nums shrink-0">
                                                     {formattedDate}
@@ -588,8 +588,8 @@ export const PostsTab = memo(function PostsTab({
                     <div className="flex flex-wrap items-center justify-between gap-2">
                         <p className="text-xs text-muted-foreground tabular-nums">
                             {perPage === 'all'
-                                ? `Hiển thị tất cả ${filteredPosts.length} bài viết`
-                                : `Trang ${activePage}/${totalPages} · ${paginatedPosts.length}/${filteredPosts.length} bài viết`}
+                                ? `Hiển thị tất cả ${filteredPosts.length} truyện`
+                                : `Trang ${activePage}/${totalPages} · ${paginatedPosts.length}/${filteredPosts.length} truyện`}
                         </p>
                         <div className="flex items-center gap-2 text-xs text-muted-foreground">
                             <span>Số dòng</span>
@@ -602,7 +602,7 @@ export const PostsTab = memo(function PostsTab({
                                 }}
                             >
                                 <SelectTrigger
-                                    aria-label="Số bài viết mỗi trang"
+                                    aria-label="Số truyện mỗi trang"
                                     size="sm"
                                     className="h-8 min-w-[104px] rounded-[7px] border-border/80 bg-background/80 text-xs tabular-nums"
                                 >

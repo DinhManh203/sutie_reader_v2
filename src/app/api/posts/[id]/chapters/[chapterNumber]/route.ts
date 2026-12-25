@@ -83,7 +83,7 @@ export async function GET(
     ])) as ChapterLookup[];
 
     if (!post) {
-      return NextResponse.json({ error: 'Không tìm thấy bài viết' }, { status: 404 });
+      return NextResponse.json({ error: 'Không tìm thấy truyện.' }, { status: 404 });
     }
 
     const user = await getAuthUser(request);
@@ -106,7 +106,7 @@ export async function GET(
       if (legacyContent.trim().length > 0 || legacyImages.some((item) => typeof item === 'string' && item.trim().length > 0)) {
         target = {
           chapterNumber: 1,
-          title: 'Oneshot',
+          title: 'Truyện một chương',
           translator: post.translator || '',
           accessType: 'inherit',
           sharedWith: [],
@@ -150,6 +150,6 @@ export async function GET(
       request,
       statusCode: 500,
     });
-    return NextResponse.json({ error: 'Tải chương không thành công' }, { status: 500 });
+    return NextResponse.json({ error: 'Hãy kiểm tra kết nối rồi thử lại.' }, { status: 500 });
   }
 }

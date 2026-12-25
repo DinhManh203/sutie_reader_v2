@@ -97,7 +97,7 @@ export function SearchField({
                         onChange('');
                         inputRef?.current?.focus();
                     }}
-                    aria-label="Xóa từ khóa tìm kiếm"
+                    aria-label="Xóa từ khóa"
                     title="Xóa từ khóa"
                     className="admin-touch-target absolute inset-y-0 right-1 my-auto inline-flex h-7 w-7 items-center justify-center rounded-[6px] text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
                 >

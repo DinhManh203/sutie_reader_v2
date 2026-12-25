@@ -79,6 +79,7 @@ type LeanAuthUser = {
   avatar?: string;
   role?: 'guest' | 'user' | 'admin';
   isVerified?: boolean;
+  passwordChangedAt?: Date | string;
 };
 
 type SessionPayload = {
@@ -87,6 +88,7 @@ type SessionPayload = {
   name?: string;
   avatar?: string;
   role?: 'guest' | 'user' | 'admin';
+  iat?: number;
 };
 
 const getSessionPayload = cache(async (token?: string | null): Promise<SessionPayload | null> => {
@@ -113,10 +115,11 @@ const getSessionPayload = cache(async (token?: string | null): Promise<SessionPa
       payload.role === 'admin' || payload.role === 'user' || payload.role === 'guest'
         ? payload.role
         : undefined;
+    const iat = typeof payload.iat === 'number' ? payload.iat : undefined;
 
     if (!id) return null;
 
-    return { id, email, name, avatar, role };
+    return { id, email, name, avatar, role, iat };
   } catch {
     return null;
   }
@@ -262,7 +265,7 @@ export const getCurrentUserFromToken = cache(async (token?: string | null): Prom
       return null;
     }
     const user = (await User.findById(payload.id)
-      .select('email name avatar role isVerified')
+      .select('email name avatar role isVerified passwordChangedAt')
       .lean()) as LeanAuthUser | null;
 
     if (!user || !user.email || !user.role) {
@@ -274,6 +277,14 @@ export const getCurrentUserFromToken = cache(async (token?: string | null): Prom
       setUserCache(token, null, 10_000);
       scheduleCacheWrite(() => redisSet(sessionKey, JSON.stringify({ user: null, cachedAt: queryStartedAt }), 10_000));
       return null;
+    }
+    if (user.passwordChangedAt && typeof payload.iat === 'number') {
+      const changedAtMs = new Date(user.passwordChangedAt).getTime();
+      if (Number.isFinite(changedAtMs) && payload.iat * 1000 < changedAtMs) {
+        setUserCache(token, null, 10_000);
+        scheduleCacheWrite(() => redisSet(sessionKey, JSON.stringify({ user: null, cachedAt: queryStartedAt }), 10_000));
+        return null;
+      }
     }
 
     const authUser: AuthUser = {

@@ -69,7 +69,7 @@ export function ProfileDialog({ open, onOpenChange }: ProfileDialogProps) {
     if (!file) return;
 
     if (file.size > MAX_PROFILE_IMAGE_SIZE_BYTES) {
-      notify.error(`Kích thước ảnh không được vượt quá ${MAX_PROFILE_IMAGE_SIZE_MB}MB`);
+      notify.error(`Chọn ảnh có dung lượng tối đa ${MAX_PROFILE_IMAGE_SIZE_MB} MB.`);
       return;
     }
 
@@ -96,14 +96,14 @@ export function ProfileDialog({ open, onOpenChange }: ProfileDialogProps) {
       const croppedImageBytes = getDataUrlByteSize(croppedImage);
       if (croppedImageBytes > MAX_AVATAR_PAYLOAD_BYTES) {
         notify.error(
-          `Ảnh sau khi cắt vẫn vượt quá ${MAX_AVATAR_PAYLOAD_MB}MB, vui lòng thu nhỏ vùng cắt.`
+          `Ảnh sau khi cắt vượt quá ${MAX_AVATAR_PAYLOAD_MB} MB. Hãy chọn vùng nhỏ hơn.`
         );
         return;
       }
       setAvatarUrl(croppedImage);
       setImageSrc(null);
     } catch (e: unknown) {
-      notify.error('Không thể cắt ảnh');
+      notify.error('Không thể cắt ảnh. Hãy chọn lại ảnh.');
       console.error(e);
     } finally {
       setIsUploading(false);
@@ -131,10 +131,10 @@ export function ProfileDialog({ open, onOpenChange }: ProfileDialogProps) {
       const data = await res.json();
 
       if (!res.ok) {
-        throw new Error(data.error || data.details || 'Cập nhật không thành công');
+        throw new Error(data.error || data.details || 'Chưa lưu được hồ sơ. Hãy thử lại.');
       }
 
-      notify.success('Cập nhật thông tin thành công!');
+      notify.success('Đã lưu hồ sơ');
 
       if (user) {
         login({ ...user, name: data.user.name, avatar: data.user.avatar });
@@ -144,7 +144,7 @@ export function ProfileDialog({ open, onOpenChange }: ProfileDialogProps) {
         onOpenChange(false);
       }, 1500);
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : 'Cập nhật không thành công';
+      const message = err instanceof Error ? err.message : 'Chưa lưu được hồ sơ. Hãy thử lại.';
       notify.error(message);
     } finally {
       setIsLoading(false);
@@ -163,7 +163,7 @@ export function ProfileDialog({ open, onOpenChange }: ProfileDialogProps) {
             Hồ sơ của bạn
           </DialogTitle>
           <DialogDescription className="text-center text-muted-foreground">
-            Cập nhật thông tin cá nhân và ảnh đại diện
+            Thay đổi tên hiển thị và ảnh đại diện.
           </DialogDescription>
         </DialogHeader>
 
@@ -221,7 +221,7 @@ export function ProfileDialog({ open, onOpenChange }: ProfileDialogProps) {
                     className="rounded-[8px] bg-primary text-primary-foreground hover:bg-primary/90"
                   >
                     {isUploading ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
-                    Cắt & Lưu
+                    Cắt ảnh
                   </Button>
                 </motion.div>
               </div>
@@ -245,7 +245,7 @@ export function ProfileDialog({ open, onOpenChange }: ProfileDialogProps) {
                   onClick={() => fileInputRef.current?.click()}
                 >
                   {avatarUrl ? (
-                    <Image src={avatarUrl} alt="Avatar" width={96} height={96} className="w-full h-full object-cover" unoptimized />
+                    <Image src={avatarUrl} alt="Ảnh đại diện" width={96} height={96} className="w-full h-full object-cover" unoptimized />
                   ) : (
                     <div className="w-full h-full flex items-center justify-center">
                       <User className="w-10 h-10 text-muted-foreground" />
@@ -263,7 +263,7 @@ export function ProfileDialog({ open, onOpenChange }: ProfileDialogProps) {
                   )}
                 </motion.div>
                 <p className="text-xs text-muted-foreground font-medium tracking-tight">
-                  Nhấn vào ảnh để thay đổi
+                  Chọn ảnh đại diện mới
                 </p>
                 <input
                   type="file"
@@ -291,7 +291,7 @@ export function ProfileDialog({ open, onOpenChange }: ProfileDialogProps) {
                     <User className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                     <Input
                       type="text"
-                      placeholder="Tên của bạn"
+                      placeholder="Nhập tên hiển thị"
                       value={name}
                       onChange={(e) => setName(e.target.value)}
                       className="pl-10"
@@ -313,7 +313,7 @@ export function ProfileDialog({ open, onOpenChange }: ProfileDialogProps) {
                   {isLoading ? (
                     <div className="flex items-center gap-2">
                       <Loader2 className="w-5 h-5 animate-spin" />
-                      Đang lưu...
+                      Đang lưu…
                     </div>
                   ) : (
                     'Lưu thay đổi'

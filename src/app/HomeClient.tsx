@@ -45,10 +45,10 @@ const TACTILE_SPRING = { type: 'spring' as const, stiffness: 420, damping: 32 };
 
 const SORT_CONFIG: Record<SortOption, { label: string; icon: React.ComponentType<{ className?: string }> }> = {
   'newest': { label: 'Mới nhất', icon: Sparkles },
-  'recently': { label: 'Gần đây', icon: Clock },
+  'recently': { label: 'Mới cập nhật', icon: Clock },
   'oldest': { label: 'Cũ nhất', icon: Calendar },
-  'a-z': { label: 'Tên: A - Z', icon: ArrowDownAZ },
-  'z-a': { label: 'Tên: Z - A', icon: ArrowUpAZ },
+  'a-z': { label: 'Tên A–Z', icon: ArrowDownAZ },
+  'z-a': { label: 'Tên Z–A', icon: ArrowUpAZ },
 };
 
 interface Post {
@@ -539,15 +539,14 @@ function HomeContent({ initialPosts = [], initialTags = [] }: HomeContentProps) 
 
   if (!user) {
     return (
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ duration: 0.26, ease: APPLE_EASE }}
+      <main
+        id="main-content"
         className="fixed inset-0 z-40 bg-white dark:bg-black flex items-center justify-center select-none transition-colors duration-200 cursor-default"
         onClick={() => {
           if (!isAuthDialogOpen && !isPreloading) setIsAuthDialogOpen(true);
         }}
       >
+        <h1 className="sr-only">Sutie Reader — Đăng nhập để đọc truyện</h1>
         {/* Background kẻ caro đặc trưng của dự án đồng đều, không bị lệch sáng */}
         <div className="absolute inset-0 pointer-events-none z-0 overflow-hidden" aria-hidden="true">
           <div className="absolute inset-0 bg-[radial-gradient(circle_at_1px_1px,var(--primary)_1px,transparent_0)] bg-[size:28px_28px] opacity-[0.08] dark:opacity-[0.07]" />
@@ -556,7 +555,7 @@ function HomeContent({ initialPosts = [], initialTags = [] }: HomeContentProps) 
 
         {/* Hiển thị trực tiếp popup đăng nhập / đăng ký trên màn hình */}
         <AuthDialog open={isAuthDialogOpen} onOpenChange={setIsAuthDialogOpen} showCloseButton={false} />
-      </motion.div>
+      </main>
     );
   }
 
@@ -600,8 +599,8 @@ function HomeContent({ initialPosts = [], initialTags = [] }: HomeContentProps) 
                         transition={TACTILE_SPRING}
                         onClick={(e) => { e.preventDefault(); e.stopPropagation(); removeBookmark(bm.postId); }}
                         className="absolute top-2 right-2 z-10 w-7 h-7 md:top-2.5 md:right-2.5 md:w-6 md:h-6 rounded-full bg-black/60 text-white/80 hover:text-white hover:bg-destructive/80 flex items-center justify-center opacity-100 md:opacity-0 md:group-hover:opacity-100 focus-visible:opacity-100 transition-all cursor-pointer border-0"
-                        title="Xóa đánh dấu"
-                        aria-label="Xóa đánh dấu"
+                        title="Bỏ đánh dấu"
+                        aria-label="Bỏ đánh dấu"
                       >
                         <X className="w-3.5 h-3.5 md:w-2.5 md:h-2.5" />
                       </motion.button>
@@ -624,7 +623,7 @@ function HomeContent({ initialPosts = [], initialTags = [] }: HomeContentProps) 
                             <div className="absolute inset-0 z-[4] bg-black pointer-events-none">
                               <Image
                                 src="/blurImg/blur.png"
-                                alt="Thumbnail obscured"
+                                alt="Ảnh bìa đã che"
                                 fill
                                 className="object-cover transition-transform duration-500 group-hover:scale-105"
                                 unoptimized
@@ -699,18 +698,18 @@ function HomeContent({ initialPosts = [], initialTags = [] }: HomeContentProps) 
                       autoCorrect="off"
                       autoCapitalize="none"
                       autoComplete="off"
-                      aria-label="Tìm kiếm truyện tranh"
-                      placeholder={isSearchFocused ? "Tìm theo tiêu đề, tác giả..." : undefined}
+                      aria-label="Tìm truyện"
+                      placeholder={isSearchFocused ? "Tìm theo tên truyện, tác giả…" : undefined}
                       className="h-8 rounded-[8px] pl-8 sm:pl-9 pr-7 sm:pr-8 text-xs border border-border/80 bg-secondary/60 hover:bg-secondary/80 text-foreground placeholder:text-muted-foreground/60 focus-visible:border-primary focus-visible:ring-primary/20 shadow-xs transition-all w-full"
                     />
                     <TypewriterPlaceholder
                       visible={!searchTerm && !isSearchFocused}
                       className="left-8 sm:left-9 right-8 text-xs"
-                      prefix="Tìm kiếm theo "
+                      prefix="Tìm theo "
                       placeholders={[
-                        'tên truyện...',
-                        'tác giả...',
-                        'dịch giả...',
+                        'tên truyện…',
+                        'tác giả…',
+                        'dịch giả…',
                       ]}
                       typingSpeed={65}
                       deleteSpeed={35}
@@ -729,7 +728,7 @@ function HomeContent({ initialPosts = [], initialTags = [] }: HomeContentProps) 
                           transition={{ duration: 0.15, ease: APPLE_EASE }}
                           onClick={() => setSearchTerm('')}
                           className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors p-0.5 rounded-full hover:bg-muted/50 cursor-pointer"
-                          title="Xóa tìm kiếm"
+                          title="Xóa từ khóa"
                         >
                           <X className="w-3.5 h-3.5" />
                         </motion.button>
@@ -819,7 +818,7 @@ function HomeContent({ initialPosts = [], initialTags = [] }: HomeContentProps) 
                   className="text-center py-20 px-6 bg-card border border-border rounded-[8px]"
                 >
                   <p className="text-muted-foreground text-sm">
-                    {!isAdmin ? 'Chưa có truyện nào được công khai hoặc chia sẻ với bạn.' : 'Danh sách đang trống.'}
+                    {!isAdmin ? 'Không tìm thấy truyện. Hãy thử từ khóa khác hoặc xóa bộ lọc.' : 'Không tìm thấy truyện. Hãy kiểm tra bộ lọc hoặc tạo truyện mới.'}
                   </p>
                 </motion.div>
               ) : (

@@ -4,9 +4,9 @@ import { DEFAULT_DONATE_NOTE } from '@/lib/vietqr';
 import { DonateClient, type DonateBankInfo } from './DonateClient';
 
 export const metadata: Metadata = {
-  title: 'Ủng hộ · Lubu Corp',
+  title: 'Ủng hộ Sutie Reader',
   description:
-    'Ủng hộ duy trì máy chủ và tiếp sức dịch truyện cho Lubu Corp (Sutie Reader) qua mã VietQR BIDV.',
+    'Tạo hóa đơn ủng hộ Sutie Reader, chuyển khoản qua VietQR hoặc ứng dụng ngân hàng và kiểm tra trạng thái giao dịch.',
 };
 
 const DONATE_BANK_INFO: DonateBankInfo = {

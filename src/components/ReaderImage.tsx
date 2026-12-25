@@ -160,7 +160,7 @@ export const ReaderImage = React.memo(function ReaderImage({
       {status === 'loading' && (
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-muted/20 text-muted-foreground animate-pulse z-10">
           <ImageIcon className="w-8 h-8 opacity-40" />
-          <span className="text-xs font-medium opacity-60">Đang tải trang {idx + 1}...</span>
+          <span className="text-xs font-medium opacity-60">Đang tải trang {idx + 1}…</span>
         </div>
       )}
 
@@ -173,7 +173,7 @@ export const ReaderImage = React.memo(function ReaderImage({
           <div>
             <p className="text-sm font-semibold text-foreground">Không thể tải trang {idx + 1}</p>
             <p className="text-xs text-muted-foreground mt-0.5">
-              Đường truyền chập chờn hoặc link ảnh đã hết hạn
+              Hãy kiểm tra kết nối rồi tải lại trang truyện này.
             </p>
           </div>
           <button
@@ -183,7 +183,7 @@ export const ReaderImage = React.memo(function ReaderImage({
             className="inline-flex items-center gap-2 px-4 py-2 rounded-[8px] bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90 active:scale-95 transition-all shadow-sm cursor-pointer disabled:opacity-50"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isRetrying ? 'animate-spin' : ''}`} />
-            <span>{isRetrying ? 'Đang tải lại...' : 'Tải lại trang này'}</span>
+            <span>{isRetrying ? 'Đang tải lại…' : 'Tải lại ảnh'}</span>
           </button>
         </div>
       )}

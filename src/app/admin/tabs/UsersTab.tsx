@@ -3,7 +3,7 @@
 import { useState, useMemo, memo, useCallback, type RefObject } from 'react';
 import Image from 'next/image';
 import { motion } from 'motion/react';
-import { Loader2, Trash2, User, Users } from 'lucide-react';
+import { KeyRound, Loader2, Trash2, User, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
     Select,
@@ -36,9 +36,9 @@ type RoleFilter = 'all' | 'admin' | 'user' | 'guest';
 
 const ROLE_FILTER_LABELS: Record<RoleFilter, string> = {
     all: 'Tất cả vai trò',
-    admin: 'Quản trị (Admin)',
-    user: 'Thành viên (User)',
-    guest: 'Khách (Guest)',
+    admin: 'Quản trị viên',
+    user: 'Thành viên',
+    guest: 'Khách',
 };
 
 const ROWS_PER_PAGE = 8;
@@ -49,7 +49,9 @@ interface UsersTabProps {
     isUsersLoading: boolean;
     usersLoadError: string | null;
     updatingRoleId: string | null;
+    resettingPasswordId?: string | null;
     onChangeRole: (user: AdminUser, newRole: 'guest' | 'user' | 'admin') => void;
+    onResetPassword: (user: AdminUser) => void;
     onDeleteUser: (user: AdminUser) => void;
     deletedAccounts: DeletedAccountRecord[];
     isDeletedAccountsLoading: boolean;
@@ -89,21 +91,33 @@ const UserTableRow = memo(function UserTableRow({
     index,
     isCurrentUser,
     isUpdatingRole,
+    isResettingPassword,
     onChangeRole,
+    onResetPassword,
     onDeleteUser,
 }: {
     user: AdminUser;
     index: number;
     isCurrentUser: boolean;
     isUpdatingRole: boolean;
+    isResettingPassword: boolean;
     onChangeRole: (user: AdminUser, newRole: 'guest' | 'user' | 'admin') => void;
+    onResetPassword: (user: AdminUser) => void;
     onDeleteUser: (user: AdminUser) => void;
 }) {
     const handleRoleChange = useCallback(
         (newRole: 'guest' | 'user' | 'admin') => onChangeRole(user, newRole),
         [onChangeRole, user]
     );
+    const handleResetPassword = useCallback(() => onResetPassword(user), [onResetPassword, user]);
     const handleDelete = useCallback(() => onDeleteUser(user), [onDeleteUser, user]);
+    const isUnverifiedNonAdmin = user.role !== 'admin' && !user.isVerified;
+    const isResetDisabled = isCurrentUser || isUnverifiedNonAdmin || isResettingPassword;
+    const resetTitle = isCurrentUser
+        ? 'Không thể gửi đặt lại mật khẩu cho chính tài khoản của bạn'
+        : isUnverifiedNonAdmin
+            ? 'Tài khoản chưa xác thực email'
+            : 'Gửi email đặt lại mật khẩu';
 
     return (
         <motion.tr
@@ -119,7 +133,7 @@ const UserTableRow = memo(function UserTableRow({
                             {user.avatar ? (
                                 <Image
                                     src={getOptimizedImageUrl(user.avatar)}
-                                    alt={user.name || 'Avatar'}
+                                    alt={user.name || 'Ảnh đại diện'}
                                     fill
                                     sizes="36px"
                                     loading="lazy"
@@ -135,7 +149,7 @@ const UserTableRow = memo(function UserTableRow({
                             className={`absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full ring-2 ring-card ${
                                 isCurrentUser ? 'bg-emerald-500' : 'bg-muted-foreground/40'
                             }`}
-                            title={isCurrentUser ? 'Đang đăng nhập' : 'Không hoạt động'}
+                            title={isCurrentUser ? 'Tài khoản của bạn' : 'Tài khoản khác'}
                             aria-hidden="true"
                         />
                     </div>
@@ -173,17 +187,37 @@ const UserTableRow = memo(function UserTableRow({
                 {formatShortDate(user.createdAt)}
             </td>
             <td className="py-3 pl-3 pr-2 text-right whitespace-nowrap">
-                <motion.button
-                    type="button"
-                    whileTap={{ scale: 0.92 }}
-                    transition={ADMIN_TAP_SPRING}
-                    onClick={handleDelete}
-                    aria-label={`Xóa người dùng ${user.email}`}
-                    title="Xóa người dùng"
-                    className="admin-touch-target inline-flex h-8 w-8 items-center justify-center rounded-[7px] text-muted-foreground transition-colors [@media(hover:hover)]:hover:bg-destructive/10 [@media(hover:hover)]:hover:text-destructive focus-visible:text-destructive"
-                >
-                    <Trash2 className="w-4 h-4" aria-hidden="true" />
-                </motion.button>
+                <div className="inline-flex items-center justify-end gap-1.5">
+                    <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={isResetDisabled}
+                        onClick={handleResetPassword}
+                        aria-label={isResetDisabled ? resetTitle : `Đặt lại mật khẩu cho ${user.email}`}
+                        title={resetTitle}
+                        className="h-8 rounded-[7px] px-2.5 text-xs font-medium whitespace-nowrap disabled:opacity-40"
+                    >
+                        {isResettingPassword ? (
+                            <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" aria-hidden="true" />
+                        ) : (
+                            <KeyRound className="w-3.5 h-3.5 mr-1.5" aria-hidden="true" />
+                        )}
+                        Đặt lại mật khẩu
+                    </Button>
+                    <motion.button
+                        type="button"
+                        disabled={isCurrentUser}
+                        whileTap={isCurrentUser ? undefined : { scale: 0.92 }}
+                        transition={ADMIN_TAP_SPRING}
+                        onClick={handleDelete}
+                        aria-label={isCurrentUser ? 'Không thể tự xóa tài khoản của chính mình' : `Xóa tài khoản ${user.email}`}
+                        title={isCurrentUser ? 'Không thể tự xóa tài khoản của chính mình' : 'Xóa tài khoản'}
+                        className="admin-touch-target inline-flex h-8 w-8 items-center justify-center rounded-[7px] text-muted-foreground transition-colors disabled:opacity-35 disabled:cursor-not-allowed [@media(hover:hover)]:enabled:hover:bg-destructive/10 [@media(hover:hover)]:enabled:hover:text-destructive focus-visible:text-destructive"
+                    >
+                        <Trash2 className="w-4 h-4" aria-hidden="true" />
+                    </motion.button>
+                </div>
             </td>
         </motion.tr>
     );
@@ -194,21 +228,33 @@ const UserMobileCard = memo(function UserMobileCard({
     index,
     isCurrentUser,
     isUpdatingRole,
+    isResettingPassword,
     onChangeRole,
+    onResetPassword,
     onDeleteUser,
 }: {
     user: AdminUser;
     index: number;
     isCurrentUser: boolean;
     isUpdatingRole: boolean;
+    isResettingPassword: boolean;
     onChangeRole: (user: AdminUser, newRole: 'guest' | 'user' | 'admin') => void;
+    onResetPassword: (user: AdminUser) => void;
     onDeleteUser: (user: AdminUser) => void;
 }) {
     const handleRoleChange = useCallback(
         (newRole: 'guest' | 'user' | 'admin') => onChangeRole(user, newRole),
         [onChangeRole, user]
     );
+    const handleResetPassword = useCallback(() => onResetPassword(user), [onResetPassword, user]);
     const handleDelete = useCallback(() => onDeleteUser(user), [onDeleteUser, user]);
+    const isUnverifiedNonAdmin = user.role !== 'admin' && !user.isVerified;
+    const isResetDisabled = isCurrentUser || isUnverifiedNonAdmin || isResettingPassword;
+    const resetTitle = isCurrentUser
+        ? 'Không thể gửi đặt lại mật khẩu cho chính tài khoản của bạn'
+        : isUnverifiedNonAdmin
+            ? 'Tài khoản chưa xác thực email'
+            : 'Gửi email đặt lại mật khẩu';
 
     return (
         <motion.article
@@ -223,7 +269,7 @@ const UserMobileCard = memo(function UserMobileCard({
                         {user.avatar ? (
                             <Image
                                 src={getOptimizedImageUrl(user.avatar)}
-                                alt={user.name || 'Avatar'}
+                                alt={user.name || 'Ảnh đại diện'}
                                 fill
                                 sizes="40px"
                                 loading="lazy"
@@ -257,26 +303,47 @@ const UserMobileCard = memo(function UserMobileCard({
                     </div>
                 </div>
             </div>
-            <div className="flex items-center justify-between border-t border-border/50 pt-2.5 text-[11px] text-muted-foreground tabular-nums">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/50 pt-2.5 text-[11px] text-muted-foreground tabular-nums">
                 <span>
                     {isCurrentUser ? (
                         <>
-                            Phiên: <SessionElapsedTime className="font-mono text-foreground" />
+                            Thời gian mở mục này: <SessionElapsedTime className="font-mono text-foreground" />
                         </>
                     ) : (
                         `Tham gia: ${formatShortDate(user.createdAt)}`
                     )}
                 </span>
-                <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={handleDelete}
-                    className="admin-touch-row-btn h-8 rounded-[7px] text-xs text-destructive border-destructive/30 [@media(hover:hover)]:hover:bg-destructive/10 [@media(hover:hover)]:hover:text-destructive"
-                >
-                    <Trash2 className="w-3.5 h-3.5 mr-1" aria-hidden="true" />
-                    Xóa
-                </Button>
+                <div className="flex flex-wrap items-center justify-end gap-1.5">
+                    <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={isResetDisabled}
+                        onClick={handleResetPassword}
+                        aria-label={isResetDisabled ? resetTitle : `Đặt lại mật khẩu cho ${user.email}`}
+                        title={resetTitle}
+                        className="admin-touch-row-btn h-8 rounded-[7px] text-xs whitespace-nowrap disabled:opacity-40"
+                    >
+                        {isResettingPassword ? (
+                            <Loader2 className="w-3.5 h-3.5 mr-1 animate-spin" aria-hidden="true" />
+                        ) : (
+                            <KeyRound className="w-3.5 h-3.5 mr-1" aria-hidden="true" />
+                        )}
+                        Đặt lại mật khẩu
+                    </Button>
+                    <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={isCurrentUser}
+                        onClick={handleDelete}
+                        title={isCurrentUser ? 'Không thể tự xóa tài khoản của chính mình' : 'Xóa tài khoản'}
+                        className="admin-touch-row-btn h-8 rounded-[7px] text-xs text-destructive border-destructive/30 disabled:opacity-40 [@media(hover:hover)]:enabled:hover:bg-destructive/10 [@media(hover:hover)]:enabled:hover:text-destructive"
+                    >
+                        <Trash2 className="w-3.5 h-3.5 mr-1" aria-hidden="true" />
+                        Xóa
+                    </Button>
+                </div>
             </div>
         </motion.article>
     );
@@ -288,7 +355,9 @@ export const UsersTab = memo(function UsersTab({
     isUsersLoading,
     usersLoadError,
     updatingRoleId,
+    resettingPasswordId = null,
     onChangeRole,
+    onResetPassword,
     onDeleteUser,
     deletedAccounts,
     isDeletedAccountsLoading,
@@ -324,7 +393,7 @@ export const UsersTab = memo(function UsersTab({
 
     const kpiItems = useMemo(
         () => [
-            { label: 'Tổng tài khoản', value: usersList.length },
+            { label: 'Tổng số tài khoản', value: usersList.length },
             { label: 'Quản trị viên', value: roleStats.adminCount },
             {
                 label: 'Đã xác thực',
@@ -410,8 +479,8 @@ export const UsersTab = memo(function UsersTab({
             <KpiStrip items={kpiItems} />
 
             {/* Toolbar */}
-            <div className="admin-toolbar border-b border-border/60 flex flex-wrap items-center justify-between">
-                <div className="flex flex-wrap items-center gap-2 min-w-0 flex-1">
+            <div className="admin-toolbar border-b border-border/60 flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2 min-w-0 flex-1 basis-full sm:basis-auto">
                     <SegmentedFilter
                         layoutId="users-subtab"
                         ariaLabel="Chọn nhóm tài khoản"
@@ -432,12 +501,12 @@ export const UsersTab = memo(function UsersTab({
                         }}
                         placeholder={
                             subTab === 'active'
-                                ? 'Tìm tên, email, xác thực...'
-                                : 'Tìm tên, email, nguồn xóa...'
+                                ? 'Tìm tên, email, trạng thái xác thực…'
+                                : 'Tìm tên, email, nguồn xóa…'
                         }
                         ariaLabel="Tìm kiếm tài khoản"
                         inputRef={searchInputRef}
-                        className="sm:max-w-xs flex-1 min-w-[180px]"
+                        className="w-full sm:w-auto sm:max-w-xs flex-1 min-w-[160px]"
                     />
                 </div>
 
@@ -453,7 +522,7 @@ export const UsersTab = memo(function UsersTab({
                     >
                         <SelectTrigger
                             aria-label="Lọc theo vai trò"
-                            className="h-9 min-w-[144px] rounded-[8px] border-border/80 bg-background/80 text-xs"
+                            className="h-9 w-full sm:w-auto min-w-[144px] rounded-[8px] border-border/80 bg-background/80 text-xs"
                         >
                             <SelectValue>{() => ROLE_FILTER_LABELS[roleFilter]}</SelectValue>
                         </SelectTrigger>
@@ -475,7 +544,7 @@ export const UsersTab = memo(function UsersTab({
                         {isUsersLoading ? (
                             <div className="flex flex-col items-center justify-center py-20 text-muted-foreground">
                                 <Loader2 className="w-6 h-6 animate-spin mb-2.5 text-foreground/70" />
-                                <p className="text-xs">Đang tải danh sách người dùng...</p>
+                                <p className="text-xs">Đang tải danh sách người dùng…</p>
                             </div>
                         ) : filteredUsers.length === 0 ? (
                             <AdminEmptyState
@@ -487,7 +556,7 @@ export const UsersTab = memo(function UsersTab({
                                             ? 'Không tìm thấy người dùng phù hợp'
                                             : 'Chưa có người dùng'
                                 }
-                                description={usersLoadError || (hasUserFilter ? 'Thử xóa từ khóa hoặc đổi vai trò lọc.' : undefined)}
+                                description={usersLoadError || (hasUserFilter ? 'Hãy thử từ khóa khác hoặc đổi bộ lọc vai trò.' : undefined)}
                                 action={
                                     hasUserFilter ? (
                                         <Button
@@ -515,9 +584,9 @@ export const UsersTab = memo(function UsersTab({
                                                 <th className="py-2.5 pr-4 pl-2 font-medium">Người dùng</th>
                                                 <th className="py-2.5 px-3 font-medium whitespace-nowrap">Vai trò</th>
                                                 <th className="py-2.5 px-3 font-medium whitespace-nowrap">Xác thực</th>
-                                                <th className="py-2.5 px-3 font-medium whitespace-nowrap">Phiên</th>
+                                                <th className="py-2.5 px-3 font-medium whitespace-nowrap">Thời gian mở mục</th>
                                                 <th className="py-2.5 px-3 font-medium text-right whitespace-nowrap">Tham gia</th>
-                                                <th className="py-2.5 pl-3 pr-2 font-medium text-right whitespace-nowrap">Xóa</th>
+                                                <th className="py-2.5 pl-3 pr-2 font-medium text-right whitespace-nowrap">Hành động</th>
                                             </tr>
                                         </thead>
                                         <tbody className="divide-y divide-border/50">
@@ -528,7 +597,9 @@ export const UsersTab = memo(function UsersTab({
                                                     index={index}
                                                     isCurrentUser={u.email === currentUserEmail}
                                                     isUpdatingRole={updatingRoleId === u._id}
+                                                    isResettingPassword={resettingPasswordId === u._id}
                                                     onChangeRole={onChangeRole}
+                                                    onResetPassword={onResetPassword}
                                                     onDeleteUser={onDeleteUser}
                                                 />
                                             ))}
@@ -544,7 +615,9 @@ export const UsersTab = memo(function UsersTab({
                                             index={index}
                                             isCurrentUser={u.email === currentUserEmail}
                                             isUpdatingRole={updatingRoleId === u._id}
+                                            isResettingPassword={resettingPasswordId === u._id}
                                             onChangeRole={onChangeRole}
+                                            onResetPassword={onResetPassword}
                                             onDeleteUser={onDeleteUser}
                                         />
                                     ))}
@@ -575,13 +648,13 @@ export const UsersTab = memo(function UsersTab({
                         {isDeletedAccountsLoading ? (
                             <div className="flex flex-col items-center justify-center py-20 text-muted-foreground">
                                 <Loader2 className="w-6 h-6 animate-spin mb-2.5 text-foreground/70" />
-                                <p className="text-xs">Đang tải lịch sử tài khoản đã xóa...</p>
+                                <p className="text-xs">Đang tải lịch sử xóa tài khoản…</p>
                             </div>
                         ) : filteredDeleted.length === 0 ? (
                             <AdminEmptyState
                                 icon={<Users className="w-5 h-5" aria-hidden="true" />}
                                 title={searchQuery ? 'Không tìm thấy bản ghi phù hợp' : 'Chưa có tài khoản bị xóa tự động'}
-                                description="Các tài khoản chưa xác thực quá hạn 24 giờ sẽ được lưu trữ tại đây trước khi xóa khỏi bảng người dùng."
+                                description="Danh sách ghi lại các tài khoản bị xóa tự động vì chưa xác thực trong vòng 24 giờ."
                             />
                         ) : (
                             <div className="admin-cq-deleted">
@@ -628,7 +701,7 @@ export const UsersTab = memo(function UsersTab({
                                                     </td>
                                                     <td className="py-3 px-3 whitespace-nowrap">
                                                         <span className="inline-flex min-h-6 items-center rounded-[6px] border border-amber-500/25 bg-amber-500/10 px-2 py-0.5 text-[11px] font-medium text-amber-700 dark:text-amber-400">
-                                                            Quá hạn xác thực 24h
+                                                            Quá hạn xác thực 24 giờ
                                                         </span>
                                                     </td>
                                                     <td className="py-3 px-3 text-right text-xs text-muted-foreground tabular-nums whitespace-nowrap">
@@ -673,7 +746,7 @@ export const UsersTab = memo(function UsersTab({
                                                             : 'Đăng nhập'}
                                                 </span>
                                                 <span className="inline-flex min-h-6 items-center rounded-[6px] border border-amber-500/25 bg-amber-500/10 px-2 py-0.5 text-[11px] font-medium text-amber-700 dark:text-amber-400">
-                                                    Quá hạn xác thực 24h
+                                                    Quá hạn xác thực 24 giờ
                                                 </span>
                                             </div>
                                             <div className="grid grid-cols-2 gap-2 border-t border-border/50 pt-2 text-[11px] text-muted-foreground tabular-nums">

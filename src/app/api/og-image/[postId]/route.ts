@@ -18,6 +18,38 @@ const DRIVE_FILE_ID_PATTERN = /^[a-zA-Z0-9_-]{10,}$/;
 const MAX_OG_UPSTREAM_BYTES = 25 * 1024 * 1024;
 const OG_FETCH_TIMEOUT_MS = 15_000;
 
+async function readResponseBufferWithLimit(response: Response, maxBytes: number): Promise<Buffer> {
+  if (!response.body) {
+    const buf = Buffer.from(await response.arrayBuffer());
+    if (buf.length > maxBytes) {
+      throw Object.assign(new Error('Image too large'), { status: 413 });
+    }
+    return buf;
+  }
+
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (!value) continue;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel().catch(() => {});
+        throw Object.assign(new Error('Image too large'), { status: 413 });
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+
+  return Buffer.concat(chunks, total);
+}
+
 function getWorkerBaseUrl(): string {
   return (
     process.env.CLOUDFLARE_WORKER_URL ||
@@ -106,10 +138,7 @@ export async function GET(
         throw Object.assign(new Error('Image too large'), { status: 413 });
       }
 
-      const rawBuffer = Buffer.from(await upstream.arrayBuffer());
-      if (rawBuffer.length > MAX_OG_UPSTREAM_BYTES) {
-        throw Object.assign(new Error('Image too large'), { status: 413 });
-      }
+      const rawBuffer = await readResponseBufferWithLimit(upstream, MAX_OG_UPSTREAM_BYTES);
 
       // Resize nhỏ cho OG: 600px width, WebP quality 75
       return sharp(rawBuffer)

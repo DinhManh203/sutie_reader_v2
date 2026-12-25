@@ -83,14 +83,14 @@ export const DonationsTab = memo(function DonationsTab({
 
     const kpiItems = useMemo(
         () => [
-            { label: 'Tổng giao dịch', value: summary.totalCount },
+            { label: 'Tổng số giao dịch', value: summary.totalCount },
             {
-                label: 'Tổng tiền nhận',
+                label: 'Tổng tiền đã nhận',
                 value: formatVnd(summary.totalAmount),
                 tone: 'emerald' as const,
             },
             {
-                label: 'Khớp mã ST',
+                label: 'Mã hoặc từ khóa',
                 value: summary.donateCount,
                 hint: summary.donateAmount > 0 ? formatVnd(summary.donateAmount) : undefined,
             },
@@ -187,8 +187,8 @@ export const DonationsTab = memo(function DonationsTab({
                         onSearchChange(val);
                         setPage(1);
                     }}
-                    placeholder="Tìm tên người gửi, lời nhắn, mã ST..."
-                    ariaLabel="Tìm kiếm giao dịch ủng hộ"
+                    placeholder="Tìm tên, lời nhắn, mã ST…"
+                    ariaLabel="Tìm giao dịch ủng hộ"
                     inputRef={searchInputRef}
                     className="sm:max-w-xs lg:max-w-sm flex-1 min-w-[200px]"
                 />
@@ -196,7 +196,7 @@ export const DonationsTab = memo(function DonationsTab({
                 <div className="flex flex-wrap items-center gap-2">
                     <SegmentedFilter
                         layoutId="donations-match-filter"
-                        ariaLabel="Lọc theo trạng thái khớp mã"
+                        ariaLabel="Lọc theo mã hóa đơn hoặc từ khóa"
                         value={matchFilter}
                         onChange={(next) => {
                             setMatchFilter(next);
@@ -204,7 +204,7 @@ export const DonationsTab = memo(function DonationsTab({
                         }}
                         options={[
                             { value: 'all', label: 'Tất cả', count: donations.length },
-                            { value: 'matched', label: 'Khớp mã', count: counts.matched },
+                            { value: 'matched', label: 'Trùng khớp', count: counts.matched },
                             { value: 'other', label: 'Khác', count: counts.other },
                         ]}
                     />
@@ -218,7 +218,7 @@ export const DonationsTab = memo(function DonationsTab({
                         }}
                     >
                         <SelectTrigger
-                            aria-label="Số giao dịch tải từ máy chủ"
+                            aria-label="Số giao dịch gần nhất cần tải"
                             className="h-9 min-w-[116px] rounded-[8px] border-border/80 bg-background/80 text-xs tabular-nums"
                         >
                             <SelectValue>{() => `${limit} gần nhất`}</SelectValue>
@@ -240,14 +240,14 @@ export const DonationsTab = memo(function DonationsTab({
                                 triggerBulkDelete(
                                     filteredDonations.map((item) => item._id),
                                     hasFilter
-                                        ? `${filteredDonations.length} giao dịch đang lọc`
-                                        : `${filteredDonations.length} giao dịch đang hiển thị`
+                                        ? `${filteredDonations.length} giao dịch khớp bộ lọc`
+                                        : `${filteredDonations.length} giao dịch đã tải`
                                 )
                             }
                             className="admin-touch-row-btn h-9 rounded-[8px] px-2.5 text-xs text-destructive border-destructive/30 [@media(hover:hover)]:hover:bg-destructive/10 [@media(hover:hover)]:hover:text-destructive"
                         >
                             <Trash2 className="w-3.5 h-3.5 mr-1.5" aria-hidden="true" />
-                            <span>{hasFilter ? 'Xóa lọc' : 'Xóa tất cả'}</span>
+                            <span>{hasFilter ? 'Xóa giao dịch đã lọc' : 'Xóa giao dịch đã tải'}</span>
                         </Button>
                     )}
                 </div>
@@ -275,7 +275,7 @@ export const DonationsTab = memo(function DonationsTab({
                                         onClick={selectAllFiltered}
                                         className="font-medium text-primary underline underline-offset-2 [@media(hover:hover)]:hover:opacity-80"
                                     >
-                                        Chọn tất cả {filteredDonations.length} đang lọc
+                                        Chọn tất cả {filteredDonations.length} giao dịch
                                     </button>
                                 )}
                             </div>
@@ -316,7 +316,7 @@ export const DonationsTab = memo(function DonationsTab({
                 {isLoading ? (
                     <div className="flex flex-col items-center justify-center py-20 text-muted-foreground">
                         <Loader2 className="w-6 h-6 animate-spin mb-2.5 text-foreground/70" />
-                        <p className="text-xs">Đang tải danh sách ủng hộ...</p>
+                        <p className="text-xs">Đang tải giao dịch…</p>
                     </div>
                 ) : filteredDonations.length === 0 ? (
                     <AdminEmptyState
@@ -331,8 +331,8 @@ export const DonationsTab = memo(function DonationsTab({
                         description={
                             loadError ||
                             (hasFilter
-                                ? 'Thử xóa từ khóa hoặc chuyển sang tab Tất cả.'
-                                : 'Giao dịch từ webhook SePay sẽ tự động hiển thị tại đây.')
+                                ? 'Hãy xóa từ khóa hoặc chọn “Tất cả”.'
+                                : 'Giao dịch nhận qua SePay sẽ hiển thị ở đây.')
                         }
                         action={
                             hasFilter ? (
@@ -366,15 +366,15 @@ export const DonationsTab = memo(function DonationsTab({
                                                     type="checkbox"
                                                     checked={allPageSelected}
                                                     onChange={togglePageAll}
-                                                    aria-label="Chọn tất cả giao dịch trong trang"
+                                                    aria-label="Chọn tất cả giao dịch trên trang này"
                                                     className="h-4 w-4 rounded-[4px] border-border accent-primary cursor-pointer"
                                                 />
                                             </label>
                                         </th>
                                         <th className="py-2.5 pr-3 pl-1 font-medium whitespace-nowrap">Thời gian</th>
-                                        <th className="py-2.5 px-3 font-medium">Người ủng hộ & Lời nhắn</th>
+                                        <th className="py-2.5 px-3 font-medium">Người ủng hộ và lời nhắn</th>
                                         <th className="py-2.5 px-3 font-medium text-right whitespace-nowrap">Số tiền</th>
-                                        <th className="py-2.5 px-3 font-medium whitespace-nowrap">Mã / Cổng</th>
+                                        <th className="py-2.5 px-3 font-medium whitespace-nowrap">Mã và cổng</th>
                                         <th className="py-2.5 px-3 font-medium text-right whitespace-nowrap">Trạng thái</th>
                                         <th className="py-2.5 pl-2 pr-2 font-medium text-right whitespace-nowrap">Xóa</th>
                                     </tr>
@@ -382,7 +382,7 @@ export const DonationsTab = memo(function DonationsTab({
                                 <tbody className="divide-y divide-border/50">
                                     {paginatedDonations.map((item, index) => {
                                         const isSelected = selectedSet.has(item._id);
-                                        const donorLabel = item.donorName?.trim() || 'Bạn đọc ẩn danh';
+                                        const donorLabel = item.donorName?.trim() || 'Độc giả ẩn danh';
                                         return (
                                             <motion.tr
                                                 key={item._id}
@@ -440,7 +440,7 @@ export const DonationsTab = memo(function DonationsTab({
                                                     {item.matchedKeyword ? (
                                                         <span className="inline-flex min-h-6 items-center gap-1 rounded-[6px] border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
                                                             <CheckCircle2 className="w-3 h-3" aria-hidden="true" />
-                                                            Khớp mã
+                                                            Trùng khớp
                                                         </span>
                                                     ) : (
                                                         <span className="inline-flex min-h-6 items-center gap-1 rounded-[6px] border border-amber-500/25 bg-amber-500/10 px-2 py-0.5 text-[11px] font-medium text-amber-700 dark:text-amber-400">
@@ -489,7 +489,7 @@ export const DonationsTab = memo(function DonationsTab({
                             )}
                             {paginatedDonations.map((item, index) => {
                                 const isSelected = selectedSet.has(item._id);
-                                const donorLabel = item.donorName?.trim() || 'Bạn đọc ẩn danh';
+                                const donorLabel = item.donorName?.trim() || 'Độc giả ẩn danh';
                                 return (
                                     <motion.article
                                         key={item._id}
@@ -542,7 +542,7 @@ export const DonationsTab = memo(function DonationsTab({
                                                 </span>
                                                 {item.matchedKeyword ? (
                                                     <span className="inline-flex min-h-6 items-center gap-1 rounded-[6px] border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
-                                                        Khớp mã
+                                                        Trùng khớp
                                                     </span>
                                                 ) : (
                                                     <span className="inline-flex min-h-6 items-center gap-1 rounded-[6px] border border-amber-500/25 bg-amber-500/10 px-2 py-0.5 text-[11px] font-medium text-amber-700 dark:text-amber-400">

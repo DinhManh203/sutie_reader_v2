@@ -35,7 +35,7 @@ export async function GET() {
             error,
             statusCode: 500,
         });
-        return NextResponse.json({ error: 'Không thể lấy danh sách tag' }, { status: 500 });
+        return NextResponse.json({ error: 'Không thể tải danh sách thẻ.' }, { status: 500 });
     }
 }
 export async function POST(request: NextRequest) {
@@ -58,14 +58,14 @@ export async function POST(request: NextRequest) {
         const { name } = parseResult.data;
         const normalizedName = normalizeTag(name);
         if (!normalizedName) {
-            return NextResponse.json({ error: 'Tên tag không hợp lệ' }, { status: 400 });
+            return NextResponse.json({ error: 'Tên thẻ không hợp lệ.' }, { status: 400 });
         }
         if (normalizedName.length > 30) {
-            return NextResponse.json({ error: 'Tag không được dài quá 30 ký tự.' }, { status: 400 });
+            return NextResponse.json({ error: 'Tên thẻ tối đa 30 ký tự.' }, { status: 400 });
         }
         const existingTag = await Tag.findOne({ name: normalizedName });
         if (existingTag) {
-            return NextResponse.json({ error: 'Tag này đã tồn tại.' }, { status: 409 });
+            return NextResponse.json({ error: 'Thẻ này đã tồn tại.' }, { status: 409 });
         }
         const newTag = await Tag.create({ name: normalizedName });
         await Promise.all([
@@ -82,11 +82,11 @@ export async function POST(request: NextRequest) {
             level: 'info',
         });
 
-        return NextResponse.json({ message: 'Tạo tag thành công', tag: newTag }, { status: 201 });
+        return NextResponse.json({ message: 'Đã tạo thẻ', tag: newTag }, { status: 201 });
     } catch (error) {
         const mongoError = error as MongoDuplicateKeyError;
         if (mongoError.code === 11000) {
-            return NextResponse.json({ error: 'Tag này đã tồn tại.' }, { status: 409 });
+            return NextResponse.json({ error: 'Thẻ này đã tồn tại.' }, { status: 409 });
         }
         console.error('Lỗi khi tạo tag:', error);
         void logApiError({
@@ -95,7 +95,7 @@ export async function POST(request: NextRequest) {
             request,
             statusCode: 500,
         });
-        return NextResponse.json({ error: 'Tạo tag không thành công' }, { status: 500 });
+        return NextResponse.json({ error: 'Không thể tạo thẻ.' }, { status: 500 });
     }
 }
 export async function PUT(request: NextRequest) {
@@ -120,19 +120,19 @@ export async function PUT(request: NextRequest) {
         const nNewTag = normalizeTag(newTag);
         if (!nOldTag || !nNewTag) {
             return NextResponse.json(
-                { error: 'Tên tag không hợp lệ.' },
+                { error: 'Tên thẻ không hợp lệ.' },
                 { status: 400 }
             );
         }
         if (nOldTag === nNewTag) {
             return NextResponse.json(
-                { error: 'Tag mới không được giống tag cũ.' },
+                { error: 'Tên thẻ mới phải khác tên hiện tại.' },
                 { status: 400 }
             );
         }
         if (nNewTag.length > 30) {
             return NextResponse.json(
-                { error: 'Tag không được dài quá 30 ký tự.' },
+                { error: 'Tên thẻ tối đa 30 ký tự.' },
                 { status: 400 }
             );
         }
@@ -191,11 +191,11 @@ export async function PUT(request: NextRequest) {
             level: 'info',
         });
 
-        return NextResponse.json({ message: `Đã cập nhật tên tag đổi thành ${nNewTag}, và sửa trên ${updatedCount} bài viết.` });
+        return NextResponse.json({ message: `Đã đổi tên thẻ thành ${nNewTag} và cập nhật ${updatedCount} truyện.` });
     } catch (error) {
         const mongoError = error as MongoDuplicateKeyError;
         if (mongoError.code === 11000) {
-            return NextResponse.json({ error: 'Tag mới đã tồn tại.' }, { status: 409 });
+            return NextResponse.json({ error: 'Tên thẻ này đã được sử dụng.' }, { status: 409 });
         }
         console.error('Lỗi khi sửa tag:', error);
         void logApiError({
@@ -204,7 +204,7 @@ export async function PUT(request: NextRequest) {
             request,
             statusCode: 500,
         });
-        return NextResponse.json({ error: 'Cập nhật tag không thành công' }, { status: 500 });
+        return NextResponse.json({ error: 'Không thể đổi tên thẻ.' }, { status: 500 });
     }
 }
 export async function DELETE(request: NextRequest) {
@@ -217,14 +217,14 @@ export async function DELETE(request: NextRequest) {
         const tagToRemove = url.searchParams.get('tag');
         if (!tagToRemove || typeof tagToRemove !== 'string') {
             return NextResponse.json(
-                { error: 'Yêu cầu không hợp lệ. Cần cung cấp tag để xóa.' },
+                { error: 'Chọn thẻ cần xóa.' },
                 { status: 400 }
             );
         }
         const nTag = normalizeTag(tagToRemove);
         if (!nTag) {
             return NextResponse.json(
-                { error: 'Yêu cầu không hợp lệ. Cần cung cấp tag để xóa.' },
+                { error: 'Chọn thẻ cần xóa.' },
                 { status: 400 }
             );
         }
@@ -256,7 +256,7 @@ export async function DELETE(request: NextRequest) {
             level: 'warn',
         });
 
-        return NextResponse.json({ message: `Đã xóa tag và gỡ khỏi ${updatedCount} bài viết.` });
+        return NextResponse.json({ message: `Đã xóa thẻ và gỡ khỏi ${updatedCount} truyện.` });
     } catch (error) {
         console.error('Lỗi khi xóa tag:', error);
         void logApiError({
@@ -265,6 +265,6 @@ export async function DELETE(request: NextRequest) {
             request,
             statusCode: 500,
         });
-        return NextResponse.json({ error: 'Xóa tag không thành công' }, { status: 500 });
+        return NextResponse.json({ error: 'Không thể xóa thẻ.' }, { status: 500 });
     }
 }

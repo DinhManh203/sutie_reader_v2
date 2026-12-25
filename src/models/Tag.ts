@@ -6,10 +6,10 @@ export interface ITag extends Document {
 const TagSchema: Schema = new Schema({
     name: {
         type: String,
-        required: [true, 'Tên tag không được để trống'],
+        required: [true, 'Nhập tên thẻ.'],
         unique: true,
         trim: true,
-        maxlength: [30, 'Tên tag không được vượt quá 30 ký tự'],
+        maxlength: [30, 'Tên thẻ tối đa 30 ký tự.'],
         set: (v: string) => v.toLowerCase()
     },
     createdAt: { type: Date, default: Date.now }

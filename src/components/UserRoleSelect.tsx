@@ -34,9 +34,9 @@ export interface RoleConfigItem {
 export const ROLE_CONFIG: Record<UserRole, RoleConfigItem> = {
   admin: {
     name: 'admin',
-    label: 'Quản trị (Admin)',
+    label: 'Quản trị viên',
     badgeLabel: 'Quản trị viên',
-    description: 'Toàn quyền quản trị hệ thống & bài viết',
+    description: 'Quản lý truyện, tài khoản và phân quyền',
     icon: ShieldCheck,
     triggerBadge:
       'bg-purple-500/10 text-purple-600 dark:text-purple-300 border-purple-300/80 dark:border-purple-500/40 hover:bg-purple-500/15 hover:border-purple-400 dark:hover:border-purple-400 focus-visible:ring-purple-400/30',
@@ -45,9 +45,9 @@ export const ROLE_CONFIG: Record<UserRole, RoleConfigItem> = {
   },
   user: {
     name: 'user',
-    label: 'Thành viên (User)',
+    label: 'Thành viên',
     badgeLabel: 'Thành viên',
-    description: 'Đọc toàn bộ truyện & tài nguyên',
+    description: 'Đọc truyện, trừ chương cần quyền riêng',
     icon: UserCheck,
     triggerBadge:
       'bg-sky-500/10 text-sky-600 dark:text-sky-300 border-sky-300/80 dark:border-sky-500/40 hover:bg-sky-500/15 hover:border-sky-400 dark:hover:border-sky-400 focus-visible:ring-sky-400/30',
@@ -56,9 +56,9 @@ export const ROLE_CONFIG: Record<UserRole, RoleConfigItem> = {
   },
   guest: {
     name: 'guest',
-    label: 'Khách (Guest)',
+    label: 'Khách',
     badgeLabel: 'Khách',
-    description: 'Chỉ xem các nội dung công khai',
+    description: 'Đọc nội dung công khai hoặc được chia sẻ',
     icon: User,
     triggerBadge:
       'bg-secondary/90 text-foreground/80 border-border/80 hover:bg-secondary hover:text-foreground hover:border-border focus-visible:ring-primary/20',
@@ -96,8 +96,8 @@ export const UserRoleSelect = React.memo(function UserRoleSelect({
       className={cn('inline-flex', className)}
       title={
         disabled
-          ? 'Không thể tự thay đổi vai trò của chính mình'
-          : 'Nhấp để thay đổi vai trò người dùng'
+          ? 'Bạn không thể tự đổi vai trò'
+          : 'Đổi vai trò người dùng'
       }
     >
       <Select
@@ -145,7 +145,7 @@ export const UserRoleSelect = React.memo(function UserRoleSelect({
           className="rounded-[12px] border border-border/80 bg-popover p-1.5 shadow-2xl z-50 w-[310px] sm:w-[330px] max-w-[calc(100vw-2rem)]"
         >
           <div className="px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground/70 border-b border-border/50 mb-1 flex items-center justify-between select-none">
-            <span>Phân quyền vai trò</span>
+            <span>Chọn vai trò</span>
             <Shield className="w-3 h-3 text-muted-foreground/50" />
           </div>
 

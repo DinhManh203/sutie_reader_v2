@@ -52,38 +52,37 @@ export const viewport: Viewport = {
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
-  title: "Lubu Corp",
+  title: "Sutie Reader – Đọc truyện trực tuyến",
   description:
-    "Lubu Corp – Nền tảng đọc truyện tranh, tiểu thuyết và sáng tác nội dung sáng tạo.",
+    "Tìm truyện theo tên, tác giả hoặc dịch giả trên Sutie Reader. Đăng nhập để đọc từng chương và tiếp tục từ trang đã lưu.",
   icons: {
     icon: [
-      { url: "/favicon.ico" },
+      { url: "/favicon.ico", sizes: "any" },
       { url: "/icon-32.png", sizes: "32x32", type: "image/png" },
       { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
     ],
-    shortcut: "/favicon.ico",
     apple: { url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
   },
   openGraph: {
     type: "website",
-    siteName: "Lubu Corp",
-    title: "Lubu Corp",
+    siteName: "Sutie Reader",
+    title: "Sutie Reader – Đọc truyện trực tuyến",
     description:
-      "Lubu Corp – Nền tảng đọc truyện tranh, tiểu thuyết và sáng tác nội dung sáng tạo.",
+      "Tìm truyện theo tên, tác giả hoặc dịch giả trên Sutie Reader. Đăng nhập để đọc từng chương và tiếp tục từ trang đã lưu.",
     images: [
       {
         url: "/logo.png",
         width: 512,
         height: 512,
-        alt: "Lubu Corp logo",
+        alt: "Logo Sutie Reader",
       },
     ],
   },
   twitter: {
     card: "summary",
-    title: "Lubu Corp",
+    title: "Sutie Reader – Đọc truyện trực tuyến",
     description:
-      "Lubu Corp – Nền tảng đọc truyện tranh, tiểu thuyết và sáng tác nội dung sáng tạo.",
+      "Tìm truyện theo tên, tác giả hoặc dịch giả trên Sutie Reader. Đăng nhập để đọc từng chương và tiếp tục từ trang đã lưu.",
     images: ["/logo.png"],
   },
 };
@@ -121,7 +120,7 @@ export default async function RootLayout({
           href="#main-content"
           className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[100] focus:px-4 focus:py-2 focus:rounded-[8px] focus:bg-primary focus:text-primary-foreground focus:text-xs focus:font-bold focus:shadow-lg"
         >
-          Bỏ qua điều hướng, đến nội dung chính
+          Chuyển đến nội dung chính
         </a>
         <RouteAwareStars />
         <Providers initialUser={initialUser}>

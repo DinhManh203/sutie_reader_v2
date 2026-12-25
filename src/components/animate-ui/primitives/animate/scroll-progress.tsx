@@ -3,6 +3,7 @@
 import * as React from 'react';
 import {
   motion,
+  useMotionValue,
   useScroll,
   useSpring,
   type MotionValue,
@@ -20,6 +21,7 @@ type ScrollProgressContextType = {
   containerRef: React.RefObject<HTMLDivElement | null>;
   progress: MotionValue<number>;
   scale: MotionValue<number>;
+  visibility: MotionValue<number>;
   direction: ScrollProgressDirection;
   global: boolean;
 };
@@ -41,6 +43,7 @@ function ScrollProgressProvider({
   ...props
 }: ScrollProgressProviderProps) {
   const containerRef = React.useRef<HTMLDivElement | null>(null);
+  const maxScrollRef = React.useRef(0);
 
   const { scrollYProgress, scrollXProgress } = useScroll(
     global ? undefined : { container: containerRef },
@@ -48,32 +51,73 @@ function ScrollProgressProvider({
 
   const progress = direction === 'vertical' ? scrollYProgress : scrollXProgress;
   const scale = useSpring(progress, transition);
+  const visibility = useMotionValue(global ? 0 : 1);
 
   React.useEffect(() => {
-    // Only check on resize to calibrate container boundaries without thrashing layout during active scroll
-    const updateProgressOnResize = () => {
-      if (global) {
-        const scrollTop = typeof window !== 'undefined' ? (window.scrollY || document.documentElement.scrollTop || 0) : 0;
-        const maxScroll = typeof document !== 'undefined' 
-          ? ((document.documentElement.scrollHeight || document.body.scrollHeight || 0) - window.innerHeight)
-          : 0;
+    if (!global) return;
 
-        if (scrollTop <= 0) {
-          progress.set(0);
-        } else if (maxScroll > 0) {
-          progress.set(Math.min(Math.max(scrollTop / maxScroll, 0), 1));
-        }
+    const getScrollTop = () =>
+      typeof window !== 'undefined'
+        ? (window.scrollY || document.documentElement.scrollTop || 0)
+        : 0;
+
+    const syncVisibilityAndScale = () => {
+      const scrollTop = getScrollTop();
+      const maxScroll = maxScrollRef.current;
+
+      if (maxScroll <= 1 || scrollTop <= 1) {
+        progress.set(0);
+        scale.jump(0);
+        visibility.set(0);
+      } else {
+        progress.set(Math.min(Math.max(scrollTop / maxScroll, 0), 1));
+        visibility.set(1);
       }
     };
 
-    const timer = setTimeout(updateProgressOnResize, 150);
-    window.addEventListener('resize', updateProgressOnResize, { passive: true });
+    // Đo lại giới hạn cuộn khi mount/resize/đổi chiều cao nội dung để tránh vạch trắng ở đầu trang hoặc trang ngắn
+    const measureBoundaries = () => {
+      if (typeof document === 'undefined' || typeof window === 'undefined') return;
+      const scrollHeight = Math.max(
+        document.documentElement.scrollHeight || 0,
+        document.body?.scrollHeight || 0,
+      );
+      maxScrollRef.current = Math.max(0, scrollHeight - window.innerHeight);
+      syncVisibilityAndScale();
+    };
+
+    measureBoundaries();
+    const rafId = window.requestAnimationFrame(measureBoundaries);
+    const timer = window.setTimeout(measureBoundaries, 150);
+
+    const resizeObserver =
+      typeof ResizeObserver !== 'undefined'
+        ? new ResizeObserver(measureBoundaries)
+        : null;
+    if (resizeObserver) {
+      resizeObserver.observe(document.documentElement);
+      if (document.body) resizeObserver.observe(document.body);
+    }
+
+    const unsubscribeProgress = progress.on('change', () => {
+      if (maxScrollRef.current <= 1 || getScrollTop() <= 1) {
+        scale.jump(0);
+        visibility.set(0);
+      }
+    });
+
+    window.addEventListener('resize', measureBoundaries, { passive: true });
+    window.addEventListener('scroll', syncVisibilityAndScale, { passive: true });
 
     return () => {
-      clearTimeout(timer);
-      window.removeEventListener('resize', updateProgressOnResize);
+      window.cancelAnimationFrame(rafId);
+      window.clearTimeout(timer);
+      resizeObserver?.disconnect();
+      unsubscribeProgress();
+      window.removeEventListener('resize', measureBoundaries);
+      window.removeEventListener('scroll', syncVisibilityAndScale);
     };
-  }, [global, progress]);
+  }, [global, progress, scale, visibility]);
 
   return (
     <LocalScrollProgressProvider
@@ -81,6 +125,7 @@ function ScrollProgressProvider({
         containerRef,
         progress,
         scale,
+        visibility,
         direction,
         global,
       }}
@@ -105,6 +150,7 @@ function renderScrollProgress({
   direction,
   global,
   value,
+  visibility,
   asChild = false,
   children,
   ...motionProps
@@ -113,6 +159,7 @@ function renderScrollProgress({
   direction: ScrollProgressDirection;
   global: boolean;
   value: MotionValue<number> | string;
+  visibility: MotionValue<number>;
 }) {
   const progressProps = {
     'data-slot': 'scroll-progress',
@@ -121,6 +168,7 @@ function renderScrollProgress({
     'data-global': global,
     style: {
       [mode]: value,
+      opacity: visibility,
       ...style,
     },
     ...motionProps,
@@ -137,7 +185,7 @@ function ScrollProgressDimension({
   mode,
   ...props
 }: ScrollProgressBaseProps & { mode: 'width' | 'height' }) {
-  const { scale, direction, global } = useScrollProgress();
+  const { scale, visibility, direction, global } = useScrollProgress();
   const widthOrHeightValue = useMotionValueState(scale);
   return renderScrollProgress({
     ...props,
@@ -145,6 +193,7 @@ function ScrollProgressDimension({
     direction,
     global,
     value: `${widthOrHeightValue * 100}%`,
+    visibility,
   });
 }
 
@@ -152,13 +201,14 @@ function ScrollProgressTransform({
   mode,
   ...props
 }: ScrollProgressBaseProps & { mode: 'scaleX' | 'scaleY' }) {
-  const { scale, direction, global } = useScrollProgress();
+  const { scale, visibility, direction, global } = useScrollProgress();
   return renderScrollProgress({
     ...props,
     mode,
     direction,
     global,
     value: scale,
+    visibility,
   });
 }
 

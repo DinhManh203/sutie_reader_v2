@@ -31,7 +31,7 @@ export async function POST(request: NextRequest) {
         const registerAttempt = await consumeAttempt(`register:${ip}`);
         if (!registerAttempt.allowed) {
             return NextResponse.json(
-                { error: `Bạn đã thực hiện đăng ký quá nhiều lần. Vui lòng thử lại sau ${registerAttempt.retryAfterMinutes} phút.` },
+                { error: `Đã hết lượt đăng ký. Hãy thử lại sau ${registerAttempt.retryAfterMinutes} phút.` },
                 { status: 429 }
             );
         }
@@ -41,20 +41,20 @@ export async function POST(request: NextRequest) {
 
         if (rootAdminEmail && normalizedEmail === rootAdminEmail) {
             return NextResponse.json(
-                { error: 'Địa chỉ email này dành riêng cho Quản trị viên và không được phép đăng ký trực tiếp' },
+                { error: 'Email này dành riêng cho quản trị viên. Hãy dùng địa chỉ khác.' },
                 { status: 400 }
             );
         }
 
         if (testUserEmail && normalizedEmail === testUserEmail) {
             return NextResponse.json(
-                { error: 'Địa chỉ email này dành riêng cho Tài khoản kiểm thử và không được phép đăng ký trực tiếp' },
+                { error: 'Email này dành riêng cho tài khoản kiểm thử. Hãy dùng địa chỉ khác.' },
                 { status: 400 }
             );
         }
 
         if (!normalizedEmail.endsWith('@gmail.com')) {
-            return NextResponse.json({ error: 'Vui lòng sử dụng tài khoản Gmail hợp lệ' }, { status: 400 });
+            return NextResponse.json({ error: 'Hãy dùng địa chỉ email có đuôi @gmail.com.' }, { status: 400 });
         }
 
         // Chống spam hộp thư mục tiêu qua nhiều IP: tối đa 3 lượt / 15 phút cho mỗi email
@@ -64,7 +64,7 @@ export async function POST(request: NextRequest) {
         });
         if (!emailAttempt.allowed) {
             return NextResponse.json(
-                { error: `Email này đã yêu cầu mã xác thực quá nhiều lần. Vui lòng thử lại sau ${emailAttempt.retryAfterMinutes} phút.` },
+                { error: `Đã hết lượt yêu cầu mã cho email này. Hãy thử lại sau ${emailAttempt.retryAfterMinutes} phút.` },
                 { status: 429 }
             );
         }
@@ -72,7 +72,7 @@ export async function POST(request: NextRequest) {
         let user = await User.findOne({ email: normalizedEmail }).select('+password +verificationCode');
         if (user) {
             if (user.isVerified || user.role === 'admin') {
-                return NextResponse.json({ error: 'Email đã được sử dụng' }, { status: 400 });
+                return NextResponse.json({ error: 'Email này đã được sử dụng. Hãy đăng nhập hoặc dùng email khác.' }, { status: 400 });
             }
         }
         const hashedPassword = await hashPassword(password, 12);
@@ -124,7 +124,7 @@ export async function POST(request: NextRequest) {
                 const mongoCode = (createErr as { code?: number } | null)?.code;
                 if (mongoCode === 11000) {
                     return NextResponse.json(
-                        { error: 'Email đã được sử dụng hoặc đang chờ xác thực' },
+                        { error: 'Email này đã được sử dụng hoặc đang chờ xác thực.' },
                         { status: 409 }
                     );
                 }
@@ -157,7 +157,7 @@ export async function POST(request: NextRequest) {
                 metadata: { email: normalizedEmail },
                 statusCode: 500,
             });
-            return NextResponse.json({ error: 'Không thể gửi email xác thực. Vui lòng thử lại.' }, { status: 500 });
+            return NextResponse.json({ error: 'Chưa gửi được mã xác thực. Hãy thử lại sau.' }, { status: 500 });
         }
 
         await invalidateApiCache('admin:users');
@@ -176,7 +176,7 @@ export async function POST(request: NextRequest) {
         });
 
         return NextResponse.json({
-            message: 'Vui lòng kiểm tra email để nhận mã xác thực',
+            message: 'Kiểm tra email để nhận mã xác thực.',
             requireVerification: true,
             email: user.email
         });
@@ -188,6 +188,6 @@ export async function POST(request: NextRequest) {
             request,
             statusCode: 500,
         });
-        return NextResponse.json({ error: 'Đăng ký không thành công' }, { status: 500 });
+        return NextResponse.json({ error: 'Chưa tạo được tài khoản. Hãy thử lại sau.' }, { status: 500 });
     }
 }

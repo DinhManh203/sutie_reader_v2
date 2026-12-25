@@ -13,7 +13,7 @@ npm test
 # Thực thi: tsx --test "src/**/*.test.ts"
 ```
 
-- **Quy mô thực tế hiện tại**: **280 bài kiểm thử (tests)** thuộc **84 test suites** (tất cả 280/280 pass), phân bổ trên **27 tệp `*.test.ts`**.
+- **Phạm vi** gồm các tệp `*.test.ts` trong `src/`. Xem số bài và số nhóm thực tế ở cuối kết quả `npm test`.
 - **Bắt buộc**: Phải đạt **100% Pass (0 failed, 0 skipped)** trước khi hoàn thành bất kỳ thay đổi nào.
 
 ### Danh sách các bộ kiểm thử đơn vị trong `src/`
@@ -72,7 +72,7 @@ Trước khi bàn giao hoặc tạo Pull Request, cần xác minh đầy đủ c
 
 | Bước | Lệnh | Mô tả |
 | :--- | :--- | :--- |
-| 1. Unit & Security Tests | `npm test` | Đạt 280/280 tests (84 suites). |
+| 1. Unit & Security Tests | `npm test` | Tất cả bài kiểm thử đều đạt, không bỏ qua bài nào. |
 | 2. Integration Tests | `npm run test:integration` | Chạy với `MONGODB_TEST_URI` (+ `REDIS_TEST_URL` nếu có). |
 | 3. Type Check | `npx tsc --noEmit` | Kiểm tra toàn bộ kiểu TypeScript nghiêm ngặt (`strict: true`). |
 | 4. Lint | `npm run lint` | Chạy `eslint src`; mọi `error` đều làm thất bại build/CI (`react-hooks/set-state-in-effect` là `warn`). |

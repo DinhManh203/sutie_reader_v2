@@ -275,7 +275,7 @@ export default function ProductsClient() {
                             transition={{ duration: 0.24, ease: APPLE_EASE }}
                         >
                             <p className="text-xs font-bold uppercase tracking-wider text-primary mb-1">Danh mục</p>
-                            <h1 className="text-base sm:text-lg font-extrabold text-foreground">Quản lý danh sách</h1>
+                            <h1 className="text-base sm:text-lg font-extrabold text-foreground">Quản lý truyện</h1>
                         </motion.div>
 
                         <motion.div
@@ -301,7 +301,7 @@ export default function ProductsClient() {
                                             autoCorrect="off"
                                             autoCapitalize="none"
                                             autoComplete="off"
-                                            placeholder="Tìm theo tiêu đề, mô tả..."
+                                            placeholder="Tìm theo tên truyện, tác giả…"
                                             className="h-8 rounded-[8px] pl-10 pr-3 text-xs border border-border/80 bg-secondary/60 hover:bg-secondary/80 text-foreground placeholder:text-muted-foreground/70 focus-visible:border-primary focus-visible:ring-primary/20 shadow-xs transition-all"
                                         />
                                     </div>
@@ -321,7 +321,7 @@ export default function ProductsClient() {
                                         className="rounded-[8px] flex items-center gap-1 bg-primary text-primary-foreground hover:bg-primary/90 border border-primary/20 text-[10px] h-8 font-bold w-full sm:w-auto justify-center"
                                     >
                                         <Plus className="w-3 h-3" />
-                                        Tạo bài viết
+                                        Tạo truyện
                                     </Button>
                                 </motion.div>
                             )}
@@ -345,16 +345,16 @@ export default function ProductsClient() {
                             <div className="relative z-10 w-16 h-16 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform duration-500">
                                 <Lock className="w-8 h-8 text-primary group-hover:brightness-110 transition-colors group-hover:animate-bounce" />
                             </div>
-                            <h3 className="relative z-10 text-xl font-bold text-foreground mb-2">Nội dung đã bị khóa</h3>
+                            <h3 className="relative z-10 text-xl font-bold text-foreground mb-2">Đăng nhập để xem danh sách</h3>
                             <p className="relative z-10 text-muted-foreground max-w-sm mb-8">
-                                Bạn cần đăng nhập hoặc tạo tài khoản mới để có thể xem được danh sách tất cả các bài viết.
+                                Hãy dùng tài khoản quản trị viên để quản lý truyện.
                             </p>
                             <motion.div whileTap={{ scale: 0.96 }} transition={TACTILE_SPRING} className="relative z-10">
                                 <Button
                                     onClick={() => setIsAuthDialogOpen(true)}
                                     className="rounded-[8px] px-8 py-5 bg-primary text-primary-foreground hover:bg-primary/90 shadow-xl shadow-primary/20 text-base font-bold transition-all cursor-pointer"
                                 >
-                                    Đăng nhập ngay
+                                    Đăng nhập
                                 </Button>
                             </motion.div>
                         </motion.div>
@@ -366,7 +366,7 @@ export default function ProductsClient() {
                             className="text-center py-20 px-6 bg-card border border-border rounded-[8px]"
                         >
                             <p className="text-muted-foreground text-sm">
-                                Danh sách đang trống.
+                                Không tìm thấy truyện. Hãy thử từ khóa khác hoặc xóa bộ lọc.
                             </p>
                         </motion.div>
                     ) : (

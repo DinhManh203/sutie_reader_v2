@@ -1,6 +1,6 @@
 'use client';
 import { motion } from 'motion/react';
-import { AlertTriangle } from 'lucide-react';
+import { AlertTriangle, KeyRound } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -22,6 +22,8 @@ interface DeleteConfirmDialogProps {
   description: string;
   confirmLabel?: string;
   cancelLabel?: string;
+  confirmVariant?: 'destructive' | 'default';
+  icon?: 'warning' | 'key';
 }
 export function DeleteConfirmDialog({
   open,
@@ -32,6 +34,8 @@ export function DeleteConfirmDialog({
   description,
   confirmLabel = 'Xóa',
   cancelLabel = 'Hủy',
+  confirmVariant = 'destructive',
+  icon = 'warning',
 }: DeleteConfirmDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -45,7 +49,7 @@ export function DeleteConfirmDialog({
             transition={TACTILE_SPRING}
             className="w-11 h-11 rounded-[8px] bg-secondary dark:bg-primary/25 text-primary flex items-center justify-center border border-border dark:border-primary/35"
           >
-            <AlertTriangle className="w-5 h-5" />
+            {icon === 'key' ? <KeyRound className="w-5 h-5" /> : <AlertTriangle className="w-5 h-5" />}
           </motion.div>
           <motion.div
             initial={{ opacity: 0, y: 6 }}
@@ -81,7 +85,7 @@ export function DeleteConfirmDialog({
           <motion.div whileTap={isLoading ? undefined : { scale: 0.96 }} transition={TACTILE_SPRING}>
             <Button
               type="button"
-              variant="destructive"
+              variant={confirmVariant}
               className="rounded-[8px]"
               onClick={onConfirm}
               disabled={isLoading}

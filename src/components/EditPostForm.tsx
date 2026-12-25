@@ -334,7 +334,7 @@ export function EditPostForm({ post, open, onOpenChange, onPostUpdated, availabl
       .then(async (res) => {
         if (!res.ok) {
           const errData = await res.json().catch(() => ({}));
-          throw new Error(errData?.error || `Không thể tải chi tiết truyện (${res.status})`);
+          throw new Error(errData?.error || `Không thể tải thông tin truyện (mã ${res.status}).`);
         }
         return res.json() as Promise<PostDetailsResponse>;
       })
@@ -364,8 +364,8 @@ export function EditPostForm({ post, open, onOpenChange, onPostUpdated, availabl
       .catch((err: unknown) => {
         if ((err as { name?: string } | null)?.name === 'AbortError') return;
         console.error('Lỗi tải chi tiết truyện:', err);
-        const msg = err instanceof Error ? err.message : 'Lỗi không xác định';
-        notify.error('Không tải được chi tiết truyện', msg);
+        const msg = err instanceof Error ? err.message : 'Hãy thử lại sau.';
+        notify.error('Không thể mở truyện để chỉnh sửa', msg);
         if (!post.chapters || post.chapters.length === 0) {
           setChapters([
             mapChapterToEditState(
@@ -474,10 +474,10 @@ export function EditPostForm({ post, open, onOpenChange, onPostUpdated, availabl
         images: [...ch.images, ...newImages],
       }));
 
-      notify.success(`Đã giải nén thành công ${extractedFiles.length} ảnh từ file zip!`);
+      notify.success(`Đã giải nén ${extractedFiles.length} ảnh từ tệp ZIP`);
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Lỗi khi giải nén file zip';
-      notify.error('Giải nén zip thất bại', message);
+      const message = err instanceof Error ? err.message : 'Không thể giải nén tệp ZIP. Hãy kiểm tra lại tệp.';
+      notify.error('Không thể giải nén tệp ZIP', message);
     } finally {
       setIsExtractingZip(false);
       setZipProgress(null);
@@ -492,7 +492,7 @@ export function EditPostForm({ post, open, onOpenChange, onPostUpdated, availabl
 
     const zipFiles = selectedFiles.filter(isZipFile);
     if (zipFiles.length > 0) {
-      notify.error('Mục này chỉ hỗ trợ tải ảnh. Vui lòng chuyển sang tab "File .ZIP" để tải file zip.');
+      notify.error('Để tải tệp ZIP, hãy chọn mục “Tệp ZIP”.');
     }
 
     const regularImages = selectedFiles.filter(
@@ -688,7 +688,7 @@ export function EditPostForm({ post, open, onOpenChange, onPostUpdated, availabl
 
   const handleDeleteChapter = (indexToDelete: number) => {
     if (chapters.length <= 1) {
-      notify.error('Bài viết phải có ít nhất một chương');
+      notify.error('Truyện phải có ít nhất một chương.');
       return;
     }
     chapters[indexToDelete]?.images.forEach(revokeImagePreview);
@@ -717,10 +717,10 @@ export function EditPostForm({ post, open, onOpenChange, onPostUpdated, availabl
           images: newSyncedImages,
         };
       });
-      notify.success(`Đã đồng bộ ${syncedUrls.length} ảnh từ Google Drive cho chương hiện tại.`);
+      notify.success(`Đã đồng bộ ${syncedUrls.length} ảnh từ Google Drive`);
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Unknown error';
-      notify.error('Đồng bộ thất bại', msg);
+      const msg = err instanceof Error ? err.message : 'Hãy kiểm tra kết nối rồi thử lại.';
+      notify.error('Không thể đồng bộ ảnh', msg);
     } finally {
       setIsSyncing(false);
     }
@@ -729,7 +729,7 @@ export function EditPostForm({ post, open, onOpenChange, onPostUpdated, availabl
   const handleReuploadChapterImages = async () => {
     const imagesToProcess = activeChapter.images.filter(img => !img.isNew);
     if (imagesToProcess.length === 0) {
-      notify.info('Không có ảnh cũ nào cần chuẩn hoá trong chương này.');
+      notify.info('Chương này không có ảnh cần đổi tên.');
       return;
     }
 
@@ -752,11 +752,11 @@ export function EditPostForm({ post, open, onOpenChange, onPostUpdated, availabl
 
         const imageId = extractDriveImageId(img.url);
         if (!imageId) {
-          throw new Error(`Không tìm thấy ID ảnh hợp lệ cho ảnh ${i + 1}`);
+          throw new Error(`Không tìm thấy mã hợp lệ cho ảnh ${i + 1}.`);
         }
         const url = `/api/image/${encodeURIComponent(imageId)}?raw=1`;
         const response = await fetch(url);
-        if (!response.ok) throw new Error(`Lỗi khi tải ảnh ${i + 1}`);
+        if (!response.ok) throw new Error(`Không thể tải ảnh ${i + 1}.`);
         const blob = await response.blob();
         const file: FileWithSkipCompression = new File([blob], fileName, { type: blob.type || 'image/webp' });
         file.skipCompression = true;
@@ -779,10 +779,10 @@ export function EditPostForm({ post, open, onOpenChange, onPostUpdated, availabl
         };
       });
 
-      notify.success(`Đã chuẩn hoá tên ${imagesToProcess.length} ảnh. Vui lòng bấm "Lưu thay đổi" để upload.`);
+      notify.success(`Đã chuẩn hóa tên ${imagesToProcess.length} ảnh. Chọn “Lưu thay đổi” để tải ảnh lên.`);
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Lỗi không xác định';
-      notify.error('Lỗi khi chuẩn hoá ảnh', msg);
+      const msg = err instanceof Error ? err.message : 'Hãy thử lại sau.';
+      notify.error('Không thể chuẩn hóa tên ảnh', msg);
     } finally {
       setReuploadingState(null);
     }
@@ -791,14 +791,14 @@ export function EditPostForm({ post, open, onOpenChange, onPostUpdated, availabl
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim()) {
-      notify.error('Vui lòng điền tiêu đề truyện');
+      notify.error('Nhập tên truyện.');
       return;
     }
 
     for (let i = 0; i < chapters.length; i++) {
       const ch = chapters[i];
       if (!ch.content.trim() && ch.images.length === 0) {
-        notify.error(`Chương "${ch.title}" cần có ít nhất nội dung chữ hoặc một hình ảnh`);
+        notify.error(`Chương “${ch.title}” cần nội dung chữ hoặc ít nhất một ảnh.`);
         setSelectedChapterIndex(i);
         return;
       }
@@ -815,7 +815,7 @@ export function EditPostForm({ post, open, onOpenChange, onPostUpdated, availabl
 
     let taskId = '';
     if (totalNewFiles > 0) {
-      taskId = showProgress(`Đang cập nhật "${currentTitle}"`, totalNewFiles);
+      taskId = showProgress(`Đang cập nhật “${currentTitle}”…`, totalNewFiles);
     }
 
     try {
@@ -900,7 +900,7 @@ export function EditPostForm({ post, open, onOpenChange, onPostUpdated, availabl
 
       if (!response.ok) {
         const data = await response.json().catch(() => ({}));
-        throw new Error(data?.details || data?.error || `Server error ${response.status}`);
+        throw new Error(data?.details || data?.error || `Không thể lưu thay đổi (mã ${response.status}). Hãy thử lại.`);
       }
 
       const updatedPost = await response.json().catch(() => null);
@@ -908,14 +908,14 @@ export function EditPostForm({ post, open, onOpenChange, onPostUpdated, availabl
       if (totalNewFiles > 0 && taskId) {
         updateProgress(taskId, totalNewFiles, totalNewFiles, 'success');
       } else {
-        notify.success('Cập nhật bài viết thành công');
+        notify.success('Đã cập nhật truyện');
       }
 
       onOpenChange(false);
       onPostUpdated(updatedPost);
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'Unknown error';
-      notify.error(`Lỗi: ${message}`);
+      const message = error instanceof Error ? error.message : 'Hãy kiểm tra kết nối rồi thử lại.';
+      notify.error(`Chưa lưu được truyện. ${message}`);
       console.error('Lỗi khi cập nhật bài viết:', error);
 
       if (totalNewFiles > 0 && taskId) {
@@ -940,7 +940,7 @@ export function EditPostForm({ post, open, onOpenChange, onPostUpdated, availabl
       </Button>
       <Button type="submit" disabled={isSubmitting || isLoadingDetails || isExtractingZip} className="min-w-[118px] rounded-[8px]" size="sm">
         {isSubmitting && <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />}
-        {isExtractingZip ? 'Đang giải nén...' : isLoadingDetails ? 'Đang tải dữ liệu...' : isSubmitting ? 'Đang lưu...' : 'Lưu thay đổi'}
+        {isExtractingZip ? 'Đang giải nén…' : isLoadingDetails ? 'Đang tải…' : isSubmitting ? 'Đang lưu…' : 'Lưu thay đổi'}
       </Button>
     </div>
   );
@@ -991,17 +991,17 @@ export function EditPostForm({ post, open, onOpenChange, onPostUpdated, availabl
         "!max-w-[min(720px,calc(100vw-2rem))] w-[min(720px,calc(100vw-2rem))] max-h-[92vh] space-y-5"
       )}>
         <DialogHeader>
-          <DialogTitle className="text-xl font-medium">Chỉnh sửa bài viết</DialogTitle>
+          <DialogTitle className="text-xl font-medium">Sửa truyện</DialogTitle>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="flex flex-col min-h-0 space-y-5">
           <div className="space-y-5">
             <label className="block text-sm font-medium text-slate-900 dark:text-white mb-2">
-              Tiêu đề bộ truyện
+              Tên truyện
             </label>
             <Input
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="Tiêu đề"
+              placeholder="Nhập tên truyện"
               maxLength={100}
               disabled={isSubmitting}
               className="rounded-[8px]"
@@ -1010,19 +1010,19 @@ export function EditPostForm({ post, open, onOpenChange, onPostUpdated, availabl
           </div>
           <div>
             <label className="block text-sm font-medium text-slate-900 dark:text-white mb-2">
-              Tag (không bắt buộc)
+              Thẻ (tùy chọn)
             </label>
             <TagPicker
               selectedTags={tags}
               onChange={setTags}
               availableTags={availableTags}
               disabled={isSubmitting}
-              placeholder="Nhập tag rồi nhấn Enter"
+              placeholder="Tìm và chọn thẻ có sẵn"
             />
           </div>
           <div>
             <label className="block text-sm font-medium text-slate-900 dark:text-white mb-2">
-              Tác giả (tuỳ chọn)
+              Tác giả (tùy chọn)
             </label>
             <Input
               value={author}
@@ -1035,7 +1035,7 @@ export function EditPostForm({ post, open, onOpenChange, onPostUpdated, availabl
 
           <div>
             <label className="block text-sm font-medium text-slate-900 dark:text-white mb-2">
-              Dịch giả (tuỳ chọn)
+              Dịch giả (tùy chọn)
             </label>
             <Input
               value={translator}
@@ -1049,7 +1049,7 @@ export function EditPostForm({ post, open, onOpenChange, onPostUpdated, availabl
           <div className="border-border/50 flex flex-col min-h-0 pt-4 border-t space-y-4">
             <div className="flex flex-col gap-2 min-[420px]:flex-row min-[420px]:items-center min-[420px]:justify-between">
               <label className="block text-sm font-semibold text-slate-900 dark:text-white">
-                Danh sách Chương ({chapters.length})
+                Danh sách chương ({chapters.length})
               </label>
               <Button
                 type="button"
@@ -1070,7 +1070,7 @@ export function EditPostForm({ post, open, onOpenChange, onPostUpdated, availabl
                 disabled={isSubmitting || isLoadingDetails}
               >
                 <SelectTrigger className="flex-1 min-w-0 bg-background overflow-hidden text-left">
-                  <SelectValue placeholder="Chọn chương...">
+                  <SelectValue placeholder="Chọn chương…">
                     <span className="truncate block w-full">{activeChapter.title || `Chương ${selectedChapterIndex + 1}`}</span>
                   </SelectValue>
                 </SelectTrigger>
@@ -1101,7 +1101,7 @@ export function EditPostForm({ post, open, onOpenChange, onPostUpdated, availabl
             <div className="rounded-xl border border-border/60 bg-muted/10 flex flex-col min-h-0 p-3 space-y-4 sm:p-4">
               <div>
                 <label className="block text-xs font-medium text-muted-foreground mb-1.5">
-                  Tiêu đề Chương ({selectedChapterIndex + 1})
+                  Tên chương ({selectedChapterIndex + 1})
                 </label>
                 <Input
                   value={activeChapter.title}
@@ -1118,7 +1118,7 @@ export function EditPostForm({ post, open, onOpenChange, onPostUpdated, availabl
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-medium text-muted-foreground mb-1.5">
-                    Dịch giả chương (tuỳ chọn)
+                    Dịch giả chương (tùy chọn)
                   </label>
                   <Input
                     value={activeChapter.translator || ''}
@@ -1146,9 +1146,9 @@ export function EditPostForm({ post, open, onOpenChange, onPostUpdated, availabl
                       <SelectValue placeholder="Chọn quyền">
                         {(val: unknown) => {
                           const v = val || activeChapter.accessType || 'inherit';
-                          if (v === 'public') return 'Công khai (Mọi người đọc được)';
-                          if (v === 'restricted') return 'Giới hạn (Chỉ người được cấp quyền)';
-                          return 'Kế thừa từ bộ truyện';
+                          if (v === 'public') return 'Công khai (mọi tài khoản)';
+                          if (v === 'restricted') return 'Hạn chế (cần quyền riêng)';
+                          return 'Theo quyền của truyện';
                         }}
                       </SelectValue>
                     </SelectTrigger>
@@ -1160,13 +1160,13 @@ export function EditPostForm({ post, open, onOpenChange, onPostUpdated, availabl
                       className="min-w-[280px] sm:min-w-[320px] w-auto rounded-[8px] border border-border bg-popover p-1 shadow-xl z-50"
                     >
                       <SelectItem value="inherit" className="py-2 text-xs cursor-pointer rounded-[6px]">
-                        Kế thừa từ bộ truyện
+                        Theo quyền của truyện
                       </SelectItem>
                       <SelectItem value="public" className="py-2 text-xs cursor-pointer rounded-[6px]">
-                        Công khai (Mọi người đọc được)
+                        Công khai (mọi tài khoản)
                       </SelectItem>
                       <SelectItem value="restricted" className="py-2 text-xs cursor-pointer rounded-[6px]">
-                        Giới hạn (Chỉ người được cấp quyền)
+                        Hạn chế (cần quyền riêng)
                       </SelectItem>
                     </SelectContent>
                   </Select>
@@ -1175,14 +1175,14 @@ export function EditPostForm({ post, open, onOpenChange, onPostUpdated, availabl
 
               <div>
                 <label className="block text-xs font-medium text-muted-foreground mb-1.5">
-                  Nội dung Chương (không bắt buộc)
+                  Nội dung chữ (tùy chọn)
                 </label>
                 <Textarea
                   value={activeChapter.content}
                   onChange={(e) =>
                     updateActiveChapter((ch) => ({ ...ch, content: e.target.value }))
                   }
-                  placeholder="Nội dung chữ của chương này"
+                  placeholder="Nhập nội dung hoặc thêm ảnh bên dưới"
                   rows={4}
                   disabled={isSubmitting}
                   className="rounded-[8px]"
@@ -1207,7 +1207,7 @@ export function EditPostForm({ post, open, onOpenChange, onPostUpdated, availabl
                         {reuploadingState ? (
                           <><RefreshCw className="h-3 w-3 mr-1 animate-spin" /> {reuploadingState.current}/{reuploadingState.total}</>
                         ) : (
-                          <><RefreshCw className="h-3 w-3 mr-1" /> Chuẩn hoá & Tải lại</>
+                          <><RefreshCw className="h-3 w-3 mr-1" /> Chuẩn hóa tên ảnh</>
                         )}
                       </Button>
                       <Button
@@ -1246,7 +1246,7 @@ export function EditPostForm({ post, open, onOpenChange, onPostUpdated, availabl
                 <div className="mt-4 mb-2 flex flex-col gap-2 min-[480px]:flex-row min-[480px]:items-center min-[480px]:justify-between">
                   <div className="flex items-center gap-2">
                     <label className="block text-xs font-medium text-muted-foreground">
-                      Thêm ảnh mới cho chương này
+                      Thêm ảnh vào chương
                     </label>
                     <div className="inline-flex items-center rounded-md bg-secondary/80 p-0.5 border border-border/50 text-[11px]">
                       <button
@@ -1273,7 +1273,7 @@ export function EditPostForm({ post, open, onOpenChange, onPostUpdated, availabl
                             : "text-muted-foreground hover:text-foreground"
                         )}
                       >
-                        File .ZIP
+                        Tệp ZIP
                       </button>
                     </div>
                   </div>
@@ -1286,7 +1286,7 @@ export function EditPostForm({ post, open, onOpenChange, onPostUpdated, availabl
                     disabled={isSyncing || isSubmitting || isExtractingZip || !!reuploadingState}
                   >
                     <RefreshCw className={cn("h-3 w-3 mr-1.5", isSyncing && "animate-spin")} />
-                    {isSyncing ? 'Đang đồng bộ...' : 'Đồng bộ từ Drive'}
+                    {isSyncing ? 'Đang đồng bộ…' : 'Đồng bộ từ Drive'}
                   </Button>
                 </div>
 
@@ -1306,9 +1306,9 @@ export function EditPostForm({ post, open, onOpenChange, onPostUpdated, availabl
                       className="cursor-pointer block select-none"
                     >
                       <Upload className="h-5 w-5 mx-auto mb-1.5 text-muted-foreground" />
-                      <p className="text-xs font-medium text-foreground/80">Click để chọn ảnh tải lên</p>
+                      <p className="text-xs font-medium text-foreground/80">Chọn ảnh từ thiết bị</p>
                       <p className="text-[11px] text-muted-foreground mt-0.5">
-                        PNG, JPG, WEBP, GIF tối đa 50MB
+                        PNG, JPG, WebP, GIF, AVIF · Tối đa 10 MB mỗi ảnh sau khi nén
                       </p>
                     </label>
                   </div>
@@ -1344,7 +1344,7 @@ export function EditPostForm({ post, open, onOpenChange, onPostUpdated, availabl
                         <div className="flex flex-col items-center py-1">
                           <Loader2 className="h-6 w-6 text-primary animate-spin mb-1.5" />
                           <p className="text-xs font-medium text-foreground">
-                            Đang giải nén tệp .ZIP... {zipProgress ? `(${zipProgress.percent}%)` : ''}
+                            Đang giải nén tệp ZIP… {zipProgress ? `(${zipProgress.percent}%)` : ''}
                           </p>
                           {zipProgress && (
                             <div className="w-full max-w-xs bg-secondary rounded-full h-1.5 mt-2 overflow-hidden">
@@ -1360,7 +1360,7 @@ export function EditPostForm({ post, open, onOpenChange, onPostUpdated, availabl
                                 {zipProgress.currentFileName}
                               </span>
                             ) : (
-                              'Vui lòng chờ trong giây lát...'
+                              'Vui lòng đợi…'
                             )}
                           </p>
                         </div>
@@ -1368,20 +1368,20 @@ export function EditPostForm({ post, open, onOpenChange, onPostUpdated, availabl
                         <div className="pointer-events-none py-1 flex flex-col items-center">
                           <FileArchive className="h-7 w-7 text-primary animate-bounce mb-1.5" />
                           <p className="text-xs font-semibold text-primary">
-                            Thả tệp .ZIP vào đây để giải nén ngay!
+                            Thả tệp ZIP vào đây
                           </p>
                           <p className="text-[11px] text-muted-foreground mt-0.5">
-                            Các ảnh sẽ được tự động giải nén và sắp xếp theo số trang
+                            Ảnh được sắp xếp theo tên tệp.
                           </p>
                         </div>
                       ) : (
                         <>
                           <FileArchive className="h-5 w-5 mx-auto mb-1.5 text-primary" />
                           <p className="text-xs font-medium text-foreground/80">
-                            Nhấn để chọn hoặc kéo thả tệp .ZIP vào đây
+                            Chọn hoặc thả tệp ZIP vào đây
                           </p>
                           <p className="text-[11px] text-muted-foreground mt-0.5">
-                            Tự động giải nén và sắp xếp ảnh theo thứ tự số trang
+                            Đặt tên ảnh theo số trang để giữ đúng thứ tự.
                           </p>
                         </>
                       )}
@@ -1417,7 +1417,7 @@ export function EditPostForm({ post, open, onOpenChange, onPostUpdated, availabl
                     Ảnh hiện tại của chương ({activeChapter.images.length})
                   </h3>
                   <p className="mt-1 text-xs text-muted-foreground">
-                    Kéo thả ảnh để đổi thứ tự hiển thị.
+                    Kéo và thả ảnh để đổi thứ tự.
                   </p>
                 </div>
                 <Button
@@ -1452,7 +1452,7 @@ export function EditPostForm({ post, open, onOpenChange, onPostUpdated, availabl
         setIsClearImagesConfirmOpen(false);
       }}
       title="Xóa tất cả ảnh?"
-      description="Bạn có chắc chắn muốn xóa tất cả ảnh hiện tại của chương này?"
+      description="Tất cả ảnh sẽ bị gỡ khỏi chương đang chọn khi bạn lưu thay đổi."
       confirmLabel="Xóa tất cả"
     />
     </>

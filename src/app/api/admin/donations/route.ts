@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { connectDB } from '@/lib/db';
-import { isAdmin } from '@/lib/auth';
+import { getAuthUser, isAdmin } from '@/lib/auth';
 import { logApiAction, logApiError } from '@/lib/telegramLogger';
 import { Donation } from '@/models/Donation';
 import { DonationInvoice } from '@/models/DonationInvoice';
@@ -16,8 +16,8 @@ const deleteDonationsSchema = z.object({
         .trim()
         .regex(/^[0-9a-fA-F]{24}$/, 'ID giao dịch không hợp lệ')
     )
-    .min(1, 'Cần chọn ít nhất 1 giao dịch')
-    .max(500, 'Tối đa xóa 500 giao dịch mỗi lần'),
+    .min(1, 'Chọn ít nhất một giao dịch.')
+    .max(500, 'Mỗi lần chỉ có thể xóa tối đa 500 giao dịch.'),
 });
 
 async function queryDonationsSummary() {
@@ -89,7 +89,7 @@ export async function GET(request: NextRequest) {
       statusCode: 500,
     });
     return NextResponse.json(
-      { error: 'Không thể lấy dữ liệu donate' },
+      { error: 'Không thể tải dữ liệu ủng hộ.' },
       { status: 500 }
     );
   }
@@ -131,11 +131,13 @@ export async function DELETE(request: NextRequest) {
 
     const summary = await queryDonationsSummary();
 
+    const currentUser = await getAuthUser(request);
     void logApiAction({
       module: '[DELETE] /api/admin/donations',
       action: 'Xóa giao dịch ủng hộ',
       level: 'warn',
       request,
+      user: currentUser,
       details: {
         requestedCount: uniqueIds.length,
         deletedCount: deleteResult.deletedCount,
@@ -155,7 +157,7 @@ export async function DELETE(request: NextRequest) {
       statusCode: 500,
     });
     return NextResponse.json(
-      { error: 'Không thể xóa giao dịch ủng hộ' },
+      { error: 'Không thể xóa giao dịch ủng hộ.' },
       { status: 500 }
     );
   }

@@ -162,7 +162,7 @@ export function ShareDialog({
     } catch (err: unknown) {
       if ((err as { name?: string } | null)?.name === 'AbortError') return;
       console.error('Lỗi khi tải thông tin chia sẻ:', err);
-      notify.error('Lỗi kết nối máy chủ');
+      notify.error('Không thể kết nối. Hãy thử lại.');
     } finally {
       setIsLoading(false);
     }
@@ -202,7 +202,7 @@ export function ShareDialog({
       } catch (err: unknown) {
         if ((err as { name?: string } | null)?.name === 'AbortError') return;
         console.error('Lỗi khi tải thông tin chia sẻ:', err);
-        notify.error('Lỗi kết nối máy chủ');
+        notify.error('Không thể kết nối. Hãy thử lại.');
       } finally {
         if (!controller.signal.aborted) {
           setIsLoading(false);
@@ -264,19 +264,19 @@ export function ShareDialog({
     // Email regex format check
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(cleanEmail)) {
-      notify.error('Vui lòng nhập địa chỉ email hợp lệ');
+      notify.error('Nhập địa chỉ email hợp lệ.');
       return;
     }
 
     if (selectedScope === 'all') {
       if (shareData?.sharedWith.some((u) => u.email.toLowerCase() === cleanEmail)) {
-        notify.error('Email này đã có quyền đọc toàn bộ truyện');
+        notify.error('Email này đã được chia sẻ toàn bộ truyện');
         return;
       }
     } else {
       const targetChap = (shareData?.chapters || []).find((c) => c.chapterNumber === selectedScope);
       if (targetChap && targetChap.sharedWith.some((u) => u.email.toLowerCase() === cleanEmail)) {
-        notify.error(`Email này đã có quyền đọc Chương ${selectedScope}`);
+        notify.error(`Email này đã được chia sẻ chương ${selectedScope}`);
         return;
       }
     }
@@ -298,17 +298,17 @@ export function ShareDialog({
       if (res.ok) {
         notify.success(
           selectedScope === 'all'
-            ? `Đã cấp quyền đọc toàn bộ truyện cho ${cleanEmail}`
-            : `Đã cấp quyền đọc Chương ${selectedScope} cho ${cleanEmail}`
+            ? `Đã chia sẻ truyện với ${cleanEmail}`
+            : `Đã chia sẻ chương ${selectedScope} với ${cleanEmail}`
         );
         setEmailInput('');
         fetchShareData();
       } else {
-        notify.error(resData.error || 'Không thể thêm người dùng');
+        notify.error(resData.error || 'Chưa cấp được quyền đọc. Hãy thử lại.');
       }
     } catch (err) {
       console.error('Lỗi khi thêm người dùng:', err);
-      notify.error('Lỗi khi kết nối đến máy chủ');
+      notify.error('Không thể kết nối. Hãy thử lại.');
     } finally {
       setIsSubmittingUser(false);
     }
@@ -332,8 +332,8 @@ export function ShareDialog({
         onAccessTypeChange?.(postId, newType);
         notify.success(
           newType === 'restricted'
-            ? 'Đã chuyển sang chế độ Hạn chế'
-            : 'Đã công khai truyện cho mọi người đọc'
+            ? 'Đã chuyển truyện sang chế độ hạn chế'
+            : 'Đã công khai truyện'
         );
       } else {
         const err = await res.json().catch(() => ({}));
@@ -341,7 +341,7 @@ export function ShareDialog({
       }
     } catch (err) {
       console.error('Lỗi khi cập nhật accessType:', err);
-      notify.error('Lỗi kết nối máy chủ');
+      notify.error('Không thể kết nối. Hãy thử lại.');
     } finally {
       setIsUpdatingAccess(false);
     }
@@ -359,17 +359,17 @@ export function ShareDialog({
       if (res.ok) {
         notify.success(
           chapterNum
-            ? `Đã xóa quyền đọc Chương ${chapterNum} của ${targetEmail}`
-            : `Đã xóa quyền truy cập của ${targetEmail}`
+            ? `Đã thu hồi quyền đọc chương ${chapterNum} của ${targetEmail}`
+            : `Đã gỡ ${targetEmail} khỏi danh sách chia sẻ`
         );
         fetchShareData();
       } else {
         const err = await res.json().catch(() => ({}));
-        notify.error(err.error || 'Không thể xóa quyền');
+        notify.error(err.error || 'Chưa thu hồi được quyền. Hãy thử lại.');
       }
     } catch (err) {
       console.error('Lỗi khi xóa người dùng:', err);
-      notify.error('Lỗi kết nối máy chủ');
+      notify.error('Không thể kết nối. Hãy thử lại.');
     } finally {
       setDeletingEmail(null);
     }
@@ -385,7 +385,7 @@ export function ShareDialog({
       );
 
       if (res.ok) {
-        notify.success(`Đã gỡ quyền truy cập của ${targetVisitor.name || targetVisitor.email}`);
+        notify.success(`Đã gỡ ${targetVisitor.name || targetVisitor.email} khỏi danh sách truy cập`);
         setShareData((prev) => {
           if (!prev) return prev;
           return {
@@ -401,11 +401,11 @@ export function ShareDialog({
         setSelectedVisitor(null);
       } else {
         const err = await res.json().catch(() => ({}));
-        notify.error(err.error || 'Không thể gỡ quyền truy cập');
+        notify.error(err.error || 'Chưa thu hồi được quyền. Hãy thử lại.');
       }
     } catch (err) {
       console.error('Lỗi khi gỡ quyền truy cập:', err);
-      notify.error('Lỗi kết nối máy chủ');
+      notify.error('Không thể kết nối. Hãy thử lại.');
     } finally {
       setIsRevokingVisitor(false);
     }
@@ -445,7 +445,7 @@ export function ShareDialog({
 
     if (success) {
       setHasCopied(true);
-      notify.success('Đã sao chép đường liên kết');
+      notify.success('Đã sao chép liên kết');
       setTimeout(() => setHasCopied(false), 2500);
     } else {
       notify.error('Không thể sao chép liên kết');
@@ -458,7 +458,7 @@ export function ShareDialog({
       return (
         <div className="py-8 text-center space-y-1">
           <p className="text-xs font-medium text-foreground">Không tìm thấy tài khoản</p>
-          <p className="text-[11px] text-muted-foreground">Thử tìm với tên hoặc email khác</p>
+          <p className="text-[11px] text-muted-foreground">Hãy thử tên hoặc email khác.</p>
         </div>
       );
     }
@@ -589,7 +589,7 @@ export function ShareDialog({
                     <div className="relative flex-1 min-w-0">
                       <Input
                         type="email"
-                        placeholder="Thêm email người đọc..."
+                        placeholder="Nhập email người đọc"
                         value={emailInput}
                         onChange={(e) => setEmailInput(e.target.value)}
                         disabled={isSubmittingUser}
@@ -642,7 +642,7 @@ export function ShareDialog({
               {/* Section: People with access */}
               <div className="space-y-2 pt-1">
                 <h3 className="text-sm font-medium text-foreground">
-                  Những người có quyền truy cập
+                  Tài khoản được chia sẻ
                 </h3>
 
                 {isLoading ? (
@@ -677,11 +677,11 @@ export function ShareDialog({
                         <div className="min-w-0">
                           <div className="flex items-center gap-1.5">
                             <p className="text-xs sm:text-sm font-medium text-foreground truncate">
-                              {shareData?.owner.name || 'Administrator'}
+                              {shareData?.owner.name || 'Quản trị viên'}
                             </p>
                             {shareData?.owner.isCurrent && (
                               <span className="text-xs text-muted-foreground font-normal">
-                                (you)
+                                (bạn)
                               </span>
                             )}
                           </div>
@@ -691,7 +691,7 @@ export function ShareDialog({
                             </p>
                           ) : (
                             <p className="text-[11px] text-muted-foreground truncate">
-                              Ban Quản Trị
+                              Ban quản trị
                             </p>
                           )}
                         </div>
@@ -739,7 +739,7 @@ export function ShareDialog({
                                   </p>
                                   {userItem.email.toLowerCase() === user?.email.toLowerCase() && (
                                     <span className="text-xs text-muted-foreground font-normal">
-                                      (you)
+                                      (bạn)
                                     </span>
                                   )}
                                   {!userItem.isRegistered && (
@@ -775,7 +775,7 @@ export function ShareDialog({
                                   onClick={() => handleDeleteUser(userItem.email, userItem.chapterNumber)}
                                   disabled={isDeleting}
                                   className="p-1.5 rounded-[8px] text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors cursor-pointer"
-                                  title={`Xóa quyền truy cập của ${userItem.email}`}
+                                  title={`Thu hồi quyền đọc của ${userItem.email}`}
                                 >
                                   {isDeleting ? (
                                     <Loader2 className="w-4 h-4 animate-spin text-destructive" />
@@ -796,7 +796,7 @@ export function ShareDialog({
                         <div className="px-1 py-1 flex items-center justify-between">
                           <div className="flex items-center gap-2">
                             <p className="text-xs font-semibold text-foreground tracking-tight">
-                              Đã truy cập qua liên kết
+                              Đã mở truyện
                             </p>
                             <span className="text-[10px] font-bold px-2 py-0.5 rounded-[8px] bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
                               {linkVisitors.length}
@@ -899,7 +899,7 @@ export function ShareDialog({
                                   +{linkVisitors.length - 3} tài khoản khác đã truy cập
                                 </p>
                                 <p className="text-[11px] text-muted-foreground">
-                                  {isMobile ? 'Nhấn để mở danh sách chi tiết' : 'Nhấn để mở danh sách chi tiết bên cạnh'}
+                                  {isMobile ? 'Mở danh sách chi tiết' : 'Mở danh sách chi tiết bên cạnh'}
                                 </p>
                               </div>
                             </div>
@@ -920,7 +920,7 @@ export function ShareDialog({
                       (!shareData?.sharedWith || shareData.sharedWith.length === 0) && (
                         <div className="py-3 text-center">
                           <p className="text-xs text-muted-foreground">
-                            Chưa có người dùng cụ thể nào được thêm vào danh sách hoặc mở liên kết.
+                            Chưa có tài khoản nào trong danh sách chia sẻ hoặc truy cập.
                           </p>
                         </div>
                       )
@@ -983,7 +983,7 @@ export function ShareDialog({
                             <SelectValue placeholder="Chọn quyền">
                               {(val: 'restricted' | 'public' | null) => (
                                 <span className="truncate max-w-[175px] sm:max-w-none">
-                                  {val === 'public' ? 'Công khai cho mọi người' : 'Hạn chế'}
+                                  {val === 'public' ? 'Công khai' : 'Hạn chế'}
                                 </span>
                               )}
                             </SelectValue>
@@ -1003,7 +1003,7 @@ export function ShareDialog({
                               <div className="space-y-0.5 text-left">
                                 <p className="font-medium text-xs sm:text-sm">Hạn chế</p>
                                 <p className="text-[10px] text-muted-foreground font-normal whitespace-normal">
-                                  Chỉ thành viên và người được cấp quyền mới xem được
+                                  Quyền đọc tùy theo vai trò và nội dung được chia sẻ.
                                 </p>
                               </div>
                             </SelectItem>
@@ -1013,9 +1013,9 @@ export function ShareDialog({
                               className="py-2 text-xs sm:text-sm cursor-pointer rounded-[8px] hover:bg-secondary my-0.5 font-normal"
                             >
                               <div className="space-y-0.5 text-left">
-                                <p className="font-medium text-xs sm:text-sm">Công khai cho mọi người</p>
+                                <p className="font-medium text-xs sm:text-sm">Công khai</p>
                                 <p className="text-[10px] text-muted-foreground font-normal whitespace-normal">
-                                  Hiển thị trên trang chủ cho cả tài khoản Khách và người có liên kết
+                                  Mọi tài khoản đều thấy truyện trong thư viện.
                                 </p>
                               </div>
                             </SelectItem>
@@ -1024,7 +1024,7 @@ export function ShareDialog({
                       ) : (
                         <span className="text-xs sm:text-sm font-medium text-foreground py-0.5 truncate max-w-[170px] sm:max-w-none">
                           {shareData?.accessType === 'public'
-                            ? 'Công khai cho mọi người'
+                            ? 'Công khai'
                             : 'Hạn chế'}
                         </span>
                       )}
@@ -1059,7 +1059,7 @@ export function ShareDialog({
                             indicatorPosition="left"
                             className="py-2 text-xs sm:text-sm rounded-[8px] opacity-50 cursor-not-allowed font-normal"
                           >
-                            Người nhận xét
+                            Nhận xét (chưa hỗ trợ)
                           </SelectItem>
                           <SelectItem
                             value="editor"
@@ -1070,7 +1070,7 @@ export function ShareDialog({
                             <div className="space-y-0.5 text-left">
                               <p className="font-normal text-xs sm:text-sm">Người chỉnh sửa</p>
                               <p className="text-[10px] text-muted-foreground font-normal whitespace-normal">
-                                Sắp xếp, thêm và chỉnh sửa tệp
+                                Chưa hỗ trợ vai trò này
                               </p>
                             </div>
                           </SelectItem>
@@ -1080,8 +1080,8 @@ export function ShareDialog({
 
                     <p className="text-xs text-muted-foreground leading-relaxed pl-0.5">
                       {shareData?.accessType === 'public'
-                        ? 'Hiển thị công khai trên trang chủ — mọi tài khoản (kể cả Khách) và người có đường liên kết đều có thể đọc'
-                        : 'Chỉ quản trị viên, thành viên và những người được cấp quyền mới có thể thấy và đọc truyện này'}
+                        ? 'Truyện hiển thị cho mọi tài khoản sau khi đăng nhập. Chương hạn chế vẫn cần quyền riêng.'
+                        : 'Quản trị viên và thành viên thấy truyện. Khách chỉ đọc được nội dung công khai hoặc được chia sẻ.'}
                     </p>
                   </div>
                 </div>
@@ -1105,7 +1105,7 @@ export function ShareDialog({
                 ) : (
                   <>
                     <LinkIcon className="w-4 h-4 text-primary shrink-0" />
-                    <span className="truncate">Sao chép đường liên kết</span>
+                    <span className="truncate">Sao chép liên kết</span>
                   </>
                 )}
               </Button>
@@ -1149,7 +1149,7 @@ export function ShareDialog({
                           </span>
                         </div>
                         <p className="text-[11px] text-muted-foreground">
-                          Tài khoản đã mở liên kết truyện
+                          Tài khoản đã mở truyện
                         </p>
                       </div>
                     </div>
@@ -1170,7 +1170,7 @@ export function ShareDialog({
                       <div className="relative">
                         <Search className="w-3.5 h-3.5 absolute left-3 top-2.5 text-muted-foreground" />
                         <Input
-                          placeholder="Tìm theo tên hoặc email..."
+                          placeholder="Tìm theo tên hoặc email…"
                           value={visitorSearch}
                           onChange={(e) => setVisitorSearch(e.target.value)}
                           className="pl-8 pr-7 h-8 text-xs bg-background border-border rounded-[8px]"
@@ -1223,7 +1223,7 @@ export function ShareDialog({
                   </span>
                 </div>
                 <DialogDescription className="text-[11px] text-muted-foreground">
-                  Tài khoản đã mở liên kết truyện
+                  Tài khoản đã mở truyện
                 </DialogDescription>
               </div>
             </div>
@@ -1244,7 +1244,7 @@ export function ShareDialog({
               <div className="relative">
                 <Search className="w-3.5 h-3.5 absolute left-3 top-2.5 text-muted-foreground" />
                 <Input
-                  placeholder="Tìm theo tên hoặc email..."
+                  placeholder="Tìm theo tên hoặc email…"
                   value={visitorSearch}
                   onChange={(e) => setVisitorSearch(e.target.value)}
                   className="pl-8 pr-7 h-8 text-xs bg-background border-border rounded-[8px]"
@@ -1305,7 +1305,7 @@ export function ShareDialog({
                 Quản lý quyền truy cập
               </DialogTitle>
               <DialogDescription className="text-[11px] text-muted-foreground truncate">
-                Tài khoản đã mở liên kết truyện
+                Tài khoản đã mở truyện
               </DialogDescription>
             </div>
           </div>
@@ -1377,7 +1377,7 @@ export function ShareDialog({
                 <span className="text-muted-foreground">Trạng thái</span>
                 <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[8px] bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-[10px] sm:text-[11px] font-semibold border border-emerald-500/20">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                  Đã truy cập liên kết
+                  Đã mở truyện
                 </span>
               </div>
               <div className="flex items-center justify-between p-2.5 rounded-[8px] bg-secondary/15 border border-border/40">
@@ -1393,10 +1393,10 @@ export function ShareDialog({
             <div className="p-3 rounded-[8px] bg-destructive/10 border border-destructive/20 text-destructive text-xs space-y-1">
               <p className="font-semibold flex items-center gap-1.5">
                 <UserX className="w-3.5 h-3.5 shrink-0" />
-                Gỡ quyền truy cập
+                Thu hồi quyền đọc?
               </p>
               <p className="text-[11px] text-destructive/90 leading-relaxed font-normal">
-                Tài khoản này sẽ bị xóa khỏi danh sách đã truy cập. Nếu truyện ở chế độ Hạn chế, người này sẽ không còn quyền mở đọc truyện.
+                Thao tác này gỡ tài khoản khỏi lịch sử truy cập và danh sách chia sẻ của truyện cùng mọi chương. Tài khoản vẫn có thể đọc nội dung công khai hoặc được phép theo vai trò.
               </p>
             </div>
           </div>
@@ -1426,12 +1426,12 @@ export function ShareDialog({
             {isRevokingVisitor ? (
               <>
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                <span>Đang gỡ...</span>
+                <span>Đang thu hồi…</span>
               </>
             ) : (
               <>
                 <UserX className="w-3.5 h-3.5" />
-                <span>Gỡ quyền truy cập</span>
+                <span>Thu hồi quyền</span>
               </>
             )}
           </Button>

@@ -18,7 +18,7 @@ export async function verifySitePin(pin: unknown, ip: string): Promise<SitePinRe
   }
 
   if (!pin || typeof pin !== 'string' || pin.length > 32) {
-    return { success: false, status: 400, error: 'Vui lòng cung cấp mã PIN hợp lệ' };
+    return { success: false, status: 400, error: 'Nhập mã PIN hợp lệ.' };
   }
 
   await connectDB();
@@ -29,7 +29,7 @@ export async function verifySitePin(pin: unknown, ip: string): Promise<SitePinRe
     return {
       success: false,
       status: 429,
-      error: `Bạn đã nhập sai quá nhiều lần. Vui lòng thử lại sau ${attempt.retryAfterMinutes} phút.`,
+      error: `Đã hết lượt nhập mã PIN. Hãy thử lại sau ${attempt.retryAfterMinutes} phút.`,
     };
   }
 
@@ -41,20 +41,20 @@ export async function verifySitePin(pin: unknown, ip: string): Promise<SitePinRe
   if (attempt.locked) {
     void logApiAction({
       module: 'Bảo mật site (Unlock PIN)',
-      action: 'Khóa mở trang do nhập sai mã PIN quá 5 lần',
+      action: 'Tạm khóa sau 5 lần nhập sai mã PIN',
       details: { 'Client IP': ip, 'Thời gian khóa': '15 phút' },
       level: 'warn',
     });
     return {
       success: false,
       status: 429,
-      error: 'Bạn đã nhập sai quá 5 lần. Vui lòng thử lại sau 15 phút.',
+      error: 'Bạn đã nhập sai mã PIN 5 lần. Hãy thử lại sau 15 phút.',
     };
   }
 
   return {
     success: false,
     status: 401,
-    error: `Mã PIN không chính xác (còn ${attempt.remaining} lần thử)`,
+    error: `Mã PIN chưa đúng. Còn ${attempt.remaining} lần thử.`,
   };
 }

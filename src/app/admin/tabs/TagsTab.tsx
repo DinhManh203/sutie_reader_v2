@@ -57,9 +57,9 @@ export const TagsTab = memo(function TagsTab({
 
     const kpiItems = useMemo(
         () => [
-            { label: 'Tổng thẻ Tag', value: stats.total },
-            { label: 'Đang sử dụng', value: stats.used, tone: 'emerald' as const },
-            { label: 'Chưa sử dụng', value: stats.unused, tone: stats.unused > 0 ? ('amber' as const) : ('default' as const) },
+            { label: 'Tổng số thẻ', value: stats.total },
+            { label: 'Đang dùng', value: stats.used, tone: 'emerald' as const },
+            { label: 'Chưa dùng', value: stats.unused, tone: stats.unused > 0 ? ('amber' as const) : ('default' as const) },
         ],
         [stats]
     );
@@ -78,16 +78,16 @@ export const TagsTab = memo(function TagsTab({
                 <SearchField
                     value={searchQuery}
                     onChange={onSearchChange}
-                    placeholder="Tìm thẻ tag..."
-                    ariaLabel="Tìm kiếm thẻ tag"
+                    placeholder="Tìm thẻ…"
+                    ariaLabel="Tìm thẻ"
                     inputRef={searchInputRef}
                     className="sm:max-w-xs flex-1 min-w-[180px]"
                 />
 
                 <form onSubmit={onCreateTag} className="flex items-center gap-2 w-full sm:w-auto">
                     <Input
-                        placeholder="Thêm tag mới..."
-                        aria-label="Tên thẻ tag mới"
+                        placeholder="Nhập tên thẻ mới"
+                        aria-label="Tên thẻ mới"
                         value={newTagName}
                         onChange={(e) => onNewTagNameChange(e.target.value)}
                         className="h-9 flex-1 sm:w-52 bg-background/80 border-border/80 rounded-[8px] text-base [@media(pointer:fine)]:text-sm text-foreground placeholder:text-muted-foreground"
@@ -110,7 +110,7 @@ export const TagsTab = memo(function TagsTab({
                             ) : (
                                 <>
                                     <Plus className="w-3.5 h-3.5 mr-1.5" aria-hidden="true" />
-                                    Thêm
+                                    Thêm thẻ
                                 </>
                             )}
                         </Button>
@@ -123,11 +123,11 @@ export const TagsTab = memo(function TagsTab({
                 {filteredTagNames.length === 0 ? (
                     <AdminEmptyState
                         icon={<Tag className="w-5 h-5" aria-hidden="true" />}
-                        title={searchQuery ? 'Không tìm thấy thẻ tag phù hợp' : 'Chưa có thẻ tag nào'}
+                        title={searchQuery ? 'Không tìm thấy thẻ phù hợp' : 'Chưa có thẻ'}
                         description={
                             searchQuery
-                                ? 'Thử xóa từ khóa hoặc thêm thẻ tag mới ở thanh công cụ.'
-                                : 'Tạo thẻ tag để chuẩn hóa phân loại cho toàn bộ truyện.'
+                                ? 'Hãy thử từ khóa khác hoặc thêm thẻ mới.'
+                                : 'Thêm thẻ để phân loại truyện.'
                         }
                         action={
                             searchQuery ? (
@@ -138,7 +138,7 @@ export const TagsTab = memo(function TagsTab({
                                     onClick={() => onSearchChange('')}
                                     className="rounded-[8px] text-xs"
                                 >
-                                    Xóa tìm kiếm
+                                    Xóa từ khóa
                                 </Button>
                             ) : undefined
                         }
@@ -180,7 +180,7 @@ export const TagsTab = memo(function TagsTab({
                                                         onEditingTagChange(null);
                                                     }
                                                 }}
-                                                aria-label={`Đổi tên thẻ tag ${tag}`}
+                                                aria-label={`Đổi tên thẻ ${tag}`}
                                                 className="h-9 flex-1 min-w-0 rounded-[7px] text-base [@media(pointer:fine)]:text-sm"
                                                 autoFocus
                                                 disabled={isUpdatingTag}
@@ -189,7 +189,7 @@ export const TagsTab = memo(function TagsTab({
                                             <Button
                                                 type="button"
                                                 size="icon-sm"
-                                                aria-label="Lưu tên tag"
+                                                aria-label="Lưu tên thẻ"
                                                 title="Lưu (Enter)"
                                                 onClick={onUpdateTag}
                                                 disabled={isUpdatingTag || !editingTag.newName.trim()}
@@ -205,7 +205,7 @@ export const TagsTab = memo(function TagsTab({
                                                 type="button"
                                                 variant="ghost"
                                                 size="icon-sm"
-                                                aria-label="Hủy chỉnh sửa tag"
+                                                aria-label="Hủy đổi tên thẻ"
                                                 title="Hủy (Esc)"
                                                 onClick={() => onEditingTagChange(null)}
                                                 disabled={isUpdatingTag}
@@ -222,7 +222,7 @@ export const TagsTab = memo(function TagsTab({
                                                     {tag}
                                                 </p>
                                                 <p className="mt-0.5 text-[11px] text-muted-foreground tabular-nums">
-                                                    {count > 0 ? `${count} bài viết` : 'Chưa gắn bài nào'}
+                                                    {count > 0 ? `${count} truyện` : 'Chưa gắn truyện'}
                                                 </p>
                                             </div>
                                             <div className="admin-hover-reveal flex shrink-0 items-center gap-0.5">
@@ -231,8 +231,8 @@ export const TagsTab = memo(function TagsTab({
                                                     whileTap={{ scale: 0.92 }}
                                                     transition={ADMIN_TAP_SPRING}
                                                     onClick={() => onEditingTagChange({ oldName: tag, newName: tag })}
-                                                    aria-label={`Sửa thẻ tag ${tag}`}
-                                                    title="Đổi tên tag trên toàn bộ bài viết"
+                                                    aria-label={`Đổi tên thẻ ${tag}`}
+                                                    title="Đổi tên thẻ trên tất cả truyện"
                                                     className="admin-touch-target inline-flex h-8 w-8 items-center justify-center rounded-[7px] text-muted-foreground transition-colors [@media(hover:hover)]:hover:bg-muted [@media(hover:hover)]:hover:text-foreground"
                                                 >
                                                     <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
@@ -242,8 +242,8 @@ export const TagsTab = memo(function TagsTab({
                                                     whileTap={{ scale: 0.92 }}
                                                     transition={ADMIN_TAP_SPRING}
                                                     onClick={() => onDeleteTag(tag)}
-                                                    aria-label={`Xóa thẻ tag ${tag}`}
-                                                    title="Xóa tag khỏi toàn bộ bài viết"
+                                                    aria-label={`Xóa thẻ ${tag}`}
+                                                    title="Xóa thẻ và gỡ khỏi tất cả truyện"
                                                     className="admin-touch-target inline-flex h-8 w-8 items-center justify-center rounded-[7px] text-muted-foreground transition-colors [@media(hover:hover)]:hover:bg-destructive/10 [@media(hover:hover)]:hover:text-destructive focus-visible:text-destructive"
                                                 >
                                                     <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />

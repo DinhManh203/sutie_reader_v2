@@ -33,7 +33,7 @@ export async function POST(
 
     const { id } = await params;
     if (!ObjectId.isValid(id)) {
-      return NextResponse.json({ error: 'ID bài viết không hợp lệ' }, { status: 400 });
+      return NextResponse.json({ error: 'Mã truyện không hợp lệ.' }, { status: 400 });
     }
 
     const rate = await checkRateLimit(
@@ -78,7 +78,7 @@ export async function POST(
       .lean();
 
     if (!postForCheck) {
-      return NextResponse.json({ error: 'Không tìm thấy bài viết' }, { status: 404 });
+      return NextResponse.json({ error: 'Không tìm thấy truyện.' }, { status: 404 });
     }
 
     const decision = canViewPost(user, postForCheck as unknown as PostContext);

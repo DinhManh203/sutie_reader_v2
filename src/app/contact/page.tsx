@@ -4,7 +4,8 @@ import { useState, useCallback } from 'react';
 import Link from 'next/link';
 import { motion } from 'motion/react';
 import { ArrowLeft, Mail } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 import { useAuth } from '@/providers/AuthContext';
 import { notify } from '@/lib/notify';
 import { TypewriterPlaceholder } from '@/components/TypewriterPlaceholder';
@@ -34,14 +35,14 @@ export default function ContactPage() {
       if (response.ok) {
         (e.target as HTMLFormElement).reset();
         setMessage('');
-        notify.success('Đã gửi tin nhắn', 'Cảm ơn bạn, tôi sẽ phản hồi sớm nhất có thể.');
+        notify.success('Đã gửi tin nhắn', 'Cảm ơn bạn đã liên hệ với Sutie Reader.');
       } else {
         const errorData = await response.json();
-        notify.error(errorData.error || 'Có lỗi xảy ra, vui lòng thử lại.');
+        notify.error(errorData.error || 'Chưa gửi được tin nhắn. Hãy thử lại sau.');
       }
     } catch (error) {
       console.error('Lỗi khi gửi liên hệ:', error);
-      notify.error('Có lỗi xảy ra, vui lòng thử lại.');
+      notify.error('Chưa gửi được tin nhắn. Hãy thử lại sau.');
     } finally {
       setIsSending(false);
     }
@@ -66,11 +67,15 @@ export default function ContactPage() {
             className="mb-8"
           >
             <motion.div whileTap={{ scale: 0.97 }} transition={APPLE_SPRING} className="inline-block">
-              <Link href="/" passHref>
-                <Button variant="ghost" size="sm" className="mb-4 -ml-4 text-primary rounded-[8px] hover:bg-secondary transition-colors font-bold">
-                  <ArrowLeft className="w-4 h-4 mr-2" />
-                  Quay lại trang chủ
-                </Button>
+              <Link
+                href="/"
+                className={cn(
+                  buttonVariants({ variant: 'ghost', size: 'sm' }),
+                  'mb-4 -ml-4 text-primary rounded-[8px] hover:bg-secondary transition-colors font-bold'
+                )}
+              >
+                <ArrowLeft className="w-4 h-4 mr-2" />
+                Về trang chủ
               </Link>
             </motion.div>
           </motion.div>
@@ -92,9 +97,9 @@ export default function ContactPage() {
                 <Mail className="w-3.5 h-3.5" />
                 Liên hệ
               </p>
-              <h1 className="text-lg sm:text-xl font-extrabold text-foreground mb-2">Kết nối với tôi</h1>
+              <h1 className="text-lg sm:text-xl font-extrabold text-foreground mb-2">Gửi tin nhắn cho Sutie Reader</h1>
               <p className="text-xs text-muted-foreground max-w-sm mx-auto leading-relaxed">
-                Có ý tưởng, câu hỏi, hoặc đơn giản chỉ muốn nói chuyện? Tôi rất vui khi được lắng nghe.
+                Bạn muốn góp ý, báo lỗi hay cần hỗ trợ? Nếu gặp lỗi khi đọc, hãy ghi rõ tên truyện, chương và số trang.
               </p>
             </motion.div>
             
@@ -106,7 +111,7 @@ export default function ContactPage() {
                 className="grid grid-cols-1 sm:grid-cols-2 gap-4"
               >
                 <div>
-                  <label htmlFor="contact-name" className="block text-[10px] font-bold uppercase text-foreground mb-1">Tên</label>
+                  <label htmlFor="contact-name" className="block text-[10px] font-bold uppercase text-foreground mb-1">Họ và tên</label>
                   {user ? (
                     <input
                       id="contact-name"
@@ -124,7 +129,8 @@ export default function ContactPage() {
                       required
                       type="text"
                       name="name"
-                      placeholder="Tên của bạn"
+                      autoComplete="name"
+                      placeholder="Nhập họ và tên"
                       className="w-full px-3 py-2 border border-border rounded-[8px] bg-background text-foreground text-xs focus:outline-none focus:border-primary transition-colors"
                     />
                   )}
@@ -148,6 +154,7 @@ export default function ContactPage() {
                       required
                       type="email"
                       name="email"
+                      autoComplete="email"
                       placeholder="email@example.com"
                       className="w-full px-3 py-2 border border-border rounded-[8px] bg-background text-foreground text-xs focus:outline-none focus:border-primary transition-colors"
                     />
@@ -170,17 +177,17 @@ export default function ContactPage() {
                     onChange={(e) => setMessage(e.target.value)}
                     onFocus={() => setIsMessageFocused(true)}
                     onBlur={() => setIsMessageFocused(false)}
-                    aria-label="Nội dung tin nhắn"
-                    placeholder={isMessageFocused ? "Nội dung tin nhắn..." : undefined}
+                    aria-label="Tin nhắn"
+                    placeholder={isMessageFocused ? "Nhập tin nhắn…" : undefined}
                     className="w-full px-3 py-2 border border-border rounded-[8px] bg-background text-foreground text-xs focus:outline-none focus:border-primary transition-colors resize-none placeholder:text-muted-foreground/60"
                   />
                   <TypewriterPlaceholder
                     visible={!message && !isMessageFocused}
                     className="left-3 top-2.5 items-start text-xs pointer-events-none"
                     placeholders={[
-                      'Nhập nội dung tin nhắn của bạn...',
-                      'Góp ý về truyện hoặc tính năng website...',
-                      'Báo lỗi ảnh hoặc chương truyện cần hỗ trợ...',
+                      'Bạn cần hỗ trợ gì?',
+                      'Góp ý về truyện hoặc tính năng…',
+                      'Mô tả lỗi bạn gặp khi đọc…',
                     ]}
                   />
                 </div>
@@ -192,7 +199,7 @@ export default function ContactPage() {
                 whileTap={isSending ? undefined : { scale: 0.985 }}
               >
                 <Button type="submit" disabled={isSending} className="w-full h-9 rounded-[8px] bg-primary text-primary-foreground hover:bg-primary/90 text-xs font-bold disabled:opacity-50 transition-colors">
-                  {isSending ? 'Đang gửi...' : 'Gửi tin nhắn'}
+                  {isSending ? 'Đang gửi…' : 'Gửi tin nhắn'}
                 </Button>
               </motion.div>
             </form>

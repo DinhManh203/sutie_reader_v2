@@ -61,10 +61,10 @@ function UploadTaskCard({
           <div>
             <h4 className="font-semibold text-sm line-clamp-1 text-foreground">{task.title}</h4>
             <p className="text-xs text-muted-foreground line-clamp-1 mt-0.5">
-              {task.status === 'uploading' && `Đang nén & tải lên ảnh (${task.completed}/${task.total})...`}
-              {task.status === 'saving' && 'Đang lưu nội dung chương...'}
-              {task.status === 'success' && 'Tải lên & Lưu thành công!'}
-              {task.status === 'error' && (task.errorMessage || 'Tải lên thất bại')}
+              {task.status === 'uploading' && `Đang nén và tải ảnh (${task.completed}/${task.total})…`}
+              {task.status === 'saving' && 'Đang lưu chương…'}
+              {task.status === 'success' && 'Đã lưu thay đổi'}
+              {task.status === 'error' && (task.errorMessage || 'Không thể tải ảnh lên')}
             </p>
           </div>
         </div>
@@ -88,7 +88,7 @@ function UploadTaskCard({
       )}
 
       <div className="text-[11px] text-muted-foreground flex items-center justify-between pt-1 border-t border-border/30">
-        <span>{task.status === 'success' ? 'Hoàn tất' : 'Đang chạy ngầm, bạn có thể tự do lướt trang'}</span>
+        <span>{task.status === 'success' ? 'Hoàn tất' : 'Chưa hoàn tất'}</span>
         {task.status === 'error' && onRetry && (
           <Button size="sm" onClick={() => onRetry(task.id)} className="text-xs h-6 px-2.5 rounded-md">
             Thử lại

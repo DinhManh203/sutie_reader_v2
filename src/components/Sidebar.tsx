@@ -90,8 +90,8 @@ export function Sidebar({
   mobileOpen = false,
   onMobileOpenChange,
   footer,
-  title = "Navigation",
-  ariaLabel = "Primary navigation",
+  title = "Điều hướng",
+  ariaLabel = "Điều hướng chính",
   className,
 }: SidebarProps) {
   const instanceId = useId();
@@ -232,7 +232,7 @@ export function Sidebar({
             whileTap={{ scale: 0.9 }}
             transition={TACTILE_SPRING}
             onClick={closeMobileSidebar}
-            aria-label="Close sidebar"
+            aria-label="Đóng thanh bên"
             className={cn(
               "ml-auto inline-flex h-9 w-9 items-center justify-center rounded-[8px]",
               "text-[color:var(--sidebar-color-text-tertiary)] transition-colors",
@@ -259,7 +259,7 @@ export function Sidebar({
               "text-[length:var(--sidebar-font-size-sm)] font-normal text-[color:var(--sidebar-color-text-tertiary)]"
             )}
           >
-            No navigation available
+            Chưa có mục điều hướng
           </p>
         ) : (
           <ul
@@ -379,10 +379,10 @@ export function Sidebar({
                     </span>
                   ) : null}
                   {itemState === "loading" ? (
-                    <span className="sr-only">Loading</span>
+                    <span className="sr-only">Đang tải…</span>
                   ) : null}
                   {itemState === "error" ? (
-                    <span className="sr-only">Error</span>
+                    <span className="sr-only">Không thể tải</span>
                   ) : null}
                 </>
               );
@@ -503,7 +503,7 @@ export function Sidebar({
           >
             <motion.button
               type="button"
-              aria-label="Close sidebar overlay"
+              aria-label="Đóng thanh bên"
               onClick={closeMobileSidebar}
               variants={{
                 closed: { opacity: 0 },

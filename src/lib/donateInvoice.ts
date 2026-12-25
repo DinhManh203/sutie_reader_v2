@@ -9,21 +9,21 @@ export const createDonationInvoiceSchema = z.object({
   donorName: z
     .string()
     .trim()
-    .max(80, 'Tên hiển thị tối đa 80 ký tự')
+    .max(80, 'Tên hiển thị tối đa 80 ký tự.')
     .optional()
     .default(''),
   donorMessage: z
     .string()
     .trim()
-    .max(160, 'Lời nhắn tối đa 160 ký tự')
+    .max(160, 'Lời nhắn tối đa 160 ký tự.')
     .optional()
     .default(''),
   amount: z
     .number()
     .int('Số tiền phải là số nguyên')
     .min(0, 'Số tiền không hợp lệ')
-    .max(MAX_DONATE_AMOUNT, 'Số tiền vượt quá giới hạn cho phép')
-    .refine((val) => val === 0 || val >= 1000, 'Số tiền tối thiểu là 1.000đ (hoặc để 0 nếu tự nhập)')
+    .max(MAX_DONATE_AMOUNT, 'Số tiền tối đa là 500.000.000đ.')
+    .refine((val) => val === 0 || val >= 1000, 'Nhập ít nhất 1.000đ hoặc để trống để nhập khi chuyển khoản.')
     .optional()
     .default(0),
 });

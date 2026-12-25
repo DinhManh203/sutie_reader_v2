@@ -15,9 +15,18 @@ Tài liệu tham chiếu chính thức cho toàn bộ kiến trúc, tính năng,
 | 🛠️ **[TOOLS_AND_INFRA.md](TOOLS_AND_INFRA.md)** | Danh sách thư viện (`package.json`), dịch vụ hạ tầng (MongoDB, Redis, Drive, Cloudflare, SePay, Telegram), bảng biến `.env.example` và scripts. | Khi cài gói mới, cấu hình biến môi trường hoặc vận hành hạ tầng. |
 | 📘 **[NEXTJS16_CONVENTIONS.md](NEXTJS16_CONVENTIONS.md)** | Quy chuẩn Next.js 16.4.6 + React 19 + Turbopack: `src/proxy.ts`, async `params`/`cookies()`/`headers()`, RSC vs Client, `after()`, `next.config.ts`. | Khi làm việc với routing, proxy, layout, Server/Client Component, config. |
 | 🛡️ **[SECURITY_RULES.md](SECURITY_RULES.md)** | Kiến trúc bảo mật thực tế: JWT session vs `scope` (`upload`, `site_unlock`), xáo trộn ảnh 8×8, HMAC Signed URL (TTL 120s), RBAC, rate limit, CSP. | **Bắt buộc** trước khi chạm vào auth, phân quyền, ảnh, webhook, token. |
-| 🧪 **[TESTING_MONITORING.md](TESTING_MONITORING.md)** | Quy trình kiểm thử (`npm test` 280 unit tests, `test:integration`, `tsc`, `lint`, `check-mojibake`, `build`), CI và hệ thống log Telegram. | **Bắt buộc** trước khi kết thúc tác vụ và khi xử lý lỗi/monitoring. |
+| 🧪 **[TESTING_MONITORING.md](TESTING_MONITORING.md)** | Quy trình kiểm thử (kiểm thử đơn vị bằng `npm test`, `test:integration`, `tsc`, `lint`, `check-mojibake`, `build`), CI và hệ thống log Telegram. | **Bắt buộc** trước khi kết thúc tác vụ và khi xử lý lỗi/monitoring. |
 | 🎨 **[UI_DESIGN_SYSTEM.md](UI_DESIGN_SYSTEM.md)** | Hệ thống màu OKLCH Light/Dark, font `SF Pro Display` & `UTM Cookies`, `@base-ui/react`, `PostCard`, `ReaderImage`/`ScrambledCanvas`, `notify`, A11y & z-index. | Khi xây dựng/chỉnh sửa giao diện, component, CSS, modal hoặc trải nghiệm đọc. |
 | 🔑 **[../oauth2_instructions.md](../oauth2_instructions.md)** | Hướng dẫn tạo OAuth 2.0 Client ID/Secret và lấy Refresh Token cho Google Drive. | Khi cấu hình hoặc xoay vòng chứng chỉ Google Drive Storage. |
+
+### Báo cáo kiểm thử & QA (`docs/`)
+
+| Tài liệu | Nội dung |
+| :--- | :--- |
+| 📋 **[SYSTEM-TEST-REPORT.md](SYSTEM-TEST-REPORT.md)** | Tổng quan kết quả kiểm thử toàn hệ thống, số liệu Lighthouse `13.9.1`, các điểm chưa test được và đánh giá phát hành. |
+| 🐞 **[BUG-REPORT.md](BUG-REPORT.md)** | Danh sách chi tiết lỗi (`BUG-001`..`BUG-022`), mức độ nghiêm trọng, cách tái hiện và trạng thái xử lý. |
+| ✅ **[TEST-CASE-REPORT.md](TEST-CASE-REPORT.md)** | Bảng 64 test cases theo từng nhóm (UI, Functional, API, Performance, Security, Compatibility, Integration). |
+| 🔧 **[FIX-REPORT.md](FIX-REPORT.md)** | Danh sách tệp đã sửa, nguyên nhân/cách khắc phục và kết quả regression testing. |
 
 ---
 
@@ -30,9 +39,9 @@ Tài liệu tham chiếu chính thức cho toàn bộ kiến trúc, tính năng,
 | Chạy bản production local | `npm start` | Khởi chạy `next start` sau khi build. |
 | Kiểm tra TypeScript | `npx tsc --noEmit` | Kiểm tra lỗi kiểu tĩnh toàn repo. |
 | Kiểm tra ESLint | `npm run lint` | Chạy `eslint src`. |
-| Chạy Unit Tests | `npm test` | Chạy `tsx --test "src/**/*.test.ts"` (hiện **280** unit tests). |
+| Chạy Unit Tests | `npm test` | Chạy `tsx --test "src/**/*.test.ts"`. |
 | Chạy Integration Tests | `npm run test:integration` | Chạy `tsx --conditions=react-server --test "tests/integration/**/*.test.ts"` (cần `MONGODB_TEST_URI`, tuỳ chọn `REDIS_TEST_URL`). |
-| Kiểm tra lỗi encoding Mojibake | `node scripts/check-mojibake.mjs` | Quét lỗi font/encoding tiếng Việt trong repo. |
+| Kiểm tra lỗi encoding Mojibake | `node scripts/check-mojibake.mjs` | Quét dấu hiệu lỗi mã hóa văn bản trong `src/`. |
 | Sửa nhanh Mojibake (nếu có) | `node scripts/fix-mojibake.mjs` | Tự động sửa các chuỗi mojibake đã nhận diện. |
 | Seed dữ liệu truyện mẫu | `npx tsx scripts/seed-mock-comics.ts` | Tạo dữ liệu truyện mẫu phục vụ môi trường dev/test. |
 | Seed phân quyền Roles | `node scripts/seed-roles.mjs` | Khởi tạo/đồng bộ bảng `Role` trong MongoDB. |
@@ -43,7 +52,7 @@ Tài liệu tham chiếu chính thức cho toàn bộ kiến trúc, tính năng,
 
 ```text
 sutie_reader/
-├── .github/workflows/ci.yml    # Pipeline CI (lint, typecheck, mojibake, unit test, build)
+├── .github/workflows/ci.yml    # Pipeline CI (kiểm thử, kiểm tra kiểu, lint, build, npm audit)
 ├── cloudflare-worker/          # Cloudflare Worker proxy ảnh Google Drive & xác thực HMAC
 │   ├── index.js
 │   └── wrangler.toml
@@ -61,13 +70,13 @@ sutie_reader/
 │   │   ├── bookmarkActions.ts
 │   │   └── postActions.ts
 │   ├── app/                    # App Router pages, layouts, error boundaries & API routes
-│   │   ├── admin/              # Trang quản trị & tabs (Posts, Shares, Users, Tags)
+│   │   ├── admin/              # Quản trị (Truyện, Thẻ, Chia sẻ, Người dùng, Ủng hộ)
 │   │   ├── api/                # 32 Route Handlers (auth, posts, image, admin, donate, telegram...)
 │   │   ├── contact/            # Trang liên hệ
 │   │   ├── donate/             # Trang ủng hộ VietQR + SePay
 │   │   ├── posts/[id]/         # Trang đọc truyện Webtoon (Server + PostDetailClient)
-│   │   ├── products/           # Trang quản lý danh sách truyện (Server + ProductsClient)
-│   │   ├── unlock/             # Trang mở khóa mã PIN toàn site (6 số)
+│   │   ├── products/           # Trang quản lý truyện (Server + ProductsClient)
+│   │   ├── unlock/             # Mở khóa khu vực được bảo vệ bằng PIN 6 chữ số
 │   │   ├── error.tsx           # App Error Boundary (tự log Telegram)
 │   │   ├── global-error.tsx    # Root Layout Error Boundary
 │   │   ├── globals.css         # Tailwind v4 + OKLCH tokens + animations + A11y rules

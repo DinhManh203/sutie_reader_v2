@@ -10,7 +10,7 @@ import { invalidateApiCache } from '@/lib/api-cache';
 import { logApiError, logApiAction } from '@/lib/telegramLogger';
 import { z } from 'zod';
 
-const emailSchema = z.string().trim().toLowerCase().email('Email không hợp lệ').max(254, 'Email quá dài');
+const emailSchema = z.string().trim().toLowerCase().email('Nhập đúng định dạng email.').max(254, 'Email tối đa 254 ký tự.');
 
 function parseOptionalPositiveChapterNumber(
   value: unknown
@@ -190,7 +190,7 @@ export async function POST(
 ) {
   try {
     if (!(await isAdmin(request))) {
-      return NextResponse.json({ error: 'Chỉ Quản trị viên mới có quyền quản lý chia sẻ truyện' }, { status: 403 });
+      return NextResponse.json({ error: 'Chỉ quản trị viên có thể quản lý chia sẻ truyện.' }, { status: 403 });
     }
 
     const { id } = await params;
@@ -251,8 +251,8 @@ export async function POST(
       return NextResponse.json({
         message:
           accessType === 'public'
-            ? 'Đã công khai truyện cho mọi người đọc'
-            : 'Đã chuyển truyện sang chế độ Hạn chế',
+            ? 'Đã công khai truyện'
+            : 'Đã chuyển truyện sang chế độ hạn chế',
         accessType: updated.accessType,
       });
     }
@@ -260,7 +260,7 @@ export async function POST(
     if (action === 'add_user') {
       const emailParse = emailSchema.safeParse(body.email);
       if (!emailParse.success) {
-        return NextResponse.json({ error: 'Địa chỉ email không đúng định dạng' }, { status: 400 });
+        return NextResponse.json({ error: 'Nhập đúng định dạng email.' }, { status: 400 });
       }
       const targetEmail = emailParse.data;
       const chapterParse = parseOptionalPositiveChapterNumber(body.chapterNumber);
@@ -295,7 +295,7 @@ export async function POST(
         if (updateResult.matchedCount === 0) {
           const hasChapter = await Post.exists({ _id: id, 'chapters.chapterNumber': chapterNumber });
           if (hasChapter) {
-            return NextResponse.json({ error: `Email này đã có quyền đọc Chương ${chapterNumber}` }, { status: 400 });
+            return NextResponse.json({ error: `Email này đã được chia sẻ chương ${chapterNumber}` }, { status: 400 });
           }
           const hasPost = await Post.exists({ _id: id });
           return NextResponse.json(
@@ -316,7 +316,7 @@ export async function POST(
             return NextResponse.json({ error: 'Không tìm thấy truyện' }, { status: 404 });
           }
           return NextResponse.json(
-            { error: 'Email này đã có trong danh sách được cấp quyền toàn bộ truyện' },
+            { error: 'Email này đã được chia sẻ toàn bộ truyện' },
             { status: 400 }
           );
         }
@@ -345,7 +345,7 @@ export async function POST(
       });
 
       return NextResponse.json({
-        message: chapterNumber ? `Đã cấp quyền đọc Chương ${chapterNumber}` : 'Đã thêm quyền truy cập thành công',
+        message: chapterNumber ? `Đã cấp quyền đọc chương ${chapterNumber}` : 'Đã cấp quyền đọc truyện',
         user: {
           email: targetEmail,
           role: 'viewer',
@@ -378,7 +378,7 @@ export async function DELETE(
 ) {
   try {
     if (!(await isAdmin(request))) {
-      return NextResponse.json({ error: 'Chỉ Quản trị viên mới có quyền quản lý chia sẻ truyện' }, { status: 403 });
+      return NextResponse.json({ error: 'Chỉ quản trị viên có thể quản lý chia sẻ truyện.' }, { status: 403 });
     }
 
     const { id } = await params;
@@ -411,7 +411,7 @@ export async function DELETE(
 
     const emailParse = emailSchema.safeParse(rawEmail);
     if (!emailParse.success) {
-      return NextResponse.json({ error: 'Email cần xóa không hợp lệ' }, { status: 400 });
+      return NextResponse.json({ error: 'Email cần thu hồi quyền không hợp lệ.' }, { status: 400 });
     }
     const normalizedEmail = emailParse.data;
 
@@ -480,7 +480,7 @@ export async function DELETE(
     });
 
     return NextResponse.json({
-      message: 'Đã xóa quyền truy cập của tài khoản',
+      message: 'Đã gỡ quyền đã cấp qua email',
       email: normalizedEmail,
       chapterNumber: targetChapterNumber,
     });
@@ -492,6 +492,6 @@ export async function DELETE(
       request,
       statusCode: 500,
     });
-    return NextResponse.json({ error: 'Không thể xóa quyền truy cập' }, { status: 500 });
+    return NextResponse.json({ error: 'Không thể thu hồi quyền đọc.' }, { status: 500 });
   }
 }

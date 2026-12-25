@@ -25,7 +25,7 @@ export async function POST(request: NextRequest) {
         const attempt = await consumeAttempt(`contact:${ip}`);
         if (!attempt.allowed) {
             return NextResponse.json(
-                { error: `Bạn đã gửi quá nhiều tin nhắn liên hệ. Vui lòng thử lại sau ${attempt.retryAfterMinutes} phút.` },
+                { error: `Bạn đã gửi nhiều yêu cầu. Hãy thử lại sau ${attempt.retryAfterMinutes} phút.` },
                 { status: 429 }
             );
         }
@@ -65,10 +65,10 @@ export async function POST(request: NextRequest) {
             from: `"${safeSenderName}" <${senderAccount}>`,
             to: recipient,
             replyTo: email,
-            subject: `[Lubu] Tin nhắn liên hệ từ ${safeSubjectName}`,
-            text: `Bạn nhận được một tin nhắn liên hệ mới từ ${name} (${email}):\n\n${message}`,
+            subject: `[Sutie Reader] Tin nhắn từ ${safeSubjectName}`,
+            text: `Tin nhắn từ ${name} (${email}):\n\n${message}`,
             html: `
-        <h3>Tin nhắn liên hệ mới</h3>
+        <h3>Tin nhắn từ trang Liên hệ của Sutie Reader</h3>
         <p><strong>Người gửi:</strong> ${escapeHtml(name)}</p>
         <p><strong>Email:</strong> ${escapeHtml(email)}</p>
         <p><strong>Nội dung:</strong></p>
@@ -91,7 +91,7 @@ export async function POST(request: NextRequest) {
         });
 
         return NextResponse.json(
-            { message: 'Tin nhắn đã được gửi thành công.' },
+            { message: 'Đã gửi tin nhắn' },
             { status: 200 }
         );
     } catch (error) {
@@ -103,7 +103,7 @@ export async function POST(request: NextRequest) {
             statusCode: 500,
         });
         return NextResponse.json(
-            { error: 'Có lỗi xảy ra khi gửi tin nhắn. Vui lòng thử lại sau.' },
+            { error: 'Chưa gửi được tin nhắn. Hãy thử lại sau.' },
             { status: 500 }
         );
     }

@@ -20,7 +20,7 @@ export async function POST(
 
     const { id } = await params;
     if (!ObjectId.isValid(id)) {
-      return NextResponse.json({ error: 'ID bài viết không hợp lệ' }, { status: 400 });
+      return NextResponse.json({ error: 'Mã truyện không hợp lệ.' }, { status: 400 });
     }
 
     await connectDB();
@@ -30,7 +30,7 @@ export async function POST(
       .select('title author translator accessType sharedWith accessedUsers chapters')
       .lean();
     if (!postForCheck) {
-      return NextResponse.json({ error: 'Không tìm thấy bài viết' }, { status: 404 });
+      return NextResponse.json({ error: 'Không tìm thấy truyện.' }, { status: 404 });
     }
 
     const decision = canViewPost(user, postForCheck as PostContext);
@@ -90,20 +90,20 @@ export async function GET(
   try {
     if (!(await isAdmin(request))) {
       return NextResponse.json(
-        { error: 'Chỉ Quản trị viên mới có quyền xem danh sách này' },
+        { error: 'Chỉ quản trị viên có thể xem danh sách này.' },
         { status: 403 }
       );
     }
 
     const { id } = await params;
     if (!ObjectId.isValid(id)) {
-      return NextResponse.json({ error: 'ID bài viết không hợp lệ' }, { status: 400 });
+      return NextResponse.json({ error: 'Mã truyện không hợp lệ.' }, { status: 400 });
     }
 
     await connectDB();
     const post = await Post.findById(id).select('accessedUsers').lean();
     if (!post) {
-      return NextResponse.json({ error: 'Không tìm thấy bài viết' }, { status: 404 });
+      return NextResponse.json({ error: 'Không tìm thấy truyện.' }, { status: 404 });
     }
 
     const mappedAccessedUsers = (post.accessedUsers || []).map((u: IPostAccessedUser) => ({

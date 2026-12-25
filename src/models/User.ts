@@ -10,6 +10,9 @@ export interface IUser extends Document {
     otpExpiresAt?: Date;
     verificationExpiresAt?: Date;
     verificationAttempts?: number;
+    passwordResetTokenHash?: string;
+    passwordResetExpiresAt?: Date;
+    passwordChangedAt?: Date;
     createdAt: Date;
     updatedAt: Date;
 }
@@ -17,20 +20,20 @@ const UserSchema = new Schema<IUser>(
     {
         email: {
             type: String,
-            required: [true, 'Email là bắt buộc'],
+            required: [true, 'Nhập email.'],
             unique: true,
             lowercase: true,
             trim: true,
         },
         password: {
             type: String,
-            required: [true, 'Mật khẩu là bắt buộc'],
-            minlength: [6, 'Mật khẩu phải có ít nhất 6 ký tự'],
+            required: [true, 'Nhập mật khẩu.'],
+            minlength: [6, 'Mật khẩu cần ít nhất 6 ký tự.'],
             select: false,
         },
         name: {
             type: String,
-            required: [true, 'Tên là bắt buộc'],
+            required: [true, 'Nhập họ và tên.'],
             trim: true,
         },
         avatar: {
@@ -59,6 +62,17 @@ const UserSchema = new Schema<IUser>(
         verificationAttempts: {
             type: Number,
             default: 0,
+        },
+        passwordResetTokenHash: {
+            type: String,
+            select: false,
+        },
+        passwordResetExpiresAt: {
+            type: Date,
+            select: false,
+        },
+        passwordChangedAt: {
+            type: Date,
         },
     },
     {

@@ -68,7 +68,7 @@ export async function DELETE(
         }
         const { postId } = await params;
         if (!postId || !ObjectId.isValid(postId)) {
-            return NextResponse.json({ error: 'ID bài viết không hợp lệ' }, { status: 400 });
+            return NextResponse.json({ error: 'Mã truyện không hợp lệ.' }, { status: 400 });
         }
         await connectDB();
         await Bookmark.findOneAndDelete({

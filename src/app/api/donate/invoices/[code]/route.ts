@@ -18,7 +18,7 @@ export async function GET(
     const rate = await checkRateLimit(`donate-invoice-poll:${ip}`, 60, 60_000);
     if (!rate.allowed) {
       return NextResponse.json(
-        { error: 'Quá nhiều yêu cầu kiểm tra' },
+        { error: 'Bạn đã kiểm tra nhiều lần. Hãy thử lại sau.' },
         { status: 429, headers: { 'Retry-After': String(rate.retryAfter) } }
       );
     }
@@ -72,7 +72,7 @@ export async function GET(
       statusCode: 500,
     });
     return NextResponse.json(
-      { error: 'Không thể kiểm tra trạng thái hóa đơn' },
+      { error: 'Chưa kiểm tra được trạng thái hóa đơn. Hãy thử lại sau.' },
       { status: 500 }
     );
   }

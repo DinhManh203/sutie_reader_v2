@@ -23,9 +23,14 @@ export async function POST(request: NextRequest) {
     const rate = await checkRateLimit(`donate-invoice:${ip}`, 20, 60_000);
     if (!rate.allowed) {
       return NextResponse.json(
-        { error: 'Bạn thao tác hơi nhanh, vui lòng thử lại sau ít giây.' },
+        { error: 'Bạn đã gửi nhiều yêu cầu. Hãy thử lại sau.' },
         { status: 429, headers: { 'Retry-After': String(rate.retryAfter) } }
       );
+    }
+
+    const declaredLength = Number(request.headers.get('content-length') || '0');
+    if (Number.isFinite(declaredLength) && declaredLength > MAX_BODY_BYTES) {
+      return NextResponse.json({ error: 'Dữ liệu quá lớn' }, { status: 413 });
     }
 
     const rawBody = await request.text();
@@ -107,7 +112,7 @@ export async function POST(request: NextRequest) {
       statusCode: 500,
     });
     return NextResponse.json(
-      { error: 'Không thể tạo hóa đơn lúc này, vui lòng thử lại sau.' },
+      { error: 'Chưa tạo được hóa đơn. Hãy thử lại sau.' },
       { status: 500 }
     );
   }

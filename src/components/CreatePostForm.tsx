@@ -170,10 +170,10 @@ export function CreatePostForm({
         return allFiles;
       });
 
-      notify.success(`Đã giải nén thành công ${extractedFiles.length} ảnh từ file zip!`);
+      notify.success(`Đã giải nén ${extractedFiles.length} ảnh từ tệp ZIP`);
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Lỗi khi giải nén file zip';
-      notify.error('Giải nén zip thất bại', message);
+      const message = err instanceof Error ? err.message : 'Không thể giải nén tệp ZIP. Hãy kiểm tra lại tệp.';
+      notify.error('Không thể giải nén tệp ZIP', message);
     } finally {
       setIsExtractingZip(false);
       setZipProgress(null);
@@ -188,7 +188,7 @@ export function CreatePostForm({
 
     const zipFiles = selectedFiles.filter(isZipFile);
     if (zipFiles.length > 0) {
-      notify.error('Mục này chỉ hỗ trợ tải ảnh. Vui lòng chuyển sang tab "Tệp .ZIP" để tải file zip.');
+      notify.error('Để tải tệp ZIP, hãy chọn mục “Tệp ZIP”.');
     }
 
     const regularImages = selectedFiles.filter(
@@ -377,7 +377,7 @@ export function CreatePostForm({
     e.preventDefault();
 
     if (!title.trim()) {
-      notify.error('Vui lòng nhập tiêu đề truyện');
+      notify.error('Nhập tên truyện.');
       return;
     }
 
@@ -396,12 +396,12 @@ export function CreatePostForm({
 
       if (!response.ok) {
         const data = await response.json().catch(() => ({}));
-        throw new Error(data?.details || data?.error || `Server error ${response.status}`);
+        throw new Error(data?.details || data?.error || `Không thể tạo truyện (mã ${response.status}). Hãy thử lại.`);
       }
 
       const createdPost = await response.json();
       if (!createdPost?._id) {
-        throw new Error('Không lấy được ID truyện mới');
+        throw new Error('Chưa nhận được mã truyện mới. Hãy kiểm tra danh sách truyện.');
       }
 
       setCreatedPostId(createdPost._id);
@@ -410,8 +410,8 @@ export function CreatePostForm({
       setChapterTitle('Chương 1');
       draftPostIdRef.current = createdPost._id;
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Unknown error';
-      notify.error('Tạo truyện không thành công', message);
+      const message = err instanceof Error ? err.message : 'Hãy kiểm tra kết nối rồi thử lại.';
+      notify.error('Không thể tạo truyện', message);
       console.error('Lỗi khi tạo truyện:', err);
     } finally {
       setIsSubmitting(false);
@@ -421,11 +421,11 @@ export function CreatePostForm({
 
   const handleSaveChapter = (keepAdding: boolean) => {
     if (!createdPostId) {
-      notify.error('Không tìm thấy truyện để thêm chương');
+      notify.error('Không tìm thấy truyện. Hãy mở lại danh sách truyện.');
       return;
     }
     if (!chapterContent.trim() && imageFiles.length === 0) {
-      notify.error('Vui lòng nhập nội dung chương hoặc chọn ít nhất một ảnh');
+      notify.error('Nhập nội dung chương hoặc chọn ít nhất một ảnh.');
       return;
     }
 
@@ -467,12 +467,12 @@ export function CreatePostForm({
       <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto overscroll-contain custom-scrollbar rounded-[12px] border border-border shadow-2xl dark:shadow-primary/20 bg-popover text-popover-foreground p-6 space-y-5">
         <DialogHeader>
           <DialogTitle className="text-xl font-medium">
-            {step === 'story' ? 'Tạo truyện mới' : 'Thêm chương cho truyện'}
+            {step === 'story' ? 'Tạo truyện' : 'Thêm chương'}
           </DialogTitle>
           <p className="text-xs text-muted-foreground mt-1">
             {step === 'story'
-              ? 'Bước 1/2: Tạo thông tin truyện'
-              : 'Bước 2/2: Thêm nội dung chương'}
+              ? 'Bước 1/2 · Thông tin truyện'
+              : 'Bước 2/2 · Nội dung chương'}
           </p>
         </DialogHeader>
 
@@ -480,12 +480,12 @@ export function CreatePostForm({
           <form onSubmit={handleCreateStory} className="space-y-5">
             <div>
               <label className="block text-sm font-medium text-slate-900 dark:text-white mb-2">
-                Tiêu đề truyện
+                Tên truyện
               </label>
               <Input
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                placeholder="Tên truyện"
+                placeholder="Nhập tên truyện"
                 maxLength={100}
                 disabled={isSubmitting}
                 className="rounded-[8px]"
@@ -495,25 +495,25 @@ export function CreatePostForm({
 
             <div>
               <label className="block text-sm font-medium text-slate-900 dark:text-white mb-2">
-                Tag (không bắt buộc)
+                Thẻ (tùy chọn)
               </label>
               <TagPicker
                 selectedTags={tags}
                 onChange={setTags}
                 availableTags={availableTags}
                 disabled={isSubmitting}
-                placeholder="Nhập tag rồi nhấn Enter"
+                placeholder="Tìm và chọn thẻ có sẵn"
               />
             </div>
 
             <div>
               <label className="block text-sm font-medium text-slate-900 dark:text-white mb-2">
-                Tên tác giả (không bắt buộc)
+                Tác giả (tùy chọn)
               </label>
               <Input
                 value={author}
                 onChange={(e) => setAuthor(e.target.value)}
-                placeholder="Tên của bạn"
+                placeholder="Tên tác giả"
                 disabled={isSubmitting}
                 className="rounded-[8px]"
                 list="author-suggestions"
@@ -528,7 +528,7 @@ export function CreatePostForm({
 
             <div>
               <label className="block text-sm font-medium text-slate-900 dark:text-white mb-2">
-                Dịch giả (không bắt buộc)
+                Dịch giả (tùy chọn)
               </label>
               <Input
                 value={translator}
@@ -565,7 +565,7 @@ export function CreatePostForm({
                 className="rounded-[8px]"
                 size="sm"
               >
-                {isSubmitting ? 'Đang tạo truyện...' : 'Tạo truyện và thêm chương'}
+                {isSubmitting ? 'Đang tạo truyện…' : 'Tạo truyện và thêm chương'}
               </Button>
             </div>
           </form>
@@ -576,7 +576,7 @@ export function CreatePostForm({
                 Truyện: <span className="text-primary">{createdPostTitle}</span>
               </p>
               <p className="text-xs text-muted-foreground mt-1">
-                Đã thêm {createdChapterCount} chương
+                Đã yêu cầu lưu {createdChapterCount} chương
               </p>
             </div>
 
@@ -595,12 +595,12 @@ export function CreatePostForm({
 
             <div>
               <label className="block text-sm font-medium text-slate-900 dark:text-white mb-2">
-                Dịch giả chương (tuỳ chọn)
+                Dịch giả chương (tùy chọn)
               </label>
               <Input
                 value={chapterTranslator}
                 onChange={(e) => setChapterTranslator(e.target.value)}
-                placeholder={translator ? `Mặc định: ${translator}` : "Tên người dịch chương này"}
+                placeholder={translator ? `Mặc định: ${translator}` : "Tên dịch giả chương này"}
                 maxLength={100}
                 disabled={isSubmitting}
                 className="rounded-[8px]"
@@ -609,12 +609,12 @@ export function CreatePostForm({
 
             <div>
               <label className="block text-sm font-medium text-slate-900 dark:text-white mb-2">
-                Nội dung chương (không bắt buộc)
+                Nội dung chữ (tùy chọn)
               </label>
               <Textarea
                 value={chapterContent}
                 onChange={(e) => setChapterContent(e.target.value)}
-                placeholder="Nội dung chương"
+                placeholder="Nhập nội dung hoặc thêm ảnh bên dưới"
                 rows={4}
                 disabled={isSubmitting}
                 className="rounded-[8px]"
@@ -624,7 +624,7 @@ export function CreatePostForm({
             <div>
               <div className="flex items-center justify-between mb-2">
                 <label className="block text-sm font-medium text-slate-900 dark:text-white">
-                  Ảnh chương
+                  Ảnh trong chương
                 </label>
                 <div className="flex items-center rounded-lg bg-secondary/80 p-0.5 border border-border/50 text-xs">
                   <button
@@ -653,7 +653,7 @@ export function CreatePostForm({
                     )}
                   >
                     <FileArchive className="h-3.5 w-3.5" />
-                    <span>Tệp .ZIP</span>
+                    <span>Tệp ZIP</span>
                   </button>
                 </div>
               </div>
@@ -672,10 +672,10 @@ export function CreatePostForm({
                   <label htmlFor="chapter-image-input" className="cursor-pointer block select-none">
                     <Upload className="h-6 w-6 mx-auto mb-2 text-muted-foreground" />
                     <p className="text-sm font-medium text-foreground/80">
-                      Nhấn để tải ảnh lên
+                      Chọn ảnh từ thiết bị
                     </p>
                     <p className="text-xs text-muted-foreground mt-1">
-                      PNG, JPG, WEBP, GIF tối đa 50MB
+                      PNG, JPG, WebP, GIF, AVIF · Tối đa 10 MB mỗi ảnh sau khi nén
                     </p>
                   </label>
                 </div>
@@ -711,7 +711,7 @@ export function CreatePostForm({
                       <div className="flex flex-col items-center py-1">
                         <Loader2 className="h-7 w-7 text-primary animate-spin mb-2" />
                         <p className="text-sm font-medium text-foreground">
-                          Đang giải nén tệp .ZIP... {zipProgress ? `(${zipProgress.percent}%)` : ''}
+                          Đang giải nén tệp ZIP… {zipProgress ? `(${zipProgress.percent}%)` : ''}
                         </p>
                         {zipProgress && (
                           <div className="w-full max-w-xs bg-secondary rounded-full h-1.5 mt-2.5 overflow-hidden">
@@ -727,7 +727,7 @@ export function CreatePostForm({
                               {zipProgress.currentFileName}
                             </span>
                           ) : (
-                            'Vui lòng chờ trong giây lát...'
+                            'Vui lòng đợi…'
                           )}
                         </p>
                       </div>
@@ -735,20 +735,20 @@ export function CreatePostForm({
                       <div className="pointer-events-none py-1 flex flex-col items-center">
                         <FileArchive className="h-8 w-8 text-primary animate-bounce mb-2" />
                         <p className="text-sm font-semibold text-primary">
-                          Thả tệp .ZIP vào đây để giải nén ngay!
+                          Thả tệp ZIP vào đây
                         </p>
                         <p className="text-xs text-muted-foreground mt-1">
-                          Các ảnh sẽ được tự động giải nén và sắp xếp theo số trang
+                          Ảnh được sắp xếp theo tên tệp.
                         </p>
                       </div>
                     ) : (
                       <>
                         <FileArchive className="h-7 w-7 mx-auto mb-2 text-primary" />
                         <p className="text-sm font-medium text-foreground/80">
-                          Nhấn để chọn hoặc kéo thả tệp .ZIP vào đây
+                          Chọn hoặc thả tệp ZIP vào đây
                         </p>
                         <p className="text-xs text-muted-foreground mt-1">
-                          Tự động giải nén và sắp xếp ảnh theo thứ tự số trang
+                          Đặt tên ảnh theo số trang để giữ đúng thứ tự.
                         </p>
                       </>
                     )}
@@ -795,7 +795,7 @@ export function CreatePostForm({
                           </span>
                           <Image
                             src={preview}
-                            alt={`Xem trước ${index + 1}`}
+                            alt={`Ảnh xem trước ${index + 1}`}
                             fill
                             className="object-cover transition-transform duration-300 group-hover:scale-105"
                             unoptimized
@@ -846,7 +846,7 @@ export function CreatePostForm({
                 className="rounded-[8px]"
                 size="sm"
               >
-                {isSubmitting ? 'Đang lưu...' : 'Lưu chương và thêm chương mới'}
+                {isSubmitting ? 'Đang lưu…' : 'Lưu và thêm chương'}
               </Button>
               <Button
                 type="button"
@@ -855,7 +855,7 @@ export function CreatePostForm({
                 className="rounded-[8px]"
                 size="sm"
               >
-                {isSubmitting ? 'Đang lưu...' : 'Lưu và hoàn tất'}
+                {isSubmitting ? 'Đang lưu…' : 'Lưu và đóng'}
               </Button>
             </div>
           </div>

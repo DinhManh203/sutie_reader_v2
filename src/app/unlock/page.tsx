@@ -72,8 +72,8 @@ function UnlockForm() {
       if (data.success) {
         setIsSuccess(true);
         setIsLoading(false);
-        notify.success('Mở khóa thành công', {
-          description: 'Chào mừng bạn quay lại Sutie Reader!',
+        notify.success('Đã mở khóa', {
+          description: 'Bạn có thể tiếp tục truy cập Sutie Reader.',
         });
         setTimeout(() => {
           window.location.replace(callbackUrl);
@@ -81,8 +81,8 @@ function UnlockForm() {
       } else {
         setIsError(true);
         setIsLoading(false);
-        notify.error('Lỗi xác thực', {
-          description: data.error || 'Mã PIN không chính xác',
+        notify.error('Chưa mở được trang', {
+          description: data.error || 'Mã PIN chưa đúng. Hãy nhập lại.',
         });
         setPin('');
         setTimeout(() => {
@@ -92,8 +92,8 @@ function UnlockForm() {
     } catch {
       setIsError(true);
       setIsLoading(false);
-      notify.error('Đã xảy ra lỗi', {
-        description: 'Vui lòng thử lại sau',
+      notify.error('Không thể kiểm tra mã PIN', {
+        description: 'Vui lòng thử lại sau.',
       });
       setPin('');
       setTimeout(() => {
@@ -103,7 +103,7 @@ function UnlockForm() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center relative overflow-hidden p-4 select-none touch-manipulation">
+    <main id="main-content" className="min-h-screen flex flex-col items-center justify-center relative overflow-hidden p-4 select-none touch-manipulation">
       {/* Ambient background glows bằng radial-gradient (tránh GPU blur rasterization nặng trên mobile) */}
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[560px] sm:w-[680px] h-[560px] sm:h-[680px] bg-[radial-gradient(circle,color-mix(in_oklab,var(--primary)_14%,transparent)_0%,transparent_68%)] pointer-events-none" aria-hidden="true" />
       <div className="absolute -top-12 -right-12 w-[360px] sm:w-[440px] h-[360px] sm:h-[440px] bg-[radial-gradient(circle,rgb(59_130_246/0.12)_0%,transparent_68%)] pointer-events-none" aria-hidden="true" />
@@ -135,10 +135,10 @@ function UnlockForm() {
           </motion.div>
 
           <h1 className="text-2xl md:text-3xl font-bold bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text text-transparent mb-2">
-            Khu vực giới hạn
+            Mở khóa trang
           </h1>
           <p className="text-muted-foreground text-sm mb-6 max-w-xs mx-auto">
-            Vui lòng nhập mã PIN bảo mật 6 số để truy cập vào hệ thống nội bộ của Sutie Reader.
+            Nhập mã PIN gồm 6 chữ số để tiếp tục.
           </p>
 
           {/* Unified Fast PIN Input Container */}
@@ -151,6 +151,8 @@ function UnlockForm() {
             {/* Real invisible input capturing all typing without focus hopping */}
             <input
               ref={inputRef}
+              id="site-unlock-pin"
+              name="pin"
               type="text"
               inputMode="numeric"
               pattern="[0-9]*"
@@ -166,7 +168,7 @@ function UnlockForm() {
               onBlur={() => setIsFocused(false)}
               disabled={isLoading || isSuccess}
               className="absolute inset-0 w-full h-full opacity-0 z-30 cursor-pointer caret-transparent"
-              aria-label="Nhập mã PIN"
+              aria-label="Mã PIN gồm 6 chữ số"
             />
 
             {/* 6 Visual Digit Slots */}
@@ -200,26 +202,26 @@ function UnlockForm() {
             <button
               onClick={() => handleSubmit(pin)}
               disabled={isLoading || isSuccess || pin.length !== 6}
-              className="w-full flex items-center justify-center gap-2 bg-primary hover:bg-primary/90 text-primary-foreground py-3.5 rounded-xl font-medium transition-all active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none disabled:active:scale-100 cursor-pointer shadow-lg shadow-primary/20"
+              className="w-full flex items-center justify-center gap-2 border border-transparent bg-primary hover:bg-primary/90 text-primary-foreground py-3.5 rounded-xl font-medium transition-all active:scale-[0.98] disabled:opacity-100 disabled:bg-muted disabled:text-foreground/65 disabled:border-border disabled:shadow-none disabled:pointer-events-none disabled:active:scale-100 cursor-pointer shadow-lg shadow-primary/20"
             >
               {isLoading ? (
-                <span>Đang kiểm tra...</span>
+                <span>Đang kiểm tra…</span>
               ) : isSuccess ? (
-                <span>Đang chuyển hướng...</span>
+                <span>Đang chuyển trang…</span>
               ) : (
                 <>
-                  <span>Xác nhận mở khóa</span>
+                  <span>Mở khóa</span>
                   <ArrowRight className="w-4 h-4" />
                 </>
               )}
             </button>
             <p className="text-xs text-muted-foreground">
-              Mã PIN bảo mật giúp ngăn chặn truy cập trái phép.
+              Mã PIN sẽ được kiểm tra khi bạn nhập đủ 6 chữ số.
             </p>
           </div>
           
         </div>
       </motion.div>
-    </div>
+    </main>
   );
 }

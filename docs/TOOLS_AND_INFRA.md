@@ -21,8 +21,8 @@ Các phiên bản chính xác được khai báo trong [`package.json`](../packa
 | `@base-ui/react` | `^1.6.0` | Headless UI primitives chính cho Dialog, Select, Input, Field (`src/components/ui/`). |
 | `radix-ui` | `^1.4.3` | Dùng cho `Slot` / `Label` trong `src/components/ui/form.tsx` và `HoverCard` trong `src/components/PostCard.tsx`. |
 | `lucide-react` | `^0.575.0` | Bộ icon vector thống nhất trên toàn bộ giao diện (33+ files). |
-| `motion` | `^12.42.2` | Thư viện animation chính (`motion/react`) cho Dialog, Preloader, UploadProgressWidget, v.v. (19+ files). |
-| `framer-motion` | `^12.35.2` | Vẫn được dùng song song ở một số màn hình/component (`src/app/unlock/page.tsx`, `src/components/GooeyToastProvider.tsx` và 3 files khác). |
+| `motion` | `^15.0.3` | Thư viện animation chính (`motion/react`) cho Dialog, Preloader, UploadProgressWidget, v.v.. |
+| `framer-motion` | Không khai báo trực tiếp | Các thành phần trong `src/` dùng `motion/react`. |
 | `next-themes` | `^0.4.6` | Chuyển đổi giao diện Sáng / Tối (`ThemeProvider.tsx`, `ThemeToggle.tsx`). |
 | `react-easy-crop` | `^5.5.6` | Cắt ảnh đại diện (avatar cropper) phía client kết hợp `src/lib/cropImage.ts`. |
 | `browser-image-compression` | `^2.0.2` | Nén ảnh về WebP tối đa `0.8MB` / `2048px` trên Web Worker trước khi upload (`src/lib/uploadService.ts`). |
@@ -31,12 +31,12 @@ Các phiên bản chính xác được khai báo trong [`package.json`](../packa
 
 ### Lưu ý các thư viện dư thừa / di sản (Legacy / Unused Dependencies)
 
-Các gói sau hiện vẫn có trong `package.json` nhưng hầu như không còn sử dụng trong mã nguồn ứng dụng (không nên viết code mới phụ thuộc vào chúng):
+Bảng dưới phân biệt các gói đã bỏ khỏi danh sách phụ thuộc trực tiếp với các gói chỉ dùng ở phạm vi hẹp.
 
 | Gói | Phiên bản | Trạng thái thực tế trong `src/` |
 | :--- | :--- | :--- |
-| `gsap` | `^3.15.0` | **Không sử dụng** (0 file import trong `src/`). |
-| `goey-toast` | `^0.3.0` | **Không sử dụng** (0 file import). Hệ thống toast hiện dùng module nội bộ `src/lib/notify.ts` + `src/components/GooeyToastProvider.tsx` (`framer-motion`). |
+| `gsap` | Không khai báo trực tiếp | Không có lệnh nhập gói trong `src/`. |
+| `goey-toast` | Không khai báo trực tiếp | Thông báo dùng `src/lib/notify.ts` và `src/components/GooeyToastProvider.tsx` với `motion/react`. |
 | `@hookform/resolvers` | `^5.2.2` | **Không sử dụng** (0 file import trong `src/`). |
 | `react-hook-form` | `^7.71.2` | Chỉ nằm trong boilerplate [`src/components/ui/form.tsx`](../src/components/ui/form.tsx), chưa có form ứng dụng nào dùng trực tiếp. |
 
@@ -46,8 +46,8 @@ Các gói sau hiện vẫn có trong `package.json` nhưng hầu như không cò
 
 | Gói / Thư viện | Phiên bản | Vai trò & Cách sử dụng thực tế |
 | :--- | :--- | :--- |
-| `mongoose` | `^9.2.1` | ODM cho MongoDB (10 models trong `src/models/`, hỗ trợ `autoIndex`, TTL index, singleton cache ở `src/lib/db.ts`). |
-| `mongodb` | `7.6.0` | MongoDB Node.js driver gốc (dùng `ObjectId`, bulk/native ops trong API routes). |
+| `mongoose` | `^9.13.6` | ODM cho MongoDB (10 models trong `src/models/`, hỗ trợ `autoIndex`, TTL index, singleton cache ở `src/lib/db.ts`). |
+| `mongodb` | `^7.9.1` | MongoDB Node.js driver gốc (dùng `ObjectId`, bulk/native ops trong API routes). |
 | `ioredis` | `^6.0.0` | Redis client cho rate-limit nguyên tử (Lua script), session cache L2, API cache và token blacklist (`src/lib/redis.ts`). |
 | `jose` | `^6.1.3` | Ký và xác thực JWT chuẩn Web Crypto (`HS256`), tương thích cả Edge/Proxy (`src/proxy.ts`) và Node.js (`src/lib/server-auth.ts`). |
 | `bcrypt` | `^6.0.0` | Băm và kiểm tra mật khẩu native C++ chạy trên libuv thread pool (`src/lib/password.ts`, được cấp quyền build trong `allowScripts`). |
@@ -116,7 +116,7 @@ Tài liệu dưới đây tổng hợp toàn bộ biến trong [`.env.example`](
 | `JWT_SECRET` | **Có** | Chuỗi hex/random >= 32 ký tự | Bí mật ký/xác thực session cookie `token` (và fallback cho `site_access_token` nếu chưa đặt `SITE_UNLOCK_SECRET`). Production bắt buộc >= 32 ký tự. |
 | `SITE_UNLOCK_SECRET` | Khuyến nghị | *(trống -> fallback `JWT_SECRET`)* | Bí mật riêng (>= 32 ký tự ở production) dùng để ký/xác thực cookie mở khóa `site_access_token` (`UNLOCK_PIN`), tách biệt khỏi `JWT_SECRET`. |
 | `UPLOAD_JWT_SECRET` | Khuyến nghị | *(trống -> fallback `JWT_SECRET`)* | Bí mật riêng (>= 32 ký tự ở production) dùng chung giữa Next.js (`/api/auth/token`) và Cloudflare Worker để ký JWT upload ngắn hạn (`scope: 'upload'`). |
-| `UNLOCK_PIN` | Tùy chọn | `123456` | Mã PIN bảo vệ toàn site (và bắt buộc khi đăng nhập `admin`/`user`/`TEST_USERNAME`). Bỏ trống để tắt màn hình khóa PIN. |
+| `UNLOCK_PIN` | Tùy chọn | `123456` | Mã PIN bảo vệ các đường dẫn nội bộ (và bắt buộc khi đăng nhập `admin`/`user`/`TEST_USERNAME`). Bỏ trống để tắt màn hình khóa PIN. |
 
 ### E. Email SMTP (Nodemailer)
 
@@ -182,7 +182,7 @@ Ngoài `.env.example`, mã nguồn còn hỗ trợ các biến môi trường t�
 | `npm run build` | `next build` | Biên dịch production và kiểm tra cấu trúc route/bundle. |
 | `npm run start` | `next start` | Khởi chạy bản build production. |
 | `npm run lint` | `eslint src` | Kiểm tra lint toàn bộ thư mục `src` (lỗi làm fail CI). |
-| `npm test` | `tsx --test "src/**/*.test.ts"` | Chạy toàn bộ **280 unit & security tests** (84 suites), không cần MongoDB/Redis thật. |
+| `npm test` | `tsx --test "src/**/*.test.ts"` | Chạy toàn bộ bài kiểm thử đơn vị và bảo mật, không cần MongoDB/Redis thật. |
 | `npm run test:integration` | `tsx --conditions=react-server --test "tests/integration/**/*.test.ts"` | Chạy 9 file kiểm thử tích hợp với route handler thật trên MongoDB & Redis test. |
 
 ### B. Các script tiện ích trong `scripts/`

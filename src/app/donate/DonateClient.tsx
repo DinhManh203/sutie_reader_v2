@@ -309,7 +309,7 @@ export function DonateClient({
       if (isCreatingInvoice) return;
 
       if (parsedAmount > 0 && parsedAmount < 1000) {
-        notify.warning('Số tiền tối thiểu là 1.000đ', 'Hoặc để trống để tự nhập khi chuyển khoản.');
+        notify.warning('Số tiền tối thiểu là 1.000đ', 'Bạn cũng có thể để trống và nhập số tiền khi chuyển khoản.');
         return;
       }
 
@@ -345,9 +345,9 @@ export function DonateClient({
         setLoadedQrUrl(null);
         setFailedQrUrl(null);
         setActiveInvoice(created);
-        notify.success(`Đã tạo hóa đơn ${created.code}`, 'Quét mã QR hoặc mở app ngân hàng để chuyển khoản.');
+        notify.success(`Đã tạo hóa đơn ${created.code}`, 'Quét mã QR hoặc mở ứng dụng ngân hàng để chuyển khoản.');
       } catch {
-        notify.error('Lỗi kết nối khi tạo hóa đơn', 'Vui lòng thử lại sau.');
+        notify.error('Chưa tạo được hóa đơn', 'Vui lòng thử lại sau.');
       } finally {
         setIsCreatingInvoice(false);
       }
@@ -364,7 +364,7 @@ export function DonateClient({
           { cache: 'no-store' }
         );
         if (!res.ok) {
-          if (manual) notify.warning('Chưa tìm thấy cập nhật mới cho hóa đơn');
+          if (manual) notify.warning('Chưa có thông tin mới về hóa đơn');
           return;
         }
         const data = (await res.json()) as Partial<DonateInvoiceState>;
@@ -378,11 +378,11 @@ export function DonateClient({
           setActiveInvoice(updated);
           const receivedAmount = updated.paidAmount || updated.amount;
           notify.success(
-            receivedAmount > 0 ? `Đã nhận ${formatVndNumber(receivedAmount)}đ!` : 'Đã nhận được tiền ủng hộ!',
+            receivedAmount > 0 ? `Đã nhận ${formatVndNumber(receivedAmount)}đ` : 'Đã nhận tiền ủng hộ',
             `Cảm ơn ${updated.donorName} đã ủng hộ Sutie Reader.`
           );
         } else if (manual) {
-          notify.info('Đang chờ xác nhận chuyển khoản', 'Nếu vừa chuyển xong, vui lòng đợi vài giây rồi thử lại.');
+          notify.info('Đang chờ xác nhận chuyển khoản', 'Nếu vừa chuyển khoản, hãy đợi vài giây rồi kiểm tra lại.');
         }
       } catch {
         if (manual) notify.error('Không thể kiểm tra trạng thái lúc này');
@@ -472,7 +472,7 @@ export function DonateClient({
   const handleCopy = useCallback(async (key: string, label: string, value: string) => {
     const ok = await copyTextToClipboard(value);
     if (!ok) {
-      notify.error('Không thể sao chép', 'Vui lòng chọn và sao chép thủ công.');
+      notify.error('Không thể sao chép', 'Hãy chọn nội dung rồi sao chép thủ công.');
       return;
     }
 
@@ -496,7 +496,7 @@ export function DonateClient({
     }
 
     notify.info(
-      `Đã sao chép STK ${bankInfo.accountNumber}`,
+      `Số tài khoản nhận tiền: ${bankInfo.accountNumber}`,
       `Đang mở ${selectedBank.appName} · Nội dung: ${activeInvoice.transferContent}`
     );
   }, [activeInvoice, bankInfo.accountNumber, selectedBank]);
@@ -509,8 +509,8 @@ export function DonateClient({
     if (!showDynamicQr || !dynamicQrUrl) {
       triggerFileDownload(bankInfo.qrImageSrc, filename);
       notify.success(
-        'Đang tải ảnh QR',
-        `Nhớ nhập nội dung ${activeInvoice.transferContent} khi chuyển khoản.`
+        'Đang tải mã QR dự phòng…',
+        `Nhập đúng nội dung chuyển khoản ${activeInvoice.transferContent}.`
       );
       return;
     }
@@ -522,14 +522,14 @@ export function DonateClient({
       triggerFileDownload(blobUrl, filename);
       setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
       notify.success(
-        'Đã tải ảnh QR (.png)',
+        'Đang tải mã QR (PNG)…',
         `Mã hóa đơn ${activeInvoice.code}${activeInvoice.amount > 0 ? ` · ${formatVndNumber(activeInvoice.amount)}đ` : ''}`
       );
     } catch {
       triggerFileDownload(bankInfo.qrImageSrc, `VietQR-${bankInfo.bankCode}-${bankInfo.accountNumber}.png`);
       notify.warning(
-        'Đã tải ảnh QR dự phòng',
-        `Vui lòng nhập nội dung: ${activeInvoice.transferContent}`
+        'Đang tải mã QR dự phòng…',
+        `Nhập đúng nội dung chuyển khoản ${activeInvoice.transferContent}.`
       );
     } finally {
       setIsDownloadingQr(false);
@@ -559,7 +559,7 @@ export function DonateClient({
         },
         {
           key: 'transferNote',
-          label: 'Nội dung (giữ nguyên mã)',
+          label: 'Nội dung chuyển khoản (giữ nguyên mã)',
           copyLabel: 'nội dung chuyển khoản',
           value: activeInvoice.transferContent,
           highlight: true,
@@ -568,7 +568,7 @@ export function DonateClient({
     : [];
 
   return (
-    <div className="min-h-screen text-foreground transition-colors pt-24 pb-12 flex flex-col relative">
+    <main id="main-content" className="min-h-screen text-foreground transition-colors pt-24 pb-12 flex flex-col relative">
       <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full flex-1 flex flex-col items-center">
         <div className={cn('w-full mt-2 sm:mt-4', activeInvoice ? 'max-w-4xl' : 'max-w-2xl')}>
           <motion.div
@@ -590,7 +590,7 @@ export function DonateClient({
                 )}
               >
                 <ArrowLeft className="w-4 h-4 mr-2" />
-                Quay lại trang chủ
+                Về trang chủ
               </Link>
             </motion.div>
           </motion.div>
@@ -612,10 +612,10 @@ export function DonateClient({
                 Ủng hộ
               </p>
               <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-foreground mb-2">
-                Tiếp sức cho Sutie Reader
+                Ủng hộ Sutie Reader
               </h1>
               <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-                Nếu bạn yêu thích bản dịch và muốn ủng hộ, mỗi ly cà phê bạn gửi đều là nguồn động lực quý giá giúp Sutie duy trì máy chủ và ra chương mới đều đặn hơn.
+                Khoản ủng hộ của bạn giúp duy trì máy chủ và hỗ trợ nhóm dịch. Bạn có thể chuyển khoản bằng mã VietQR hoặc qua ứng dụng ngân hàng.
               </p>
             </motion.div>
 
@@ -634,7 +634,7 @@ export function DonateClient({
                 <div className="rounded-[8px] border border-border bg-secondary/35 p-4 sm:p-5 space-y-4">
                   <h2 className="text-xs font-bold uppercase tracking-wider text-foreground inline-flex items-center gap-1.5">
                     <User className="w-3.5 h-3.5 text-primary" />
-                    1. Thông tin người ủng hộ
+                    1. Thông tin của bạn
                   </h2>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
@@ -643,7 +643,7 @@ export function DonateClient({
                         htmlFor="donate-name"
                         className="block text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-1"
                       >
-                        Tên / Biệt danh của bạn
+                        Tên hoặc biệt danh (tùy chọn)
                       </label>
                       <Input
                         id="donate-name"
@@ -651,8 +651,8 @@ export function DonateClient({
                         maxLength={80}
                         value={donorNameInput}
                         onChange={(e) => setDonorNameOverride(e.target.value)}
-                        placeholder="Ví dụ: Minh (trống = ẩn danh)"
-                        className="h-9 rounded-[8px] bg-background text-xs font-semibold"
+                        placeholder="Để trống nếu muốn ẩn danh"
+                        className="h-9 rounded-[8px] bg-background text-xs font-semibold placeholder:font-normal"
                       />
                     </div>
 
@@ -661,7 +661,7 @@ export function DonateClient({
                         htmlFor="donate-message"
                         className="block text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-1"
                       >
-                        Lời nhắn gửi nhóm dịch (tuỳ chọn)
+                        Lời nhắn cho nhóm dịch (tùy chọn)
                       </label>
                       <div className="relative">
                         <Input
@@ -670,7 +670,7 @@ export function DonateClient({
                           maxLength={160}
                           value={donorMessageInput}
                           onChange={(e) => setDonorMessageInput(e.target.value)}
-                          placeholder="Ví dụ: Chúc nhóm ra chap đều nhé!"
+                          placeholder="Ví dụ: Cảm ơn nhóm dịch!"
                           className="h-9 pl-8 rounded-[8px] bg-background text-xs"
                         />
                         <MessageSquareHeart className="pointer-events-none w-3.5 h-3.5 text-muted-foreground absolute left-2.5 top-1/2 -translate-y-1/2" />
@@ -683,7 +683,7 @@ export function DonateClient({
                   <div className="flex items-center justify-between gap-2">
                     <h2 className="text-xs font-bold uppercase tracking-wider text-foreground inline-flex items-center gap-1.5">
                       <Wallet className="w-3.5 h-3.5 text-primary" />
-                      2. Chọn hoặc nhập số tiền
+                      2. Số tiền ủng hộ
                     </h2>
                     <AnimatePresence initial={false}>
                       {parsedAmount > 0 && (
@@ -699,7 +699,7 @@ export function DonateClient({
                           className="text-[11px] font-semibold text-destructive hover:text-destructive/80 hover:bg-destructive/10 px-2 py-0.5 -mr-1 rounded-[6px] transition-colors inline-flex items-center gap-1"
                         >
                           <X className="w-3 h-3" />
-                          Xoá số tiền
+                          Xóa số tiền
                         </motion.button>
                       )}
                     </AnimatePresence>
@@ -712,6 +712,7 @@ export function DonateClient({
                         <motion.button
                           key={preset}
                           type="button"
+                          aria-pressed={isActive}
                           whileTap={{ scale: 0.96 }}
                           transition={APPLE_SPRING}
                           onClick={() => handlePresetSelect(preset)}
@@ -741,7 +742,7 @@ export function DonateClient({
                       htmlFor="donate-amount"
                       className="block text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-1"
                     >
-                      Hoặc nhập số tiền tuỳ ý (bỏ trống nếu muốn tự nhập trên app)
+                      Số tiền khác (để trống nếu muốn nhập khi chuyển khoản)
                     </label>
                     <div className="relative">
                       <Input
@@ -751,10 +752,10 @@ export function DonateClient({
                         value={amountInput}
                         onChange={handleAmountInputChange}
                         placeholder="Ví dụ: 50.000"
-                        className="h-9 pr-12 rounded-[8px] bg-background text-sm font-mono font-bold"
+                        className="h-9 pr-12 rounded-[8px] bg-background text-sm font-mono font-bold placeholder:font-sans placeholder:font-normal"
                       />
                       <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-bold text-muted-foreground">
-                        VNĐ
+                        VND
                       </span>
                     </div>
                   </div>
@@ -772,15 +773,15 @@ export function DonateClient({
                     {isCreatingInvoice ? (
                       <>
                         <Loader2 className="w-4 h-4 animate-spin" />
-                        <span>Đang tạo hóa đơn & mã QR...</span>
+                        <span>Đang tạo hóa đơn và mã QR…</span>
                       </>
                     ) : (
                       <>
                         <QrCode className="w-4 h-4" />
                         <span>
                           {parsedAmount > 0
-                            ? `Tạo hóa đơn ${formatVndNumber(parsedAmount)}đ & hiển thị QR`
-                            : 'Tạo hóa đơn & hiển thị mã QR'}
+                            ? `Tạo hóa đơn ${formatVndNumber(parsedAmount)}đ`
+                            : 'Tạo hóa đơn và mã QR'}
                         </span>
                       </>
                     )}
@@ -814,11 +815,11 @@ export function DonateClient({
                     Cảm ơn {activeInvoice.donorName}!
                   </h2>
                   <p className="text-xs sm:text-sm text-muted-foreground">
-                    Hệ thống đã xác nhận nhận thành công{' '}
+                    Sutie Reader đã nhận{' '}
                     <span className="font-bold text-foreground">
                       +{formatVndNumber(activeInvoice.paidAmount || activeInvoice.amount)}đ
                     </span>{' '}
-                    và gửi thông báo đến Sutie.
+                    từ khoản ủng hộ của bạn.
                   </p>
                 </div>
 
@@ -840,7 +841,7 @@ export function DonateClient({
                       className="w-full sm:w-auto h-9 px-4 rounded-[8px] text-xs font-bold gap-1.5"
                     >
                       <Heart className="w-3.5 h-3.5" />
-                      Tạo hóa đơn ủng hộ mới
+                      Tạo hóa đơn mới
                     </Button>
                   </motion.div>
                   <motion.div
@@ -879,7 +880,7 @@ export function DonateClient({
                       </span>
                       <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-amber-600 dark:text-amber-400">
                         <Clock className="w-3.5 h-3.5 animate-pulse" />
-                        Đang chờ chuyển khoản...
+                        Đang chờ xác nhận chuyển khoản…
                       </span>
                     </div>
                     <p className="text-xs text-muted-foreground truncate">
@@ -890,7 +891,7 @@ export function DonateClient({
                       <span className="font-bold text-foreground">
                         {activeInvoice.amount > 0
                           ? `${formatVndNumber(activeInvoice.amount)}đ`
-                          : 'Tuỳ tâm'}
+                          : 'Nhập khi chuyển khoản'}
                       </span>
                     </p>
                     {activeInvoice.donorMessage && (
@@ -914,7 +915,7 @@ export function DonateClient({
                         className="h-8 px-2.5 rounded-[8px] text-xs font-semibold gap-1.5"
                       >
                         <RefreshCw className={cn('w-3.5 h-3.5', isCheckingStatus && 'animate-spin')} />
-                        <span>Kiểm tra</span>
+                        <span>Kiểm tra trạng thái</span>
                       </Button>
                     </motion.div>
                     <motion.div
@@ -942,7 +943,7 @@ export function DonateClient({
                         <Image
                           key={dynamicQrUrl}
                           src={dynamicQrUrl}
-                          alt={`Mã VietQR hóa đơn ${activeInvoice.code} - ${bankInfo.accountName}`}
+                          alt={`Mã VietQR cho hóa đơn ${activeInvoice.code} – ${bankInfo.accountName}`}
                           width={540}
                           height={640}
                           unoptimized
@@ -953,7 +954,7 @@ export function DonateClient({
                       ) : (
                         <Image
                           src={bankInfo.qrImageSrc}
-                          alt={`Mã VietQR ${bankInfo.bankName} - ${bankInfo.accountName} - ${bankInfo.accountNumber}`}
+                          alt={`Mã VietQR dự phòng của ${bankInfo.bankName} – ${bankInfo.accountName} – ${bankInfo.accountNumber}`}
                           width={540}
                           height={640}
                           priority
@@ -972,14 +973,14 @@ export function DonateClient({
                             className="absolute inset-0 bg-white/75 backdrop-blur-[1px] flex flex-col items-center justify-center gap-1.5 text-neutral-700"
                           >
                             <Loader2 className="w-5 h-5 animate-spin" />
-                            <span className="text-[11px] font-semibold">Đang tạo mã QR...</span>
+                            <span className="text-[11px] font-semibold">Đang tạo mã QR…</span>
                           </motion.div>
                         )}
                       </AnimatePresence>
                     </div>
 
                     <p className="mt-2.5 text-[11px] text-center text-muted-foreground leading-snug px-1">
-                      QR đã gắn sẵn mã <span className="font-mono font-bold text-foreground">{activeInvoice.code}</span>
+                      Kiểm tra mã <span className="font-mono font-bold text-foreground">{activeInvoice.code}</span>
                       {activeInvoice.amount > 0 && (
                         <>
                           {' '}·{' '}
@@ -1005,12 +1006,12 @@ export function DonateClient({
                         {isDownloadingQr ? (
                           <>
                             <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                            <span>Đang xuất ảnh PNG...</span>
+                            <span>Đang tạo ảnh PNG…</span>
                           </>
                         ) : (
                           <>
                             <Download className="w-3.5 h-3.5" />
-                            <span>Tải ảnh QR (.png)</span>
+                            <span>Tải mã QR (PNG)</span>
                           </>
                         )}
                       </Button>
@@ -1023,7 +1024,7 @@ export function DonateClient({
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <h2 className="text-xs font-bold uppercase tracking-wider text-foreground inline-flex items-center gap-1.5">
                           <Smartphone className="w-3.5 h-3.5 text-primary" />
-                          Mở nhanh app ngân hàng
+                          Ứng dụng ngân hàng
                         </h2>
                         <span
                           className={cn(
@@ -1033,7 +1034,7 @@ export function DonateClient({
                               : 'bg-background text-muted-foreground border-border'
                           )}
                         >
-                          {selectedBank.autofill ? 'Hỗ trợ tự điền sẵn' : 'Mở app & tự copy STK'}
+                          {selectedBank.autofill ? 'Hỗ trợ tự điền' : 'Nhập thủ công'}
                         </span>
                       </div>
 
@@ -1071,7 +1072,7 @@ export function DonateClient({
                                         ? 'bg-emerald-300 dark:bg-emerald-600'
                                         : 'bg-emerald-500'
                                     )}
-                                    title="Hỗ trợ tự điền sẵn thông tin"
+                                    title="Hỗ trợ tự điền"
                                   />
                                 )}
                                 <span>{bank.shortLabel}</span>
@@ -1089,7 +1090,7 @@ export function DonateClient({
                           }}
                         >
                           <SelectTrigger className="!h-9 h-9 w-full rounded-[8px] bg-background border-border text-xs font-semibold">
-                            <SelectValue placeholder="Chọn ứng dụng ngân hàng...">
+                            <SelectValue placeholder="Chọn ứng dụng ngân hàng…">
                               {(val: string | null) => {
                                 const app = (val && findVietQrBankApp(val)) || selectedBank;
                                 return (
@@ -1112,7 +1113,7 @@ export function DonateClient({
                           >
                             <SelectGroup>
                               <SelectLabel className="text-[10px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
-                                Tự điền sẵn số tiền & nội dung (5 app)
+                                Hỗ trợ tự điền số tiền và nội dung
                               </SelectLabel>
                               {autofillBanks.map((bank) => (
                                 <SelectItem key={bank.id} value={bank.id} className="text-xs py-1.5">
@@ -1126,7 +1127,7 @@ export function DonateClient({
                             <SelectSeparator />
                             <SelectGroup>
                               <SelectLabel className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                                Mở app & tự copy STK ({manualCopyBanks.length} app)
+                                Nhập thủ công ({manualCopyBanks.length} ứng dụng)
                               </SelectLabel>
                               {manualCopyBanks.map((bank) => (
                                 <SelectItem key={bank.id} value={bank.id} className="text-xs py-1.5">
@@ -1150,7 +1151,7 @@ export function DonateClient({
                           onClick={handleOpenBankApp}
                           className="h-9 px-4 rounded-[8px] bg-primary text-primary-foreground hover:bg-primary/90 text-xs font-bold inline-flex items-center justify-center gap-2 transition-colors shadow-xs whitespace-nowrap"
                         >
-                          <span>Mở {selectedBank.shortLabel}</span>
+                          <span>Mở ứng dụng {selectedBank.shortLabel}</span>
                           <ExternalLink className="w-3.5 h-3.5 shrink-0" />
                         </motion.a>
                       </div>
@@ -1165,22 +1166,22 @@ export function DonateClient({
                         {selectedBank.autofill ? (
                           <>
                             <span className="font-semibold text-emerald-700 dark:text-emerald-400">
-                              Tự điền sẵn:
+                              Tự điền
                             </span>{' '}
-                            Khi mở <span className="font-semibold text-foreground">{selectedBank.appName}</span> trên điện thoại, STK BIDV,{' '}
+                            Mở <span className="font-semibold text-foreground">{selectedBank.appName}</span> trên điện thoại. Kiểm tra số tài khoản BIDV{' '}
                             {activeInvoice.amount > 0
-                              ? `số tiền ${formatVndNumber(activeInvoice.amount)}đ, `
+                              ? `và số tiền ${formatVndNumber(activeInvoice.amount)}đ `
                               : ''}
-                            và nội dung{' '}
+                            rồi đối chiếu nội dung{' '}
                             <span className="font-mono font-semibold text-foreground">
                               {activeInvoice.transferContent}
                             </span>{' '}
-                            sẽ được truyền thẳng vào app. (Trên máy tính, quét mã QR bên cạnh.)
+                            trước khi chuyển khoản. Trên máy tính, bạn có thể dùng điện thoại quét mã QR.
                           </>
                         ) : (
                           <>
-                            App <span className="font-semibold text-foreground">{selectedBank.appName}</span> chưa hỗ trợ tự điền qua link ngoài — khi bấm nút, hệ thống sẽ{' '}
-                            <span className="font-semibold text-foreground">tự copy STK {bankInfo.accountNumber}</span> rồi mở app, hoặc bạn tải ảnh QR bên cạnh để quét từ thư viện.
+                            Ứng dụng <span className="font-semibold text-foreground">{selectedBank.appName}</span> chưa hỗ trợ tự điền. Khi mở ứng dụng, hãy dán hoặc nhập{' '}
+                            <span className="font-semibold text-foreground">số tài khoản {bankInfo.accountNumber}</span> rồi điền số tiền và nội dung chuyển khoản.
                           </>
                         )}
                       </motion.p>
@@ -1190,7 +1191,7 @@ export function DonateClient({
                       <div className="flex items-center justify-between gap-2">
                         <h2 className="text-xs font-bold uppercase tracking-wider text-foreground inline-flex items-center gap-1.5">
                           <Landmark className="w-3.5 h-3.5 text-primary" />
-                          Thông tin chuyển khoản thủ công
+                          Chuyển khoản thủ công
                         </h2>
                         <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-secondary text-muted-foreground border border-border">
                           {bankInfo.bankName} · {bankInfo.branch}
@@ -1281,15 +1282,15 @@ export function DonateClient({
             <div className="border-t border-border/60 pt-4 mt-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs text-muted-foreground">
               <span className="inline-flex items-center gap-1.5">
                 <Sparkles className="w-3.5 h-3.5 text-primary shrink-0" />
-                Cảm ơn bạn rất nhiều vì đã đọc truyện và đồng hành cùng Sutie!
+                Cảm ơn bạn đã đồng hành cùng Sutie Reader!
               </span>
               <Link href="/contact" className="font-bold text-primary hover:underline shrink-0">
-                Gửi lời nhắn cho mình →
+                Liên hệ nhóm dịch →
               </Link>
             </div>
           </motion.section>
         </div>
       </div>
-    </div>
+    </main>
   );
 }

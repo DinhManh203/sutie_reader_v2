@@ -3,7 +3,7 @@ import { Home, Compass, BookOpen } from 'lucide-react';
 
 export default function NotFound() {
   return (
-    <div className="min-h-[75vh] flex flex-col items-center justify-center px-4 py-16 text-center select-none motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:duration-300 motion-safe:ease-out">
+    <main id="main-content" className="min-h-[75vh] flex flex-col items-center justify-center px-4 py-16 text-center select-none motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:duration-300 motion-safe:ease-out">
       <div className="relative mb-6 motion-safe:animate-in motion-safe:zoom-in-95 motion-safe:duration-200 motion-safe:ease-out">
         <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-3xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary shadow-xl shadow-primary/5 mx-auto">
           <BookOpen className="w-10 h-10 sm:w-12 sm:h-12 stroke-[1.75]" />
@@ -18,7 +18,7 @@ export default function NotFound() {
       </h1>
 
       <p className="text-muted-foreground text-sm sm:text-base max-w-md mx-auto mb-8 leading-relaxed">
-        Trang truyện hoặc nội dung bạn đang tìm kiếm không tồn tại, đã được chuyển đi hoặc bạn chưa được cấp quyền truy cập.
+        Trang này có thể đã được chuyển, đã bị xóa hoặc yêu cầu quyền truy cập.
       </p>
 
       <div className="flex flex-wrap items-center justify-center gap-3">
@@ -35,9 +35,9 @@ export default function NotFound() {
           className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl border border-border bg-background/80 hover:bg-muted text-foreground text-sm font-medium active:scale-95 transition-all shadow-xs"
         >
           <Compass className="w-4 h-4 text-muted-foreground" />
-          Báo lỗi / Liên hệ
+          Liên hệ báo lỗi
         </Link>
       </div>
-    </div>
+    </main>
   );
 }

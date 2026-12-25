@@ -59,13 +59,13 @@ export function ThumbnailBlurToggle({ className }: { className?: string }) {
           '!h-8 h-8 w-full rounded-[8px] bg-secondary/60 hover:bg-secondary/90 border border-border/80 hover:border-primary/40 text-xs text-foreground focus-visible:border-primary focus-visible:ring-primary/20 shadow-xs transition-all px-2 sm:px-2.5 py-0 flex items-center justify-between gap-1 cursor-pointer [&_svg]:size-3.5',
           className
         )}
-        title="Chế độ che mờ thumbnail"
+        title="Cách hiển thị ảnh bìa"
       >
         <div className="flex items-center gap-1.5 min-w-0 flex-1 overflow-hidden">
           {blurMode === 'off' && <Eye className="w-3.5 h-3.5 text-muted-foreground shrink-0" />}
           {blurMode === 'blur' && <EyeOff className="w-3.5 h-3.5 text-primary shrink-0" />}
           {blurMode === 'cover' && <ImageIcon className="w-3.5 h-3.5 text-amber-500 shrink-0" />}
-          <SelectValue placeholder="Chế độ che">
+          <SelectValue placeholder="Ảnh bìa">
             {(val: string | null) => (
               <span className="truncate text-xs font-normal text-foreground block">
                 {val && val in BLUR_OPTIONS ? BLUR_OPTIONS[val as keyof typeof BLUR_OPTIONS] : 'Hiện ảnh'}
@@ -81,7 +81,7 @@ export function ThumbnailBlurToggle({ className }: { className?: string }) {
         className="rounded-[10px] border border-border bg-popover p-1 w-(--anchor-width) min-w-(--anchor-width) max-w-[calc(100vw-2rem)] shadow-2xl z-50"
       >
         <div className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-muted-foreground/70">
-          Chế độ che ảnh
+          Hiển thị ảnh bìa
         </div>
         <SelectItem
           value="off"

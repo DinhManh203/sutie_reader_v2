@@ -153,7 +153,7 @@ export async function deleteBookmarkAction(postId: string) {
     }
 
     if (!postId || !ObjectId.isValid(postId)) {
-      return { success: false, error: 'ID bài viết không hợp lệ' };
+      return { success: false, error: 'Mã truyện không hợp lệ.' };
     }
 
     await connectDB();

@@ -683,7 +683,7 @@ export function SakugaProgressBar({
 
       // Update UI percent display with spring bounce
       const n = s.doneAt ? 100 : Math.floor(p * 100);
-      const key = s.doneAt ? 'Hoàn tất ✓' : `${n}%`;
+      const key = s.doneAt ? '100% ✓' : `${n}%`;
       if (key !== s.lastPct) {
         s.lastPct = key;
         setDisplayPct(key);
@@ -761,7 +761,7 @@ export function SakugaProgressBar({
             isDark ? "text-neutral-400" : "text-neutral-500"
           )}
         >
-          {progress < 100 ? 'Đang tải...' : 'Hoàn tất'}
+          {progress < 100 ? 'Đang tải…' : 'Hoàn tất'}
         </span>
         <div
           className={cn(

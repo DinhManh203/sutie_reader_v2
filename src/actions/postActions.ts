@@ -36,7 +36,7 @@ export async function trackPostAccessAction(
     }
 
     if (!ObjectId.isValid(postId)) {
-      return { success: false, error: 'ID bài viết không hợp lệ' };
+      return { success: false, error: 'Mã truyện không hợp lệ.' };
     }
 
     await connectDB();
@@ -46,7 +46,7 @@ export async function trackPostAccessAction(
       .lean();
 
     if (!postForCheck) {
-      return { success: false, error: 'Không tìm thấy bài viết' };
+      return { success: false, error: 'Không tìm thấy truyện.' };
     }
 
     const decision = canViewPost(user, postForCheck as unknown as PostContext);

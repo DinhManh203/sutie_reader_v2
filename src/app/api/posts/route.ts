@@ -55,7 +55,7 @@ const normalizeChapter = (
       ? Math.floor(raw.chapterNumber)
       : index + 1;
   const chapterNumber = rawNumber > 0 ? rawNumber : index + 1;
-  const fallbackTitle = `Chuong ${chapterNumber}`;
+  const fallbackTitle = `Chương ${chapterNumber}`;
   const title =
     typeof raw.title === 'string' && raw.title.trim()
       ? raw.title.trim().slice(0, 120)
@@ -119,7 +119,7 @@ const normalizeIncomingChapters = (
 
   const fallback = normalizeChapter(
     {
-      title: 'Chuong 1',
+      title: 'Chương 1',
       chapterNumber: 1,
       content: legacyContent,
       images: legacyImages,
@@ -202,7 +202,7 @@ export async function GET(request: NextRequest) {
       request,
       statusCode: 500,
     });
-    return NextResponse.json({ error: 'Tải bài viết không thành công' }, { status: 500 });
+    return NextResponse.json({ error: 'Không thể tải danh sách truyện.' }, { status: 500 });
   }
 }
 
@@ -223,7 +223,7 @@ export async function POST(request: NextRequest) {
     }
     const parseResult = postSchema.safeParse(body);
     if (!parseResult.success) {
-      const firstError = parseResult.error.issues[0]?.message || 'Dữ liệu bài viết không hợp lệ';
+      const firstError = parseResult.error.issues[0]?.message || 'Thông tin truyện không hợp lệ.';
       return NextResponse.json({ error: firstError }, { status: 400 });
     }
     const payload = parseResult.data;
@@ -231,7 +231,7 @@ export async function POST(request: NextRequest) {
     const rawTitle = typeof payload?.title === 'string' ? payload.title.trim() : '';
     const title = rawTitle.slice(0, 100);
     if (!title) {
-      return NextResponse.json({ error: 'Tiêu đề là bắt buộc' }, { status: 400 });
+      return NextResponse.json({ error: 'Nhập tên truyện.' }, { status: 400 });
     }
 
     const normalizedDescription =
@@ -293,6 +293,6 @@ export async function POST(request: NextRequest) {
       request,
       statusCode: 500,
     });
-    return NextResponse.json({ error: 'Tạo bài viết không thành công' }, { status: 500 });
+    return NextResponse.json({ error: 'Không thể tạo truyện.' }, { status: 500 });
   }
 }

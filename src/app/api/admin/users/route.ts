@@ -61,7 +61,7 @@ export async function GET(request: NextRequest) {
       statusCode: 500,
     });
     return NextResponse.json(
-      { error: 'Không thể lấy dữ liệu người dùng' },
+      { error: 'Không thể tải danh sách người dùng.' },
       { status: 500 }
     );
   }

@@ -199,7 +199,6 @@ describe('Tích hợp: cache thumbnail & dữ liệu SSR trang quản trị', { 
   it('getInitialAdminData trả danh sách bài viết & tag gọn cho SSR /admin, dùng cache ở lần gọi sau', async () => {
     await clearCaches();
     const { getInitialAdminData } = await import('@/lib/adminCatalog');
-    const { Post } = await import('@/models/Post');
 
     const first = await getInitialAdminData(adminId);
     assert.equal(first.initialPosts.length, 2);

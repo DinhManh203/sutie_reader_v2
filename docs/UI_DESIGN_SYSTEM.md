@@ -81,7 +81,7 @@ Tài liệu đặc tả hệ thống thiết kế thực tế đang triển khai
 - **Thanh điều khiển đọc truyện (`PostDetailClient.tsx`)**:
   - Top bar (`createPortal`, `z-40`), thanh tiến độ đáy (`z-40`), thanh điều khiển nổi đáy (`z-40`) tự ẩn sau thời gian không tương tác (trừ khi chuột đang hover/touch hoặc menu chọn chương/cài đặt đang mở).
   - Hỗ trợ phím tắt: `Space` (bật/tắt tự cuộn), `ArrowLeft` / `ArrowRight` (chuyển chương, tự bỏ qua khi đang mở dialog hoặc đang focus vào input/button/option).
-  - Chế độ **Bảo vệ mắt** (lớp phủ sepia `#f4ecd8` `z-30` `mix-blend-multiply`), tự động cuộn (`scroll`) hoặc lật trang (`flip`) với tốc độ `0.25x`–`2x`, tự lưu & khôi phục bookmark (`saveBookmarkAction`).
+  - Chế độ **Màu ấm** (lớp phủ sepia `#f4ecd8` `z-30` `mix-blend-multiply`), tự động cuộn (`scroll`) hoặc lật trang (`flip`) với tốc độ `0.25x`–`2x`, tự lưu & khôi phục bookmark (`saveBookmarkAction`).
 
 ### 3.4 Thông Báo Toast: BẮT BUỘC Dùng `@/lib/notify` + `GooeyToastProvider`
 - **Luật cứng**: Mọi thông báo toast phải gọi qua `notify` từ **`@/lib/notify`** (`notify.success`, `notify.error`, `notify.info`, `notify.warning`, `notify.show`, `notify.promise`, `notify.dismiss`). **Tuyệt đối không** import hoặc gọi trực tiếp gói `goey-toast` (gói này không còn được render trực tiếp trong UI).
@@ -131,7 +131,7 @@ Tài liệu đặc tả hệ thống thiết kế thực tế đang triển khai
 - **Skeleton Loader**:
   - `src/app/loading.tsx`: Skeleton search bar, tag pills và lưới 12 thẻ `aspect-[3/4]` có `animate-pulse`.
   - `HomeClient.tsx` & `ProductsClient.tsx`: lưới 6 ô skeleton `h-56 sm:h-64` trong lúc tải danh sách.
-  - `ReaderImage.tsx` & `ScrambledCanvas.tsx`: placeholder `min-h-[300px]` hiển thị `"Đang tải trang N..."` trong khi tải/giải xáo trộn ảnh.
+  - `ReaderImage.tsx` & `ScrambledCanvas.tsx`: placeholder `min-h-[300px]` hiển thị `"Đang tải trang N…"` trong khi tải/giải xáo trộn ảnh.
 - **Empty State**:
   - Danh sách truyện rỗng hoặc không khớp bộ lọc (`HomeClient.tsx`, `ProductsClient.tsx`), chương chưa có ảnh (`PostDetailClient.tsx`).
 - **Error & 404 States**:

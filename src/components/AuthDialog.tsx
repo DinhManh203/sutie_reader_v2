@@ -26,7 +26,7 @@ const getPasswordStrength = (pass: string) => {
 };
 
 const getErrorMessage = (error: unknown): string =>
-    error instanceof Error ? error.message : 'Đã có lỗi xảy ra';
+    error instanceof Error ? error.message : 'Không thể hoàn tất yêu cầu. Hãy thử lại.';
 
 const APPLE_EASE = [0.16, 1, 0.3, 1] as const;
 const TACTILE_SPRING = { type: 'spring', stiffness: 420, damping: 32 } as const;
@@ -55,28 +55,28 @@ const MASCOT_BURST_HOLD_MS = 2300;
 /** Câu nhân vật nói khi người dùng bấm đổi giao diện Sáng / Tối (theo giao diện vừa chuyển sang) */
 const THEME_CHATS = {
     dark: [
-        'Tối rồi, đọc truyện đêm ha?',
-        'Bật đèn ngủ cho mắt nè',
-        'Chế độ tối êm mắt ghê',
-        'Ui, trời tối thui rồi!',
-        'Đọc đêm nhớ ngủ sớm nha',
-        'Tối thế này hợp đọc truyện',
-        'Mắt bạn sẽ cảm ơn đó ^^',
-        'Chuyển qua phe bóng đêm!',
-        'Tắt đèn rồi, hù nè!',
-        'Dark mode đỉnh của chóp',
+        'Đã bật giao diện tối.',
+        'Ánh sáng dịu hơn rồi.',
+        'Nền tối, chữ sáng.',
+        'Tối rồi, đọc gì nhỉ?',
+        'Đọc thêm một chương nhé?',
+        'Góc đọc tối hơn rồi.',
+        'Mình thích nền tối!',
+        'Chào bạn ở chế độ tối!',
+        'Mình vẫn ở đây nhé!',
+        'Một chút yên tĩnh nhé?',
     ],
     light: [
-        'Sáng bừng lên rồi nè!',
-        'Chói mắt quá trời ơi!',
-        'Chào buổi sáng nha bạn ^^',
-        'Mở rèm cho nắng vào nè',
-        'Light mode cũng xinh ghê',
-        'Sáng sủa thế này mới vui',
-        'Ui, mình bị lóa mắt rồi',
-        'Trời sáng, dậy đọc truyện!',
-        'Nắng lên rồi bạn ơi~',
-        'Đổi gió sang chế độ sáng',
+        'Đã bật giao diện sáng.',
+        'Sáng hơn rồi!',
+        'Chào bạn, lại là mình!',
+        'Mở rèm đón nắng nhé!',
+        'Nền sáng, chữ tối.',
+        'Góc đọc sáng hơn rồi.',
+        'Mình mở mắt rồi đây!',
+        'Đọc truyện thôi nào!',
+        'Sáng như bên cửa sổ!',
+        'Đổi sang nền sáng rồi.',
     ],
 } as const;
 
@@ -85,50 +85,50 @@ const THEME_CHAT = { delayMs: 320, showMs: 3600 };
 
 /** Câu chúc mừng nhân vật nói khi đăng nhập thành công (bật lên phá vỡ ô nhập) */
 const SUCCESS_CHATS = [
-    'Đăng nhập thành công rồi!',
-    'Yeah! Vào thôi bạn ơi!',
+    'Đã đăng nhập!',
+    'Mời bạn vào đọc!',
     'Chào mừng bạn trở lại!',
-    'Tuyệt vời, đúng rồi đó!',
-    'Mở cửa! Mời bạn vào ^^',
-    'Bùm! Vào được rồi nè!',
-    'Hoan hô! Đúng mật khẩu!',
+    'Chúc bạn đọc vui!',
+    'Vào thư viện thôi!',
+    'Hẹn bạn ở trang truyện!',
+    'Bạn đã vào được rồi!',
     'Đi đọc truyện thôi nào!',
-    'Mình biết bạn làm được mà',
-    'Chuẩn không cần chỉnh!',
-    'Welcome back nha :3',
-    'Vào nhà thôi bạn ơi~',
-    'Truyện đang chờ bạn đó!',
-    'Đúng rồi! Giỏi quá đi!',
-    'Phá cửa thành công!',
-    'Yay! Gặp lại bạn rồi!',
-    'Xong! Chúc đọc vui nha',
-    'Mật khẩu chuẩn luôn!',
-    'Ok, mời bạn vào nè ^^',
-    'Lên đường đọc truyện thôi!',
+    'Chọn truyện nào trước?',
+    'Mở trang sách thôi!',
+    'Rất vui được gặp lại!',
+    'Góc đọc của bạn đây!',
+    'Bạn muốn đọc gì trước?',
+    'Chúc bạn đọc thật vui!',
+    'Đăng nhập xong rồi!',
+    'Mừng bạn quay lại!',
+    'Mình cùng đọc nhé!',
+    'Vào đọc thôi bạn ơi!',
+    'Mời bạn chọn truyện!',
+    'Bắt đầu đọc thôi!',
 ] as const;
 
 /** 20 câu khi mật khẩu đúng nhưng tài khoản còn cần mã PIN: nhắc sang bước nhập PIN (tối đa 27 ký tự) */
 const SUCCESS_PIN_CHATS = [
-    'Đúng rồi! Còn mã PIN nữa nè',
-    'Chuẩn rồi! Nhập PIN nha',
-    'Gần xong rồi, nhập PIN đi~',
-    'Bước cuối: mã PIN nha bạn',
-    'Giỏi quá! Giờ tới mã PIN',
-    'Còn một bước nữa thôi nè!',
-    'Nhập mã PIN là xong nha',
-    'Mã PIN 6 số nha bạn ơi',
-    'Khoá thứ hai: mã PIN nè',
-    'Sắp vào được rồi, PIN đi!',
-    'Bảo mật hai lớp nha ^^',
-    'Nhớ mã PIN chứ hả bạn?',
-    'Một cửa nữa thôi, cố lên!',
-    'Gõ 6 số bí mật đi bạn~',
-    'Mình trốn để bạn nhập PIN',
-    'Đúng mật khẩu rồi, giỏi ghê',
-    'PIN xong là đọc truyện liền',
-    'Tài khoản xịn nên có PIN',
-    'Thêm mã PIN cho chắc nha',
-    'Còn mỗi mã PIN thôi nè :3',
+    'Tiếp theo là mã PIN.',
+    'Bạn nhập mã PIN nhé.',
+    'Còn bước nhập mã PIN.',
+    'Nhập mã PIN để tiếp tục.',
+    'Đến lượt mã PIN rồi.',
+    'Chỉ còn bước nhập PIN.',
+    'Bạn cần nhập mã PIN.',
+    'Mã PIN gồm 6 chữ số.',
+    'Mình đợi bạn nhập PIN.',
+    'Sẵn sàng nhập mã PIN?',
+    'Điền đủ 6 số nhé.',
+    'Bạn có mã PIN chưa?',
+    'Nhập mã PIN ở ô kế tiếp.',
+    'Cần đủ 6 chữ số nhé.',
+    'Mình quay đi nhé!',
+    'Giờ đến bước nhập PIN.',
+    'Nhập PIN để đăng nhập.',
+    'Đừng chia sẻ mã PIN nhé.',
+    'Kiểm tra kỹ mã PIN nhé.',
+    'Mã PIN là bước cuối.',
 ] as const;
 
 /** Câu chúc mừng gõ nhanh hơn câu thường để kịp đọc trong lúc giữ hộp thoại */
@@ -298,150 +298,150 @@ function ImpactBurst({ side, className }: { side: 'left' | 'right'; className?: 
 
 /** 70 câu nhân vật nói ngẫu nhiên khi người dùng đang nhập Email (tối đa 27 ký tự để vừa bong bóng trên điện thoại) */
 const EMAIL_CHATS = [
-    'Bạn đang nhập Email à ?',
-    'Email đẹp ghê đó nha!',
-    'Gõ từ từ thôi, mình đợi ^^',
-    'Nhớ gõ đúng chính tả nha~',
-    'Có chữ @ chưa đó bạn?',
-    'Mình đang nhìn nè :3',
+    'Bạn dùng email nào?',
+    'Nhập email đăng nhập nhé.',
+    'Mình chờ bạn ở đây.',
+    'Kiểm tra cách viết nhé.',
+    'Email có dấu @ nhé.',
+    'Mình đang chọn truyện.',
     'Hôm nay đọc truyện gì đây?',
-    'Ủa, gõ nhanh dữ vậy!',
-    'Email này nghe quen quen...',
-    'Cố lên, sắp xong rồi!',
-    'Mình hóng bạn vào lắm đó',
-    'Xong rồi nhập mật khẩu nha',
-    'Bạn gõ phím êm ghê ^^',
-    'Chương mới ra rồi đó!',
-    'Đừng gõ nhầm .con nha :v',
-    'Hehe, mình thấy hết rồi',
-    'Tên đăng nhập cũng được nha',
-    'Bạn quay lại rồi! Vui quá',
-    'Từ từ, mình chưa đọc kịp',
-    'Nhập xong là vào đọc liền!',
-    'Gõ email kiểu gì vậy ta?',
-    'Email dài ghê ha bạn!',
-    'Mình đọc ké xíu nha :3',
-    'Có phải Gmail không đó?',
-    'Nhớ gõ đủ đuôi .com nha',
-    'Ngón tay bạn nhanh thiệt!',
-    'Mình đếm được mấy chữ rồi',
-    'Email này xịn ghê luôn',
-    'Gõ sai thì xoá đi nha~',
-    'Mình hóng bạn lâu lắm rồi',
+    'Bạn cứ thong thả.',
+    'Dùng email đã đăng ký nhé.',
+    'Đọc tiếp truyện cũ nhé?',
+    'Mình đợi bạn vào đọc.',
+    'Tiếp theo là mật khẩu.',
+    'Bạn thích truyện dài?',
+    'Bạn chờ bộ truyện nào?',
+    'Đuôi email đã đúng chưa?',
+    'Thư viện ở ngay đây.',
+    'Nhập đúng tài khoản nhé.',
+    'Rất vui khi gặp bạn!',
+    'Cứ nhập từ từ nhé.',
+    'Còn ô mật khẩu nữa nhé.',
+    'Bạn đã nhập đủ chưa?',
+    'Nhớ kiểm tra địa chỉ.',
+    'Mình giữ chỗ cho bạn.',
+    'Đăng ký bằng Gmail nhé.',
+    'Kiểm tra đuôi email nhé.',
+    'Bạn thích thể loại nào?',
+    'Nhớ cả phần sau dấu @.',
+    'Chọn đúng email nhé.',
+    'Bạn có thể sửa lại nhé.',
+    'Mình sẵn sàng rồi!',
     'Bạn đọc truyện gì hôm nay?',
-    'Hôm nay trời đẹp ha bạn',
-    'Bạn ăn sáng chưa đó?',
-    'Từ từ thôi, không vội đâu',
-    'Có cần mình nhắc gì hông?',
-    'Email bạn dễ thương ghê',
-    'Nhớ kiểm tra dấu chấm nha',
-    'Ủa, email này lạ ghê ta',
-    'Gõ xong nhớ bấm Đăng nhập',
-    'Mình nhìn kỹ lắm nha :3',
-    'Hơi bị chuyên nghiệp đó!',
-    'Chữ @ nằm ở phím số 2 nè',
-    'Bạn gõ bằng mấy ngón vậy?',
-    'Đừng để lộ email nha~',
-    'Hehe, gõ tiếp đi bạn',
-    'Nghe tiếng phím vui tai ghê',
-    'Có truyện mới đợi bạn đó',
-    'Bạn vào đọc liền nha!',
-    'Email đẹp như người luôn',
-    'Gõ chậm lại xíu, mình đọc',
-    'Ui, sắp xong rồi kìa!',
-    'Mình ghi nhớ rồi nha ^^',
-    'Bạn là fan truyện nào nè?',
+    'Bạn đang đọc bộ nào?',
+    'Bạn thích chương nào?',
+    'Từ từ thôi, không vội.',
+    'Bạn cần mình đợi chút à?',
+    'Mình ngồi đây nhé.',
+    'Nhớ kiểm tra dấu chấm.',
+    'Bạn dùng đúng email chứ?',
+    'Điền xong, chọn Đăng nhập.',
+    'Mình trông thư viện nhé.',
+    'Bạn muốn đọc tiếp chứ?',
+    'Dấu @ nằm giữa địa chỉ.',
+    'Đọc cùng mình nhé?',
+    'Giữ riêng thông tin nhé.',
+    'Bạn cứ nhập tiếp nhé.',
+    'Mình ngồi nghe mưa.',
+    'Bạn định tìm truyện gì?',
+    'Đọc một chương nhé?',
+    'Nhân vật bạn thích là ai?',
+    'Mình ở đây cùng bạn.',
+    'Mới đến lần đầu à?',
+    'Nhập email của bạn nhé.',
+    'Bạn thích tác giả nào?',
     'Đăng nhập xong đọc gì đây?',
-    'Mình cổ vũ bạn nè!',
-    'Gõ đi gõ đi, mình đợi~',
-    'Có chắc là email này chưa?',
-    'Bạn hay đọc truyện đêm hả?',
-    'Nhớ uống nước nữa nha',
-    'Mình thích tên email này',
-    'Gõ phím mà như đánh đàn',
-    'Có ai đọc cùng bạn hông?',
-    'Bạn quay lại là vui rồi',
-    'Viết hoa hay viết thường?',
-    'Email hay tên đăng nhập?',
-    'Sai chính tả là mình thấy',
-    'Còn thiếu gì không ta?',
-    'Mình đứng đây canh nha',
-    'Bạn gõ đều tay ghê!',
-    'Xong email rồi tới mật khẩu',
+    'Mình cổ vũ bạn!',
+    'Bạn cứ nhập, mình chờ.',
+    'Kiểm tra lại email nhé.',
+    'Bạn hay đọc lúc nào?',
+    'Nghỉ một chút cũng được.',
+    'Bạn có bộ truyện tủ nào?',
+    'Tìm tác giả yêu thích nhé?',
+    'Bạn thường đọc cùng ai?',
+    'Mừng bạn ghé thư viện!',
+    'Kiểm tra từng ký tự nhé.',
+    'Đúng tên đăng nhập chứ?',
+    'Có gõ thừa ký tự nào không?',
+    'Xem lại phần trước dấu @.',
+    'Mình canh cửa thư viện.',
+    'Bạn đọc nhanh hay chậm?',
+    'Sau email là mật khẩu.',
 ] as const;
 
 /** 70 câu nhân vật nói ngẫu nhiên khi người dùng đang nhập Mật khẩu (nhân vật đang trốn; tối đa 31 ký tự để không đè "Quên mật khẩu?") */
 const PASSWORD_CHATS = [
-    'Bạn nhập đi mình trốn đây !! :3',
-    'Mình nhắm mắt rồi nè, gõ đi~',
-    'Không nhìn đâu, thề đó!',
-    'Mình trốn kỹ lắm rồi nha',
-    'Mật khẩu là bí mật nha ^^',
-    'Gõ đi, mình bịt mắt rồi',
-    'Tay mình che mắt rồi nè :3',
-    'Nhớ đừng dùng 123456 nha',
-    'Có chữ hoa chưa đó bạn?',
-    'Suỵt... mình không thấy gì',
-    'Mình đếm tới 10 rồi ra nha',
-    'Đừng để ai nhìn trộm nha!',
-    'Gõ xong gọi mình dậy nha',
-    'Mình ngủ một xíu đây zzz',
-    'Mật khẩu mạnh là đỉnh nhất!',
-    'Bạn nhớ mật khẩu chứ hả?',
-    'Mình trốn sau nút nè hihi',
-    'Gõ cẩn thận kẻo sai nha~',
-    'Xong là vào đọc truyện liền!',
-    'Không nhìn, không nhìn :3',
-    'Mình quay mặt đi rồi nè',
-    'Bịt tai luôn cho chắc :3',
-    'Không nghe, không thấy gì!',
-    'Trốn kỹ rồi, gõ thoải mái',
-    'Mật khẩu nhớ có số nha',
-    'Thêm ký tự đặc biệt đi~',
-    'Đừng dùng ngày sinh nha bạn',
-    'Mình chỉ thấy dấu chấm thôi',
-    'Gõ đi, mình ngó lơ rồi',
-    'Bí mật của bạn an toàn nha',
-    'Mình ngủ gật rồi zzz...',
-    'Ai nhìn trộm là mình cắn',
-    'Mình canh cửa cho bạn nè',
-    'Nhớ mật khẩu kỹ vào nha',
-    'Dài hơn 8 ký tự là đẹp',
-    'Hihi, mình đâu có nhìn',
-    'Che mắt bằng hai tay rồi',
-    'Mình đang đếm cừu nè 1, 2...',
-    'Gõ xong nói mình nha~',
-    'Mật khẩu chỉ bạn biết thôi',
-    'Đừng chia sẻ cho ai nha',
-    'Mình nghe tiếng gõ thôi à',
-    'Gõ chậm cho chắc nha bạn',
-    'Coi chừng bật Caps Lock nha',
-    'Mình trốn dưới nút nè',
-    'Không ló đầu đâu, hứa đó',
-    'Mình nhắm tịt mắt luôn rồi',
-    'Bảo mật là số một nha!',
-    'Đổi mật khẩu thường xuyên nha',
-    'Mình hát cho đỡ tò mò nè',
-    'La la la... không nghe gì',
-    'Mình ra ngoài đứng chờ nha',
-    'Gõ xong là mình ra liền',
-    'Bạn gõ tự tin lên nào!',
-    'Mật khẩu mạnh như bạn vậy',
-    'Mình tin bạn nhớ đúng mà',
-    'Đừng để trình duyệt lưu bừa',
-    'Một chút nữa thôi là xong',
-    'Mình nín thở chờ nè...',
-    'Tò mò ghê mà ráng nhịn',
-    'Không nhìn đâu, thật đó!',
-    'Mình úp mặt vào tường rồi',
-    'Gõ đi bạn, an toàn rồi',
-    'Mình đếm tới 100 luôn nè',
-    'Bàn phím của bạn êm ghê',
-    'Nhập xong bấm Đăng nhập nha',
-    'Mình giữ bí mật giùm nha',
-    'Không phải mình nhìn đâu!',
-    'Mật khẩu đúng là vào liền',
-    'Cố lên, sắp vào đọc rồi!',
+    'Mình quay đi đây!',
+    'Mình nhắm mắt rồi.',
+    'Bạn cứ nhập mật khẩu nhé.',
+    'Mình trốn sau nút nhé.',
+    'Mật khẩu là bí mật nhé.',
+    'Mình che mắt đây.',
+    'Hai chân che kín mắt rồi!',
+    'Nhập mật khẩu của bạn.',
+    'Kiểm tra chữ hoa nhé.',
+    'Suỵt… mình đang trốn.',
+    'Mình đếm đến mười nhé.',
+    'Để ý người bên cạnh nhé.',
+    'Gõ xong gọi mình nhé.',
+    'Mình chợp mắt một lát.',
+    'Dùng mật khẩu đã đặt nhé.',
+    'Bạn còn nhớ mật khẩu chứ?',
+    'Sau nút này ấm thật!',
+    'Cứ nhập thật chậm nhé.',
+    'Gõ xong, chọn Đăng nhập.',
+    'Mình không nhìn đâu.',
+    'Mình quay mặt đi rồi.',
+    'Hai tai vẫn ở đây!',
+    'Mình đang đếm cừu.',
+    'Bạn cứ tự nhiên nhé.',
+    'Nhập đúng từng ký tự nhé.',
+    'Nhớ cả ký tự đặc biệt.',
+    'Đừng chia sẻ mật khẩu.',
+    'Cần xem lại? Chọn hình mắt.',
+    'Mình ngồi quay lưng nhé.',
+    'Giữ kín mật khẩu nhé.',
+    'Mình ngủ một giấc nhé.',
+    'Mình canh cửa đây!',
+    'Đã đến ô mật khẩu.',
+    'Để ý dấu cách nhé.',
+    'Mật khẩu có chữ hoa chứ?',
+    'Mình vẫn đang nhắm mắt.',
+    'Mèo che mắt bằng hai chân.',
+    'Một, hai, ba chú cừu…',
+    'Xong chưa bạn ơi?',
+    'Chỉ bạn biết mật khẩu nhé.',
+    'Không gửi mật khẩu nhé.',
+    'Mình chờ ở phía sau.',
+    'Gõ chậm một chút nhé.',
+    'Nhớ kiểm tra Caps Lock.',
+    'Mình nấp dưới nút đây.',
+    'Chưa ló đầu ra đâu!',
+    'Mắt mình nhắm tịt rồi.',
+    'Bạn cứ nhập như thường.',
+    'Quên rồi? Có mục hỗ trợ.',
+    'Mình khe khẽ hát nhé.',
+    'Meo… mình đang đợi.',
+    'Mình ra ngoài chờ nhé.',
+    'Xong mình lại ra nhé.',
+    'Bạn cứ bình tĩnh nhập.',
+    'Nhớ đúng chữ thường nhé.',
+    'Bạn có thể xem lại.',
+    'Dùng máy riêng nhé.',
+    'Còn một ô này thôi.',
+    'Mình đang chờ bạn.',
+    'Mình đi tìm cuộn len.',
+    'Không nhìn đâu, thật đấy!',
+    'Mình úp mặt vào tường.',
+    'Cứ nhập khi sẵn sàng.',
+    'Mình đếm tiếp nhé.',
+    'Kiểm tra bàn phím nhé.',
+    'Nhập xong, chọn Đăng nhập.',
+    'Mật khẩu chỉ dành cho bạn.',
+    'Mình đang nhìn chỗ khác.',
+    'Nhập mật khẩu đăng nhập.',
+    'Hẹn gặp lại sau ô này!',
 ] as const;
 
 /**
@@ -450,58 +450,58 @@ const PASSWORD_CHATS = [
  */
 const HINT_CHATS = {
     forgot: [
-        'Quên mật khẩu rồi hả bạn?',
-        'Thử "Quên mật khẩu?" xem nha',
-        'Sai hoài, lấy lại mật khẩu đi~',
-        'Kiểm tra Caps Lock giúp mình nha',
-        'Mật khẩu khó nhớ ghê ha :<',
+        'Bạn quên mật khẩu à?',
+        'Chọn “Quên mật khẩu?” nhé.',
+        'Cần hỗ trợ mật khẩu?',
+        'Kiểm tra Caps Lock nhé.',
+        'Bạn có thể liên hệ hỗ trợ.',
     ],
     register: [
-        'Bạn có tài khoản chưa nhỉ?',
-        'Chưa có tài khoản? Đăng ký nè!',
-        'Đăng ký ngay, mình đợi nè ^^',
-        'Email này đăng ký chưa ta?',
-        'Tạo tài khoản mới đi bạn ơi',
+        'Bạn đã có tài khoản chưa?',
+        'Chưa có tài khoản?',
+        'Bạn có thể chọn Đăng ký.',
+        'Đã dùng email này chưa?',
+        'Đăng ký nếu bạn mới đến.',
     ],
     /** Sai lần đầu (401): nhân vật than vừa cộc đầu vì nhập sai */
     wrong: [
-        'Ui, sai mất rồi bạn ơi!',
-        'Hình như sai đâu đó rồi',
-        'Sai rồi, thử lại nha~',
-        'Ơ, không đúng rồi nè',
-        'Cộc đầu đau quá :<',
-        'Sai mật khẩu hay email ta?',
-        'Bình tĩnh, thử lại nha',
-        'Hic, cửa chưa mở rồi',
-        'Gõ nhầm chỗ nào rồi đó',
-        'Thử lại lần nữa nha bạn',
-        'Không sao, ai cũng sai mà',
-        'Kiểm tra lại giúp mình nha',
-        'Ui da, đụng trúng đầu!',
-        'Chưa đúng đâu bạn ơi',
-        'Mật khẩu chưa chuẩn rồi',
-        'Coi lại email xem sao',
-        'Hụt rồi, cố lên nào!',
-        'Sai xíu thôi, thử lại!',
-        'Đầu mình u một cục rồi',
-        'Lần này chưa được rồi :<',
+        'Mình thử lại nhé?',
+        'Kiểm tra hai ô nhé.',
+        'Thông tin chưa khớp.',
+        'Bạn xem lại một chút nhé.',
+        'Chưa đăng nhập được rồi.',
+        'Xem lại email và mật khẩu.',
+        'Bình tĩnh, kiểm tra lại nhé.',
+        'Cửa vẫn đang đóng.',
+        'Có ký tự nào gõ nhầm?',
+        'Xem lại trước khi thử nhé.',
+        'Bạn cứ thong thả kiểm tra.',
+        'Kiểm tra lại giúp mình nhé.',
+        'Mình vẫn ở đây.',
+        'Mình chưa mở được cửa.',
+        'Có bật Caps Lock không?',
+        'Đúng tài khoản chưa nhỉ?',
+        'Mình đợi bạn kiểm tra.',
+        'Nhớ kiểm tra chữ hoa.',
+        'Xem lại từng ký tự nhé.',
+        'Lần này chưa khớp rồi.',
     ],
     /** Bấm Đăng nhập khi còn để trống ô */
     empty: [
-        'Bạn chưa nhập gì mà!',
-        'Trống trơn à, gõ vào đi~',
-        'Email đâu rồi bạn ơi?',
-        'Quên nhập mật khẩu kìa!',
-        'Gõ gì đó rồi bấm nha',
-        'Ô trống thì sao vào được',
-        'Nhập đủ hai ô nha bạn',
-        'Chưa điền mà đã bấm rồi!',
+        'Còn ô chưa điền nhé.',
+        'Kiểm tra ô còn trống.',
+        'Đã có email và mật khẩu?',
+        'Bạn nhập đủ hai ô chưa?',
+        'Điền nốt ô còn trống nhé.',
+        'Cần đủ hai thông tin.',
+        'Nhập đủ hai ô nhé.',
+        'Bạn xem lại ô trống nhé.',
     ],
     /** Bị khoá tạm vì sai quá nhiều (429): chỉ gợi ý chờ hoặc lấy lại mật khẩu */
     locked: [
-        'Khoá tạm rồi, nghỉ xíu nha :<',
-        'Hay bấm "Quên mật khẩu?" nhé',
-        'Đợi chút rồi thử lại nha bạn',
+        'Tạm khóa đăng nhập.',
+        'Cần hỗ trợ mật khẩu không?',
+        'Hãy đợi rồi thử lại nhé.',
     ],
 } as const;
 
@@ -526,106 +526,106 @@ const pickAnyChat = (count: number) => Math.floor(Math.random() * count);
  * Trường hợp dài nhất ("Chủ nhật", "chiều") vẫn ≤ 32 ký tự để vừa bong bóng.
  */
 const GREETING_CHATS = [
-    'Chào bạn! Hôm nay {thu} nè',
-    'Hello! Hôm nay {thu}, {ngay}',
-    'Chào buổi {buoi} nha bạn ^^',
+    'Chào bạn! Hôm nay là {thu}.',
+    'Hôm nay là {thu}, {ngay}.',
+    'Chào buổi {buoi}!',
     'Hôm nay {ngay}, đọc gì đây?',
-    '{Thu} vui vẻ nha bạn ơi!',
-    'Xin chào! Ngày {ngay} đẹp ghê',
-    'Hí! Buổi {buoi} {thu} nè',
-    'Chào nha, hôm nay {thu} đó',
+    '{Thu} vui vẻ nhé!',
+    'Chào bạn ngày {ngay}!',
+    'Chào buổi {buoi} {thu}!',
+    'Bạn đọc gì vào {thu}?',
     '{Thu} rồi, đọc truyện thôi!',
-    'Ngày {ngay} chúc bạn vui nha',
-    'Chào buổi {buoi}, {thu} nè!',
-    'Hello bạn, {thu} an lành nha',
-    'Hôm nay là {thu}, {ngay} nha',
-    'Ê, {thu} rồi kìa bạn ơi!',
-    'Chào bạn, {ngay} nhiều niềm vui',
-    'Buổi {buoi} tốt lành nha ^^',
-    '{Thu} này đọc gì hay ta?',
-    'Hế lô! Hôm nay {ngay} nè',
-    'Chào mừng bạn, {thu} vui nha',
-    'Mình chào bạn! {Thu} nè :3',
-    'Đã {ngay} rồi, nhanh ghê ta',
-    'Chúc {thu} tràn năng lượng',
-    'Chào buổi {buoi}! Ăn gì chưa?',
-    'Hôm nay {thu}, trời đẹp ha',
-    'Yo! {Thu} ngày {ngay} đó',
-    'Chào bạn hiền, {thu} vui vẻ!',
-    'Ngày {ngay}: ngày đọc truyện!',
-    '{Thu} đẹp trời quá bạn ơi',
-    'Chào buổi {buoi} bạn yêu ^^',
-    'Bạn tới rồi! {Thu} vui ghê',
-    'Hôm nay {ngay}, có chương mới',
-    'Xin chào! {Thu} an yên nha',
-    'Hí hí, {thu} rồi nè bạn',
-    'Chào nha! Hôm nay là {ngay}',
-    'Buổi {buoi} {thu}, đọc ha?',
-    '{Thu} gặp bạn là vui rồi',
-    'Chào bạn, {ngay} cố lên nha!',
-    'Hello! Buổi {buoi} vui vẻ nha',
-    'Hôm nay {thu}, nghỉ ngơi xíu',
-    'Mình đợi bạn cả {thu} luôn',
-    'Chào! Ngày {ngay} may mắn nha',
-    '{Thu} rồi, xả stress thôi!',
-    'Buổi {buoi} nhớ uống nước nha',
-    'Hôm nay {ngay}, bạn khỏe hông?',
-    'Hello, {thu} của bạn sao rồi?',
-    'Chào bạn! Lại một {thu} mới',
-    'Ngày {ngay} vui như tết nha',
-    '{Thu} đọc truyện là chân ái',
-    'Chào buổi {buoi} đáng yêu nha',
-    'Gặp lại rồi! {Thu}, {ngay}',
-    '{Thu} này bạn rảnh hông?',
-    'Hôm nay {ngay}, cười lên nào!',
-    '{Thu} vui vẻ, đọc truyện nhé',
-    'Xin chào buổi {buoi} nha bạn!',
-    'Ê bạn! Hôm nay {ngay} đó',
-    'Chào bạn, chúc {thu} suôn sẻ',
-    '{Thu} tới rồi, vào chơi đi!',
-    'Ngày {ngay}, mình nhớ bạn ghê',
-    'Chào! Buổi {buoi} nay đẹp ha',
-    'Hôm nay {thu}, đọc vài chương',
-    'Hello! {ngay} là ngày đẹp nè',
-    'Chào buổi {buoi}, vào đọc đi~',
-    '{Thu} này có gì vui ta?',
-    'Chào bạn! Hôm nay {ngay} á',
-    'Mình chào bạn, {thu} an vui',
-    'Ngày {ngay} chúc bạn may mắn',
-    'Buổi {buoi} {thu} đọc truyện',
-    'Chào nha! {Thu} không âu lo',
-    'Hôm nay là {ngay}, nhớ nha',
-    'Hi bạn! {Thu} đầy nắng nè',
-    'Chào buổi {buoi} nhé bạn ơi',
-    '{Thu}, {ngay}. Bắt đầu thôi!',
-    'Chào bạn, {thu} đọc gì nè?',
-    'Ngày {ngay}, mình ở đây nè',
-    'Hế lô, buổi {buoi} vui nha!',
-    '{Thu} rồi, nạp năng lượng nào',
-    'Chào bạn! {ngay} thật đặc biệt',
-    'Hôm nay {thu}, chill xíu nha',
-    'Chào buổi {buoi}! Nhớ mình hông?',
+    'Chúc bạn vui ngày {ngay}!',
+    'Buổi {buoi} {thu} thế nào?',
+    'Chúc bạn một {thu} an lành.',
+    'Chào ngày {thu}, {ngay}!',
+    'Bạn ghé đọc vào {thu} à?',
+    'Ngày {ngay} vui vẻ nhé!',
+    'Buổi {buoi} tốt lành!',
+    '{Thu} này đọc gì nhỉ?',
+    'Xin chào ngày {ngay}!',
+    'Chúc bạn một {thu} vui vẻ!',
+    '{Thu} rồi, chào bạn!',
+    'Đã đến ngày {ngay} rồi!',
+    'Chúc bạn {thu} nhiều niềm vui!',
+    'Buổi {buoi} này đọc gì?',
+    'Hôm nay {thu}, đọc nhé?',
+    '{Thu} ngày {ngay} rồi!',
+    'Chào bạn, {thu} vui vẻ!',
+    'Đọc gì ngày {ngay} nhỉ?',
+    '{Thu} này bạn đọc gì?',
+    'Chào buổi {buoi} nhé!',
+    '{Thu} gặp bạn, vui quá!',
+    'Ngày {ngay}, đọc tiếp nhé?',
+    '{Thu} an lành nhé!',
+    'Hôm nay {thu}, bạn khỏe chứ?',
+    'Chào bạn! Hôm nay là {ngay}.',
+    'Đọc gì buổi {buoi} {thu}?',
+    '{Thu} rồi, gặp lại bạn!',
+    'Bạn chọn gì ngày {ngay}?',
+    'Buổi {buoi} vui vẻ nhé!',
+    'Nghỉ một chút vào {thu} nhé?',
+    'Cùng đọc vào {thu} nhé!',
+    'Chúc ngày {ngay} may mắn!',
+    '{Thu} rồi, thư giãn nhé!',
+    'Buổi {buoi} này thế nào?',
+    'Ngày {ngay} của bạn thế nào?',
+    'Hôm nay {thu}, bạn đọc gì?',
+    'Chào bạn! Lại một {thu} mới.',
+    'Mừng bạn ghé ngày {ngay}!',
+    '{Thu} đọc một chương nhé?',
+    'Buổi {buoi} đọc cùng mình nhé!',
+    'Gặp lại rồi! {Thu}, {ngay}.',
+    '{Thu} này bạn rảnh chứ?',
+    'Ngày {ngay}, mình cùng đọc!',
+    '{Thu} vui vẻ, đọc tiếp nhé!',
+    'Xin chào buổi {buoi}!',
+    'Bạn ghé chơi ngày {ngay} à?',
+    'Chúc bạn {thu} suôn sẻ!',
+    '{Thu} tới rồi, vào đọc nhé!',
+    'Ngày {ngay}, bạn khỏe chứ?',
+    'Chào bạn buổi {buoi}!',
+    'Hôm nay {thu}, đọc mấy chương?',
+    'Ngày {ngay} đọc truyện nhé!',
+    'Buổi {buoi} rồi, đọc thôi!',
+    '{Thu} này có gì vui?',
+    'Chào ngày {ngay}!',
+    'Chúc bạn một {thu} vui!',
+    'Ngày {ngay} thật vui nhé!',
+    'Buổi {buoi} {thu}, đọc nhé?',
+    '{Thu} thảnh thơi nhé!',
+    'Hôm nay là ngày {ngay}.',
+    '{Thu} rồi, bạn khỏe không?',
+    'Chào buổi {buoi}, bạn ơi!',
+    '{Thu}, {ngay}. Bắt đầu nhé!',
+    'Mình đọc gì vào {thu}?',
+    'Ngày {ngay}, mình ở đây!',
+    'Chúc bạn buổi {buoi} vui vẻ!',
+    '{Thu} này đọc tiếp nhé?',
+    'Ngày {ngay}, chọn truyện nhé?',
+    'Thư giãn một chút vào {thu}?',
+    'Buổi {buoi} này đọc tiếp chứ?',
     '{Thu} ngày {ngay}, chào bạn!',
-    'Hello! Đọc gì vào {thu} nè?',
-    'Chào bạn, ngày {ngay} rực rỡ',
-    'Buổi {buoi} an lành nha bạn',
-    '{Thu} vui, đọc càng vui',
-    'Chào nha! Hôm nay {ngay} rồi',
-    'Ngày {ngay}, chúc bạn bình an',
-    'Chào! {Thu} nhiều truyện hay',
-    'Hí lô! Buổi {buoi} {thu} nè',
-    'Hôm nay {thu}, mình chào bạn!',
-    'Chào! Mới đó mà {ngay} rồi',
-    '{Thu} này bạn có hẹn không?',
-    'Chào buổi {buoi}, khỏe hông nè?',
-    'Hôm nay {ngay}, mình vui lắm',
-    'Xin chào, {thu} tuyệt vời nha',
-    'Chào bạn! Ngày {ngay} đáng nhớ',
-    '{Thu} đến rồi, đọc liền thôi',
-    'Chào buổi {buoi}, mời bạn vào!',
-    'Hôm nay {thu}, {ngay}. Hello!',
-    '{Thu} đọc thả ga nha bạn',
-    'Ngày {ngay}, chào bạn thân yêu',
+    'Bạn chọn truyện gì cho {thu}?',
+    'Bạn đọc gì ngày {ngay}?',
+    'Buổi {buoi} an lành nhé!',
+    '{Thu} đọc cùng mình nhé!',
+    'Hôm nay {ngay} rồi!',
+    'Ngày {ngay} bình an nhé!',
+    '{Thu} tìm truyện mới nhé?',
+    'Mừng buổi {buoi} {thu}!',
+    'Gặp bạn vào {thu}, vui quá!',
+    'Mới đó mà đã {ngay} rồi!',
+    '{Thu} rồi, bạn rảnh chứ?',
+    'Buổi {buoi} này bạn khỏe chứ?',
+    'Ngày {ngay}, bạn đọc gì?',
+    'Chúc bạn {thu} thật vui!',
+    'Ngày {ngay}, đọc cùng mình?',
+    '{Thu} đến rồi, đọc thôi!',
+    'Chào buổi {buoi}, mời bạn!',
+    'Hôm nay {thu}, ngày {ngay}.',
+    '{Thu} này đọc thỏa thích nhé!',
+    'Ngày {ngay} ghé chơi nhé!',
 ] as const;
 
 /** Câu chào hiện sau khi hộp thoại mở và màn hình chờ đã tắt, giữ trong khoảng này */
@@ -1210,34 +1210,46 @@ export function AuthDialog({ open, onOpenChange, initialMode = 'login', showClos
                 setIsEmptyAttempt(true);
                 setIsHintDismissed(false);
                 hintChat.reroll();
-                setError(!email.trim() ? 'Vui lòng nhập tài khoản hoặc email.' : 'Vui lòng nhập mật khẩu.');
+                setError(!email.trim() ? 'Nhập email hoặc tên đăng nhập.' : 'Nhập mật khẩu.');
                 return;
             }
             triggerPawsAnimation();
         }
 
         if (mode === 'register') {
+            if (!name.trim()) {
+                setError('Vui lòng nhập họ và tên.');
+                return;
+            }
+            if (!email.trim()) {
+                setError('Vui lòng nhập địa chỉ Gmail.');
+                return;
+            }
+            if (!password) {
+                setError('Vui lòng nhập mật khẩu.');
+                return;
+            }
             if (password !== confirmPassword) {
-                setError('Mật khẩu xác nhận không khớp.');
+                setError('Mật khẩu xác nhận chưa khớp. Hãy nhập lại.');
                 return;
             }
 
             const strength = getPasswordStrength(password);
             if (strength < 2) {
-                setError('Mật khẩu quá yếu. Vui lòng bao gồm chữ hoa, chữ thường và số.');
+                setError('Mật khẩu cần đạt mức Trung bình trở lên. Hãy thử dùng ít nhất 8 ký tự và thêm chữ số.');
                 return;
             }
         }
 
         const currentCode = (overrideCode !== undefined ? overrideCode : verificationCode).replace(/\D/g, '');
         if (mode === 'verify' && currentCode.length !== 6) {
-            setError('Vui lòng nhập đủ mã xác thực 6 chữ số.');
+            setError('Nhập đủ 6 chữ số của mã xác thực.');
             return;
         }
 
         const currentPin = (overridePin !== undefined ? overridePin : pin).replace(/\D/g, '');
         if (mode === 'pin' && currentPin.length !== 6) {
-            setError('Vui lòng nhập đủ mã PIN 6 chữ số.');
+            setError('Nhập đủ 6 chữ số của mã PIN.');
             return;
         }
 
@@ -1268,7 +1280,7 @@ export function AuthDialog({ open, onOpenChange, initialMode = 'login', showClos
             });
             const data: AuthResponse = await res.json();
             if (!res.ok) {
-                const apiError = new Error(data.error || 'Đã có lỗi xảy ra') as ApiError;
+                const apiError = new Error(data.error || 'Không thể hoàn tất yêu cầu. Hãy thử lại.') as ApiError;
                 apiError.status = res.status;
                 throw apiError;
             }
@@ -1280,7 +1292,7 @@ export function AuthDialog({ open, onOpenChange, initialMode = 'login', showClos
                     await new Promise((resolve) => setTimeout(resolve, MASCOT_BURST_HOLD_MS));
                 }
                 setMode('pin');
-                setSuccess(data.message || 'Vui lòng nhập mã PIN bảo mật để hoàn tất đăng nhập');
+                setSuccess(data.message || 'Nhập mã PIN để hoàn tất đăng nhập.');
                 setIsLoading(false);
                 setTimeout(() => {
                     document.getElementById('pin-input-0')?.focus();
@@ -1290,22 +1302,22 @@ export function AuthDialog({ open, onOpenChange, initialMode = 'login', showClos
 
             if (mode === 'login' || mode === 'pin') {
                 if (!data.user) {
-                    throw new Error('Thiếu dữ liệu người dùng từ máy chủ');
+                    throw new Error('Chưa nhận được thông tin tài khoản. Hãy đăng nhập lại.');
                 }
                 if (mode === 'login') {
                     triggerHeadBurst();
                     // Đợi chuyển động ngửa hết lên và phá vỡ 2 ô input diễn ra trọn vẹn
                     await new Promise((resolve) => setTimeout(resolve, MASCOT_BURST_HOLD_MS));
                 }
-                notify.success(data.message || 'Đăng nhập thành công');
+                notify.success(data.message || 'Đã đăng nhập');
                 login(data.user);
                 onOpenChange(false);
                 router.refresh();
             } else if (mode === 'register') {
                 notify.success(
                     data.requireVerification
-                        ? 'Vui lòng kiểm tra email của bạn để lấy mã xác thực.'
-                        : 'Đăng ký thành công'
+                        ? 'Kiểm tra email để nhận mã xác thực.'
+                        : 'Đã tạo tài khoản'
                 );
                 if (data.requireVerification) {
                     setMode('verify');
@@ -1313,7 +1325,7 @@ export function AuthDialog({ open, onOpenChange, initialMode = 'login', showClos
                     setMode('login');
                 }
             } else if (mode === 'verify') {
-                setSuccess('Xác thực thành công! Vui lòng đăng nhập.');
+                setSuccess('Đã xác thực tài khoản. Bạn có thể đăng nhập.');
                 setMode('login');
             }
         } catch (err: unknown) {
@@ -1332,13 +1344,13 @@ export function AuthDialog({ open, onOpenChange, initialMode = 'login', showClos
             if (apiError.status === 403) {
                 notify.warning(
                     'Tài khoản chưa xác thực',
-                    'Vui lòng kiểm tra email và nhập mã xác thực trước khi đăng nhập.'
+                    'Nhập mã xác thực trong email để tiếp tục.'
                 );
                 setMode('verify');
             } else if (apiError.status === 410) {
                 notify.error(
-                    'Tài khoản đã bị xóa tự động',
-                    'Mã xác thực đã hết hạn. Vui lòng đăng ký lại.'
+                    'Đã hết hạn xác thực tài khoản',
+                    'Hãy đăng ký lại để nhận mã mới.'
                 );
                 setMode('register');
             }
@@ -1392,18 +1404,18 @@ export function AuthDialog({ open, onOpenChange, initialMode = 'login', showClos
                             transition={{ duration: 0.16, ease: APPLE_EASE }}
                         >
                             <DialogTitle className="text-xl sm:text-2xl font-bold text-center text-foreground mb-1 sm:mb-2">
-                                {mode === 'login' && 'Chào mừng trở lại'}
-                                {mode === 'register' && 'Tạo tài khoản mới'}
-                                {mode === 'forgot-password' && 'Khôi phục mật khẩu'}
-                                {mode === 'verify' && 'Xác thực tài khoản'}
-                                {mode === 'pin' && 'Mã PIN bảo mật'}
+                                {mode === 'login' && 'Chào mừng bạn trở lại'}
+                                {mode === 'register' && 'Tạo tài khoản'}
+                                {mode === 'forgot-password' && 'Quên mật khẩu?'}
+                                {mode === 'verify' && 'Xác thực email'}
+                                {mode === 'pin' && 'Nhập mã PIN'}
                             </DialogTitle>
                             <DialogDescription className="text-xs sm:text-sm text-center text-neutral-600 dark:text-neutral-100">
-                                {mode === 'login' && 'Đăng nhập để tiếp tục trải nghiệm của bạn'}
-                                {mode === 'register' && ''}
-                                {mode === 'forgot-password' && 'Hỗ trợ khôi phục mật khẩu tài khoản'}
-                                {mode === 'verify' && 'Nhập mã gồm 6 chữ số được gửi đến email của bạn'}
-                                {mode === 'pin' && 'Tài khoản yêu cầu mã PIN bảo mật để hoàn tất đăng nhập'}
+                                {mode === 'login' && 'Đăng nhập để đọc truyện và lưu vị trí đọc.'}
+                                {mode === 'register' && 'Dùng địa chỉ Gmail để nhận mã xác thực.'}
+                                {mode === 'forgot-password' && 'Bạn có thể gửi yêu cầu hỗ trợ qua trang Liên hệ.'}
+                                {mode === 'verify' && 'Nhập mã gồm 6 chữ số trong email. Mã có hiệu lực 15 phút.'}
+                                {mode === 'pin' && 'Mã PIN sẽ được kiểm tra khi bạn nhập đủ 6 chữ số.'}
                             </DialogDescription>
                         </motion.div>
                     </AnimatePresence>
@@ -1413,11 +1425,13 @@ export function AuthDialog({ open, onOpenChange, initialMode = 'login', showClos
                     {error && (
                         <motion.p
                             key={`error-${error}`}
+                            role="alert"
+                            aria-live="assertive"
                             initial={{ opacity: 0, y: -4 }}
                             animate={{ opacity: 1, y: 0 }}
                             exit={{ opacity: 0, y: -4 }}
                             transition={{ duration: 0.18, ease: APPLE_EASE }}
-                            className="text-sm font-medium text-red-500 dark:text-red-400 text-center"
+                            className="text-sm font-medium text-red-600 dark:text-red-400 text-center"
                         >
                             {error}
                         </motion.p>
@@ -1426,6 +1440,8 @@ export function AuthDialog({ open, onOpenChange, initialMode = 'login', showClos
                     {success && (
                         <motion.p
                             key={`success-${success}`}
+                            role="status"
+                            aria-live="polite"
                             initial={{ opacity: 0, y: -4 }}
                             animate={{ opacity: 1, y: 0 }}
                             exit={{ opacity: 0, y: -4 }}
@@ -1445,24 +1461,6 @@ export function AuthDialog({ open, onOpenChange, initialMode = 'login', showClos
                     data-form-type="other"
                     className="space-y-4 mt-4"
                 >
-                    {/* Input giả tàng hình để thu hút & triệt tiêu cơ chế gợi ý tự động điền / popup tài khoản của Google Chrome & trình duyệt */}
-                    <input
-                        type="text"
-                        name="fake_usernameremembered"
-                        tabIndex={-1}
-                        aria-hidden="true"
-                        autoComplete="username"
-                        className="sr-only pointer-events-none absolute -top-96 h-0 w-0 opacity-0"
-                    />
-                    <input
-                        type="password"
-                        name="fake_passwordremembered"
-                        tabIndex={-1}
-                        aria-hidden="true"
-                        autoComplete="current-password"
-                        className="sr-only pointer-events-none absolute -top-96 h-0 w-0 opacity-0"
-                    />
-
                     {mode === 'register' && (
                         <motion.div
                             initial={{ opacity: 0, y: 6 }}
@@ -1494,7 +1492,7 @@ export function AuthDialog({ open, onOpenChange, initialMode = 'login', showClos
                             className="rounded-[10px] border border-border bg-secondary/50 p-4 text-center space-y-3"
                         >
                             <p className="text-xs sm:text-sm text-foreground leading-relaxed">
-                                Liên hệ Quản trị viên để được hỗ trợ đặt lại mật khẩu.
+                                Hãy cho quản trị viên biết email bạn dùng để đăng nhập. Đừng gửi mật khẩu hoặc mã xác thực.
                             </p>
                             <motion.div whileTap={{ scale: 0.96 }} transition={TACTILE_SPRING} className="inline-block">
                                 <Link
@@ -1502,7 +1500,7 @@ export function AuthDialog({ open, onOpenChange, initialMode = 'login', showClos
                                     onClick={() => onOpenChange(false)}
                                     className="inline-flex items-center justify-center rounded-[8px] bg-primary px-4 py-2 text-xs sm:text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors"
                                 >
-                                    Đi tới trang Liên hệ
+                                    Liên hệ quản trị viên
                                 </Link>
                             </motion.div>
                         </motion.div>
@@ -1720,7 +1718,7 @@ export function AuthDialog({ open, onOpenChange, initialMode = 'login', showClos
                                 onChange={setVerificationCode}
                                 onComplete={(finalCode) => handleSubmit(undefined, undefined, finalCode)}
                                 idPrefix="otp"
-                                label="Nhập mã 6 chữ số"
+                                label="Mã xác thực gồm 6 chữ số"
                                 disabled={isLoading}
                             />
                         </motion.div>
@@ -1738,7 +1736,7 @@ export function AuthDialog({ open, onOpenChange, initialMode = 'login', showClos
                                 onChange={setPin}
                                 onComplete={(finalPin) => handleSubmit(undefined, finalPin)}
                                 idPrefix="pin-input"
-                                label="Nhập mã PIN 6 chữ số"
+                                label="Mã PIN gồm 6 chữ số"
                                 numericInputMode
                                 disabled={isLoading}
                             />
@@ -1764,7 +1762,7 @@ export function AuthDialog({ open, onOpenChange, initialMode = 'login', showClos
 
                     {/* Chế độ PIN không có nút: mã tự gửi khi nhập/dán đủ 6 số, chỉ hiện vòng xoay khi đang xác minh */}
                     {mode === 'pin' && isLoading && (
-                        <div className="flex justify-center" role="status" aria-label="Đang xác minh mã PIN">
+                        <div className="flex justify-center" role="status" aria-label="Đang kiểm tra mã PIN…">
                             <Loader2 className="w-5 h-5 animate-spin text-neutral-500 dark:text-neutral-300" />
                         </div>
                     )}
@@ -1911,7 +1909,7 @@ export function AuthDialog({ open, onOpenChange, initialMode = 'login', showClos
                                         >
                                             <Image
                                                 src="/images_login/cat_two_paws.webp"
-                                                alt="Đôi bàn tay mèo bám nút đăng nhập"
+                                                alt=""
                                                 width={647}
                                                 height={136}
                                                 sizes="(min-width: 640px) 130px, 110px"
@@ -1975,7 +1973,7 @@ export function AuthDialog({ open, onOpenChange, initialMode = 'login', showClos
                                         isHintVisible && hintTarget === 'register' && "mascot-hint-pulse"
                                     )}
                                 >
-                                    Đăng ký ngay
+                                    Đăng ký
                                 </motion.button>
                             </motion.p>
                         )}
@@ -1987,7 +1985,7 @@ export function AuthDialog({ open, onOpenChange, initialMode = 'login', showClos
                                 exit={{ opacity: 0, y: -4 }}
                                 transition={{ duration: 0.16, ease: APPLE_EASE }}
                             >
-                                Muốn đăng nhập tài khoản khác?{' '}
+                                Bạn muốn dùng tài khoản khác?{' '}
                                 <motion.button
                                     whileTap={{ scale: 0.96 }}
                                     transition={TACTILE_SPRING}
@@ -1995,7 +1993,7 @@ export function AuthDialog({ open, onOpenChange, initialMode = 'login', showClos
                                     onClick={() => switchMode('login')}
                                     className="text-primary font-semibold hover:underline decoration-2"
                                 >
-                                    Quay lại
+                                    Về đăng nhập
                                 </motion.button>
                             </motion.p>
                         )}

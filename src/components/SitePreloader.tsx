@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Image from 'next/image';
 import dynamic from 'next/dynamic';
 import { usePathname } from 'next/navigation';
@@ -35,6 +35,13 @@ export function SitePreloader() {
   const [showBubble, setShowBubble] = useState(false);
   const [isFading, setIsFading] = useState(false);
   const [isMounted, setIsMounted] = useState(isHome);
+  const unmountTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (unmountTimerRef.current) clearTimeout(unmountTimerRef.current);
+    };
+  }, []);
 
   // Chỉ hiển thị màn hình chờ ở lần đầu vào trang chủ; các route khác bỏ qua để không chặn LCP
   useEffect(() => {
@@ -154,11 +161,11 @@ export function SitePreloader() {
       // Trình duyệt chặn storage: chỉ mất tính năng bỏ qua ở lần sau
     }
     setIsFading(true);
-    const unmountTimer = setTimeout(() => {
+    if (unmountTimerRef.current) clearTimeout(unmountTimerRef.current);
+    unmountTimerRef.current = setTimeout(() => {
       setIsMounted(false);
       finishPreloader();
     }, 300);
-    return () => clearTimeout(unmountTimer);
   }, [finishPreloader]);
 
   // Fallback an toàn: nếu sau khi đạt 100% mà 2s chưa hoàn tất thì tự động đóng
@@ -206,7 +213,7 @@ export function SitePreloader() {
                 <div className="relative w-full h-full flex items-center justify-center animate-bubble-bob">
                   <Image
                     src={BUBBLE_IMAGE}
-                    alt="Bong bóng chat"
+                    alt=""
                     width={480}
                     height={480}
                     priority
@@ -231,7 +238,7 @@ export function SitePreloader() {
                         textRendering: 'optimizeLegibility',
                       }}
                     >
-                      Bạn chờ một chút nhé!
+                      Chào bạn!
                     </p>
                   </div>
                 </div>
@@ -253,7 +260,7 @@ export function SitePreloader() {
             >
               <Image
                 src={src}
-                alt="Welcome Sticker"
+                alt=""
                 width={384}
                 height={256}
                 priority

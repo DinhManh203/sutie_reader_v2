@@ -17,7 +17,7 @@ export function TagPicker({
   onChange,
   availableTags = [],
   disabled = false,
-  placeholder = 'Tìm kiếm tag...',
+  placeholder = 'Tìm thẻ…',
   maxTags = 20,
 }: TagPickerProps) {
   const [draft, setDraft] = useState('');
@@ -90,7 +90,7 @@ export function TagPicker({
         />
         {isFocused && (
           <div className="absolute top-full left-0 right-0 z-50 bg-white dark:bg-background border border-t-0 border-input rounded-b-[8px] p-3 shadow-lg max-h-[200px] overflow-y-auto">
-            <p className="text-xs text-primary/70 dark:text-primary/60 mb-2">Những tag có sẵn</p>
+            <p className="text-xs text-primary/70 dark:text-primary/60 mb-2">Thẻ có sẵn</p>
             <div className="flex flex-wrap gap-2">
               {visibleSuggestions.length > 0 ? visibleSuggestions.map((tag) => (
                 <button
@@ -107,7 +107,7 @@ export function TagPicker({
                   #{tag.toLowerCase()}
                 </button>
               )) : (
-                <p className="text-xs text-muted-foreground">Không có tag nào</p>
+                <p className="text-xs text-muted-foreground">Không có thẻ phù hợp</p>
               )}
             </div>
           </div>
@@ -126,7 +126,7 @@ export function TagPicker({
                 onClick={() => removeTag(tag)}
                 disabled={disabled}
                 className="text-muted-foreground hover:text-primary transition-colors disabled:opacity-40 cursor-pointer"
-                aria-label={`Xoa tag ${tag.toLowerCase()}`}
+                aria-label={`Bỏ chọn thẻ ${tag.toLowerCase()}`}
               >
                 <X className="h-3 w-3" />
               </button>
@@ -135,7 +135,7 @@ export function TagPicker({
         </div>
       )}
       <p className="text-xs text-muted-foreground">
-        Bạn có thể chọn tối đa {maxTags} tag có sẵn từ danh sách.
+        Chọn tối đa {maxTags} thẻ có sẵn.
       </p>
     </div>
   );

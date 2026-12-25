@@ -64,9 +64,9 @@ export const SharesTab = memo(function SharesTab({
 
     const kpiItems = useMemo(
         () => [
-            { label: 'Truyện có khách đọc', value: stats.totalStoriesWithGuests },
+            { label: 'Truyện có khách mở', value: stats.totalStoriesWithGuests },
             { label: 'Tài khoản khách', value: stats.totalUniqueGuests },
-            { label: 'Lượt khách đọc', value: stats.totalGuestVisits },
+            { label: 'Lượt truy cập', value: stats.totalGuestVisits },
         ],
         [stats]
     );
@@ -127,15 +127,15 @@ export const SharesTab = memo(function SharesTab({
                         onSearchChange(val);
                         onPageChange(1);
                     }}
-                    placeholder="Tìm tên truyện, tác giả, email khách..."
-                    ariaLabel="Tìm kiếm truyện chia sẻ"
+                    placeholder="Tìm truyện, tác giả, email khách…"
+                    ariaLabel="Tìm truyện đã chia sẻ"
                     inputRef={searchInputRef}
                     className="sm:max-w-xs lg:max-w-sm flex-1 min-w-[200px]"
                 />
 
                 <SegmentedFilter
                     layoutId="shares-access-filter"
-                    ariaLabel="Lọc quyền truy cập truyện chia sẻ"
+                    ariaLabel="Lọc theo quyền truy cập"
                     value={accessFilter}
                     onChange={(next) => {
                         onAccessFilterChange(next);
@@ -154,16 +154,16 @@ export const SharesTab = memo(function SharesTab({
                 {isLoading ? (
                     <div className="flex flex-col items-center justify-center py-20 text-muted-foreground">
                         <Loader2 className="w-6 h-6 animate-spin mb-2.5 text-foreground/70" />
-                        <p className="text-xs">Đang tải danh sách chia sẻ...</p>
+                        <p className="text-xs">Đang tải danh sách chia sẻ…</p>
                     </div>
                 ) : filteredSharedPosts.length === 0 ? (
                     <AdminEmptyState
                         icon={<Share2 className="w-5 h-5" aria-hidden="true" />}
-                        title={hasFilter ? 'Không tìm thấy truyện phù hợp' : 'Chưa có truyện nào được khách truy cập'}
+                        title={hasFilter ? 'Không tìm thấy truyện phù hợp' : 'Chưa có khách mở truyện'}
                         description={
                             hasFilter
-                                ? 'Thử xóa từ khóa tìm kiếm hoặc đổi bộ lọc hiển thị.'
-                                : 'Khi tài khoản Khách (guest) mở đọc truyện, thống kê sẽ hiển thị tại đây.'
+                                ? 'Hãy thử từ khóa khác hoặc đổi bộ lọc.'
+                                : 'Khi khách mở truyện, lượt truy cập sẽ xuất hiện ở đây.'
                         }
                         action={
                             hasFilter ? (
@@ -190,9 +190,9 @@ export const SharesTab = memo(function SharesTab({
                             <table className="w-full text-left border-collapse">
                                 <thead>
                                     <tr className="border-b border-border/70 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
-                                        <th className="py-2.5 pr-4 pl-2 font-medium min-w-[240px]">Bộ truyện</th>
+                                        <th className="py-2.5 pr-4 pl-2 font-medium min-w-[240px]">Truyện</th>
                                         <th className="py-2.5 px-3 font-medium min-w-[240px]">Khách truy cập</th>
-                                        <th className="py-2.5 px-3 font-medium text-right whitespace-nowrap">Gần nhất</th>
+                                        <th className="py-2.5 px-3 font-medium text-right whitespace-nowrap">Lần mở gần nhất</th>
                                         <th className="py-2.5 pl-3 pr-2 font-medium text-right whitespace-nowrap">Thao tác</th>
                                     </tr>
                                 </thead>
@@ -301,15 +301,15 @@ export const SharesTab = memo(function SharesTab({
                                                         className="admin-touch-row-btn h-8 rounded-[7px] text-xs"
                                                     >
                                                         <Share2 className="w-3.5 h-3.5 mr-1.5" aria-hidden="true" />
-                                                        Quản lý
+                                                        Chia sẻ
                                                     </Button>
                                                     <Link
                                                         href={`/posts/${post._id}`}
                                                         prefetch={false}
                                                         target="_blank"
                                                         rel="noopener noreferrer"
-                                                        aria-label={`Mở truyện ${post.title} ở tab mới`}
-                                                        title="Xem truyện (tab mới)"
+                                                        aria-label={`Mở truyện ${post.title} trong thẻ mới`}
+                                                        title="Mở trong thẻ mới"
                                                         className="admin-touch-target inline-flex h-8 w-8 items-center justify-center rounded-[7px] text-muted-foreground transition-colors [@media(hover:hover)]:hover:bg-muted [@media(hover:hover)]:hover:text-foreground"
                                                     >
                                                         <ExternalLink className="w-4 h-4" aria-hidden="true" />
@@ -434,7 +434,7 @@ export const SharesTab = memo(function SharesTab({
                                             className="admin-touch-row-btn h-9 rounded-[7px] text-xs"
                                         >
                                             <Share2 className="w-3.5 h-3.5 mr-1.5" aria-hidden="true" />
-                                            Quản lý
+                                            Chia sẻ
                                         </Button>
                                         <Link
                                             href={`/posts/${post._id}`}
@@ -457,7 +457,7 @@ export const SharesTab = memo(function SharesTab({
             {filteredSharedPosts.length > 0 && (
                 <div className="border-t border-border/60 px-[var(--admin-header-px)] py-3 space-y-3">
                     <p className="text-xs text-muted-foreground tabular-nums">
-                        Trang {activePage}/{totalPages} · {paginatedPosts.length}/{filteredSharedPosts.length} bộ truyện
+                        Trang {activePage}/{totalPages} · {paginatedPosts.length}/{filteredSharedPosts.length} truyện
                     </p>
                     {totalPages > 1 && (
                         <Pagination page={activePage} totalPages={totalPages} onPageChange={onPageChange} />

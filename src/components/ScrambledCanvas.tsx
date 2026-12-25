@@ -186,7 +186,7 @@ export const ScrambledCanvas = React.memo(function ScrambledCanvas({
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-muted/20 text-muted-foreground animate-pulse z-10">
           <ImageIcon className="w-8 h-8 opacity-40" />
           <span className="text-xs font-medium opacity-60">
-            Đang tải trang {idx + 1}...
+            Đang tải trang {idx + 1}…
           </span>
         </div>
       )}
@@ -202,7 +202,7 @@ export const ScrambledCanvas = React.memo(function ScrambledCanvas({
             className="inline-flex items-center gap-2 px-4 py-2 rounded-[8px] bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90 transition-all cursor-pointer"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isRetrying ? 'animate-spin' : ''}`} />
-            <span>Thử lại</span>
+            <span>Tải lại ảnh</span>
           </button>
         </div>
       )}

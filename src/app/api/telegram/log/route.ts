@@ -47,8 +47,13 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const declaredLength = Number(request.headers.get('content-length') || '0');
+    if (Number.isFinite(declaredLength) && declaredLength > MAX_BODY_BYTES) {
+      return NextResponse.json({ success: false }, { status: 413 });
+    }
+
     const rawBody = await request.text();
-    if (rawBody.length > MAX_BODY_BYTES) {
+    if (Buffer.byteLength(rawBody, 'utf8') > MAX_BODY_BYTES) {
       return NextResponse.json({ success: false }, { status: 413 });
     }
 

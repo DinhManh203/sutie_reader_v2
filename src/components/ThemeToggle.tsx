@@ -110,7 +110,14 @@ export function ThemeToggle({
     [resolvedTheme, theme, setTheme, onToggle]
   );
 
-  if (!mounted) return null;
+  if (!mounted) {
+    return (
+      <span
+        className={cn("inline-block h-8 w-8 shrink-0 rounded-full", className)}
+        aria-hidden="true"
+      />
+    );
+  }
 
   const isDark = (resolvedTheme || theme) === 'dark';
 
@@ -121,8 +128,8 @@ export function ThemeToggle({
       size="icon-sm"
       className={cn("rounded-full cursor-pointer transition-colors", className)}
       onClick={handleToggle}
-      title={isDark ? 'Chuyển sang giao diện Sáng' : 'Chuyển sang giao diện Tối'}
-      aria-label={isDark ? 'Chuyển sang giao diện Sáng' : 'Chuyển sang giao diện Tối'}
+      title={isDark ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'}
+      aria-label={isDark ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'}
     >
       {isDark ? (
         <AnimatedSun className="h-4 w-4" animation="rotate" />

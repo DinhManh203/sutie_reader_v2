@@ -100,7 +100,7 @@ const normalizeChapters = (post: Post | null): Chapter[] => {
         return {
           ...chapter,
           chapterNumber,
-          title: chapter.title?.trim() || `Chuong ${chapterNumber}`,
+          title: chapter.title?.trim() || `Chương ${chapterNumber}`,
           translator: chapter.translator || post.translator || '',
           content: typeof chapter.content === 'string' ? chapter.content : '',
           images: Array.isArray(chapter.images) ? chapter.images.filter(Boolean) : [],
@@ -114,7 +114,7 @@ const normalizeChapters = (post: Post | null): Chapter[] => {
 
   return [
     {
-      title: 'Oneshot',
+      title: 'Truyện một chương',
       chapterNumber: 1,
       translator: post.translator || '',
       content: post.content || '',
@@ -474,7 +474,7 @@ export default function PostDetailClient({
         const res = await fetch(`/api/posts/${currentPostId}/chapters/${chapterNumber}`);
         if (!res.ok) {
           const errorBody = await res.json().catch(() => ({}));
-          throw new Error(errorBody?.message || errorBody?.error || `Không tải được chương (${res.status})`);
+          throw new Error(errorBody?.message || errorBody?.error || `Yêu cầu tải chương gặp lỗi (${res.status}). Hãy thử lại.`);
         }
         const data = (await res.json()) as { images?: string[] };
         const images = Array.isArray(data.images) ? data.images : [];
@@ -497,7 +497,7 @@ export default function PostDetailClient({
       } catch (error) {
         setFailedChapters((prev) => ({
           ...prev,
-          [chapterNumber]: error instanceof Error ? error.message : 'Không tải được chương',
+          [chapterNumber]: error instanceof Error ? error.message : 'Hãy kiểm tra kết nối rồi thử lại.',
         }));
       } finally {
         inflightChapters.current.delete(chapterNumber);
@@ -680,7 +680,7 @@ export default function PostDetailClient({
       const targetChapter = chapters[index];
       if (targetChapter?.isLocked) {
         notify.warning(
-          `Bạn chưa được cấp quyền đọc Chương ${targetChapter.chapterNumber || ''}.`,
+          `Bạn chưa được cấp quyền đọc chương ${targetChapter.chapterNumber || ''}.`,
           {
             action: {
               label: 'Liên hệ',
@@ -787,7 +787,7 @@ export default function PostDetailClient({
       if (targetRef) {
         targetRef.scrollIntoView({ behavior: 'smooth', block: 'start' });
         notify.info(
-          `Tiếp tục từ ${activeChapter?.title || `Chương ${activeChapterIndex + 1}`} - trang ${pendingResume.page + 1
+          `Tiếp tục từ ${activeChapter?.title || `Chương ${activeChapterIndex + 1}`} · trang ${pendingResume.page + 1
           }`
         );
       }
@@ -1027,7 +1027,7 @@ export default function PostDetailClient({
   }, [currentPage]);
 
   if (isLoading || isAuthLoading) {
-    const loadingText = "Đang chuẩn bị...";
+    const loadingText = "Đang tải truyện…";
     return (
       <div className="min-h-screen flex flex-col items-center justify-center text-foreground font-semibold">
         <Loader2 className="w-10 h-10 animate-spin text-slate-500 mb-4" />
@@ -1056,7 +1056,7 @@ export default function PostDetailClient({
   // 1. Chưa đăng nhập -> Chặn và yêu cầu đăng nhập (bảo vệ chống rò rỉ và tránh lỗi tải ảnh)
   if (!user) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center text-foreground px-6 text-center">
+      <main id="main-content" className="min-h-screen flex flex-col items-center justify-center text-foreground px-6 text-center">
         <motion.div
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
@@ -1066,11 +1066,11 @@ export default function PostDetailClient({
           <div className="w-20 h-20 bg-card rounded-[12px] flex items-center justify-center mb-6 border border-border shadow-lg">
             <AnimatedLock className="w-10 h-10 text-primary" />
           </div>
-          <h1 className="text-2xl sm:text-3xl font-bold mb-3">Yêu cầu đăng nhập</h1>
+          <h1 className="text-2xl sm:text-3xl font-bold mb-3">Đăng nhập để đọc truyện</h1>
           <p className="text-muted-foreground max-w-md mb-8 leading-relaxed text-xs sm:text-sm">
             {accessType === 'restricted'
-              ? 'Truyện này đang ở chế độ hạn chế và yêu cầu bạn đăng nhập để đọc. Nếu bạn đã được cấp quyền truy cập qua email, vui lòng đăng nhập bằng đúng email đó để tiếp tục.'
-              : 'Vui lòng đăng nhập hoặc tạo tài khoản để bắt đầu đọc bộ truyện này.'}
+              ? 'Truyện này có giới hạn truy cập. Nếu bạn được chia sẻ qua email, hãy đăng nhập bằng địa chỉ đó.'
+              : 'Bạn cần một tài khoản để đọc truyện. Nếu chưa có, bạn có thể đăng ký trong cửa sổ đăng nhập.'}
           </p>
           <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto items-center justify-center">
             <motion.button
@@ -1079,7 +1079,7 @@ export default function PostDetailClient({
               onClick={() => setIsAuthDialogOpen(true)}
               className="w-full sm:w-auto px-8 py-3.5 rounded-[8px] bg-primary text-primary-foreground font-bold hover:bg-primary/90 transition-colors shadow-xl shadow-primary/20 text-xs sm:text-sm cursor-pointer"
             >
-              Đăng nhập / Đăng ký ngay
+              Đăng nhập hoặc đăng ký
             </motion.button>
             <Link
               href="/"
@@ -1092,7 +1092,7 @@ export default function PostDetailClient({
         {isAuthDialogOpen && (
           <AuthDialog open={isAuthDialogOpen} onOpenChange={setIsAuthDialogOpen} />
         )}
-      </div>
+      </main>
     );
   }
 
@@ -1123,7 +1123,7 @@ export default function PostDetailClient({
 
     if (!isAllowed) {
       return (
-        <div className="min-h-screen flex flex-col items-center justify-center text-foreground px-6 text-center">
+        <main id="main-content" className="min-h-screen flex flex-col items-center justify-center text-foreground px-6 text-center">
           <motion.div
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
@@ -1133,9 +1133,9 @@ export default function PostDetailClient({
             <div className="w-20 h-20 bg-card rounded-[12px] flex items-center justify-center mb-6 border border-border shadow-lg">
               <AnimatedShieldAlert className="w-10 h-10 text-amber-500" />
             </div>
-            <h1 className="text-2xl sm:text-3xl font-bold mb-3">Bạn chưa được cấp quyền truy cập</h1>
+            <h1 className="text-2xl sm:text-3xl font-bold mb-3">Bạn chưa có quyền đọc truyện này</h1>
             <p className="text-muted-foreground max-w-md mb-8 leading-relaxed text-xs sm:text-sm">
-              Truyện này đang ở chế độ hạn chế và chưa được chia sẻ với tài khoản <span className="font-semibold text-foreground">{user.email}</span>. Vui lòng liên hệ quản trị viên để được cấp quyền hoặc đổi tài khoản khác.
+              Truyện chưa được chia sẻ với <span className="font-semibold text-foreground">{user.email}</span>. Hãy đổi tài khoản hoặc liên hệ quản trị viên để xin quyền đọc.
             </p>
             <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto items-center justify-center">
               <motion.button
@@ -1147,7 +1147,7 @@ export default function PostDetailClient({
                 }}
                 className="w-full sm:w-auto px-6 py-3.5 rounded-[8px] bg-secondary hover:bg-muted text-foreground font-bold transition-colors text-xs sm:text-sm text-center border border-border cursor-pointer"
               >
-                Đổi tài khoản khác
+                Đổi tài khoản
               </motion.button>
               <Link
                 href="/"
@@ -1160,7 +1160,7 @@ export default function PostDetailClient({
           {isAuthDialogOpen && (
             <AuthDialog open={isAuthDialogOpen} onOpenChange={setIsAuthDialogOpen} />
           )}
-        </div>
+        </main>
       );
     }
   }
@@ -1172,7 +1172,8 @@ export default function PostDetailClient({
 
   if (isNSFW && !nsfwAccepted) {
     return (
-      <div
+      <main
+        id="main-content"
         className="fixed inset-0 bg-background/95 backdrop-blur-md flex flex-col items-center justify-center text-foreground px-6 text-center z-40"
         onMouseMove={resetUiTimer}
         onClick={resetUiTimer}
@@ -1195,7 +1196,7 @@ export default function PostDetailClient({
             Nội dung 18+
           </div>
           <p className="text-muted-foreground max-w-sm mb-12 leading-relaxed text-xs sm:text-sm">
-            Bài viết này chứa nội dung dành cho người trên 18 tuổi. Bằng việc tiếp tục, bạn xác nhận rằng bạn đã đủ 18 tuổi.
+            Truyện chỉ dành cho người từ 18 tuổi. Khi tiếp tục, bạn xác nhận mình đã đủ 18 tuổi.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 w-full sm:w-auto items-center justify-center">
             <motion.button
@@ -1207,18 +1208,18 @@ export default function PostDetailClient({
               }}
               className="w-full sm:w-[200px] py-3.5 rounded-[8px] bg-destructive text-destructive-foreground font-bold transition-colors hover:bg-destructive/90 shadow-[0_0_20px_rgba(239,68,68,0.3)] text-sm cursor-pointer"
             >
-              Tôi đã đủ 18 tuổi, tiếp tục
+              Tôi đã đủ 18 tuổi
             </motion.button>
             <Link
               href="/#posts"
               onClick={(e) => e.stopPropagation()}
               className="w-full sm:w-[120px] py-3.5 rounded-[8px] bg-secondary hover:bg-muted text-foreground font-bold transition-all active:scale-95 text-sm text-center border border-border cursor-pointer"
             >
-              Quay lại
+              Về danh sách truyện
             </Link>
           </div>
         </motion.div>
-      </div>
+      </main>
     );
   }
 
@@ -1258,7 +1259,7 @@ export default function PostDetailClient({
               transition={APPLE_SPRING}
               onClick={() => router.push('/')}
               className="inline-flex h-9 w-9 md:h-10 md:w-10 shrink-0 items-center justify-center rounded-[8px] bg-transparent text-foreground/80 transition-colors hover:text-foreground cursor-pointer"
-              aria-label="Quay lại danh sách truyện"
+              aria-label="Về danh sách truyện"
             >
               <AnimatedArrowLeft className="block w-4 h-4 md:w-5 md:h-5" />
             </motion.button>
@@ -1269,7 +1270,7 @@ export default function PostDetailClient({
                   {post.title}
                 </h1>
                 <p className="text-muted-foreground text-[10px] md:text-xs line-clamp-1">
-                  {activeChapter?.title || `Chuong ${activeChapterIndex + 1}`} - {post.author}
+                  {activeChapter?.title || `Chương ${activeChapterIndex + 1}`} · {post.author}
                   {(activeChapter?.translator || post.translator) ? ` • Dịch: ${activeChapter?.translator || post.translator}` : ''}
                 </p>
               </div>
@@ -1282,7 +1283,7 @@ export default function PostDetailClient({
               <div
                 onClick={() => setIsShareOpen(true)}
                 className="flex items-center -space-x-2 cursor-pointer hover:opacity-90 transition-opacity mr-1"
-                title={`Đã có ${uniqueAccessedUsers.length} tài khoản truy cập link này. Nhấn để xem chi tiết.`}
+                title={`${uniqueAccessedUsers.length} tài khoản đã mở truyện. Xem chi tiết.`}
               >
                 {uniqueAccessedUsers.slice(0, 3).map((u, i) => (
                   <div
@@ -1357,7 +1358,7 @@ export default function PostDetailClient({
               transition={APPLE_SPRING}
               onClick={async () => {
                 if (!user) {
-                  notify.info('Vui lòng đăng nhập để lưu vị trí đọc');
+                  notify.info('Đăng nhập để lưu vị trí đọc');
                   setIsAuthDialogOpen(true);
                   return;
                 }
@@ -1381,7 +1382,7 @@ export default function PostDetailClient({
                   console.error('Error saving bookmark:', error);
                 }
               }}
-              title={hasBookmark ? 'Xóa đánh dấu' : 'Lưu vị trí đọc'}
+              title={hasBookmark ? 'Bỏ đánh dấu' : 'Lưu vị trí đọc'}
               className={`inline-flex h-9 w-9 md:h-10 md:w-10 shrink-0 items-center justify-center rounded-[8px] bg-transparent p-0 transition-colors cursor-pointer ${hasBookmark
                   ? 'text-primary hover:text-primary/80'
                   : 'text-foreground/60 hover:text-foreground'
@@ -1414,7 +1415,7 @@ export default function PostDetailClient({
                 <AnimatedLock className="w-7 h-7 sm:w-8 sm:h-8 text-primary" />
               </div>
               <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary mb-1.5 sm:mb-2">
-                Chương bị giới hạn quyền truy cập
+                Chương bị hạn chế
               </span>
               <h2 className="text-lg sm:text-xl md:text-2xl font-bold text-foreground mb-1 sm:mb-1.5">
                 {activeChapter?.title || `Chương ${activeChapter?.chapterNumber}`}
@@ -1426,7 +1427,7 @@ export default function PostDetailClient({
               )}
               <p className="text-muted-foreground text-xs sm:text-sm max-w-md mb-5 sm:mb-6 leading-relaxed">
                 {activeChapter?.lockMessage ||
-                  `Bạn chưa được cấp quyền đọc Chương ${activeChapter?.chapterNumber || ''}.`}
+                  `Bạn chưa được cấp quyền đọc chương ${activeChapter?.chapterNumber || ''}.`}
               </p>
 
               {activeChapter?.lockReason === 'REQUIRE_LOGIN' ? (
@@ -1452,7 +1453,7 @@ export default function PostDetailClient({
                     href="/contact"
                     className="w-full sm:w-auto px-4 py-2 rounded-xl bg-primary text-primary-foreground font-semibold text-xs sm:text-sm transition-all cursor-pointer hover:bg-primary/90 shadow-md shadow-primary/20 active:scale-95 inline-flex items-center justify-center gap-1.5 text-center"
                   >
-                    Chuyển đến Liên Hệ
+                    Liên hệ xin quyền đọc
                   </Link>
                   <button
                     type="button"
@@ -1480,7 +1481,7 @@ export default function PostDetailClient({
             ) : (
               <div className="w-full max-w-3xl mt-16 flex flex-col items-center gap-3 p-8 text-center text-muted-foreground">
                 <Loader2 className="w-8 h-8 animate-spin" />
-                <p className="text-sm">Đang tải chương...</p>
+                <p className="text-sm">Đang tải chương…</p>
               </div>
             )
           ) : chapterImages.length > 0 ? (
@@ -1506,9 +1507,9 @@ export default function PostDetailClient({
             ))
           ) : (
             <div className="w-full max-w-3xl mt-16 rounded-[8px] border border-border bg-card/50 p-8 text-center">
-              <p className="text-foreground font-semibold mb-2">Chưa có ảnh cho chương này</p>
+              <p className="text-foreground font-semibold mb-2">Chương này chưa có ảnh</p>
               <p className="text-sm text-muted-foreground">
-                Hãy thêm ảnh trong trang quản trị để hiển thị nội dung chương.
+                Bạn có thể chọn chương khác trong danh sách chương.
               </p>
             </div>
           )}
@@ -1516,7 +1517,7 @@ export default function PostDetailClient({
           {!activeChapter?.isLocked && (
             <div className="flex flex-col items-center gap-4 py-20 text-center w-full max-w-md px-6 z-10">
               <div className="w-16 h-1 bg-border rounded-full mb-2" />
-              <h2 className="text-foreground text-xl font-bold">Cảm ơn đã theo dõi!</h2>
+              <h2 className="text-foreground text-xl font-bold">Hết chương</h2>
               <p className="text-muted-foreground text-sm">
                 Bạn đã đọc xong {activeChapter?.title || `Chương ${activeChapterIndex + 1}`} trong
                 &quot;{post.title}&quot;.
@@ -1532,7 +1533,7 @@ export default function PostDetailClient({
                     <div className="flex items-center gap-1.5 text-foreground">
                       <AnimatedLanguages className="w-3.5 h-3.5 text-primary shrink-0" />
                       <span>
-                        Dịch giả chương:{' '}
+                        Dịch giả:{' '}
                         <strong className="font-bold text-primary">
                           {chapterTranslator || 'Chưa cập nhật'}
                         </strong>
@@ -1542,7 +1543,7 @@ export default function PostDetailClient({
                       <div className="flex items-center gap-1.5 text-muted-foreground border-t sm:border-t-0 sm:border-l border-border/70 pt-1.5 sm:pt-0 sm:pl-4">
                         <AnimatedUser className="w-3.5 h-3.5 text-muted-foreground/80 shrink-0" />
                         <span>
-                          Tác giả truyện:{' '}
+                          Tác giả:{' '}
                           <strong className="font-semibold text-foreground/90">{postAuthor}</strong>
                         </span>
                       </div>
@@ -1557,7 +1558,7 @@ export default function PostDetailClient({
                     onClick={removeBookmark}
                     className="px-5 py-2.5 rounded-[8px] bg-secondary text-foreground hover:bg-muted text-xs sm:text-sm font-bold transition-transform active:scale-95 border border-border cursor-pointer"
                   >
-                    Xóa đánh dấu
+                    Bỏ đánh dấu
                   </button>
                 )}
                 {activeChapterIndex < chapters.length - 1 && !chapters[activeChapterIndex + 1]?.isLocked && (
@@ -1589,7 +1590,7 @@ export default function PostDetailClient({
                       : "bg-primary text-primary-foreground hover:bg-primary/90 shadow-lg shadow-primary/20 border border-primary/20"
                   )}
                 >
-                  Quay lại trang chủ
+                  Về trang chủ
                 </button>
               </div>
             </div>
@@ -1783,7 +1784,7 @@ export default function PostDetailClient({
                 whileTap={{ scale: 0.92 }}
                 transition={APPLE_SPRING}
                 onClick={() => setIsAutoPlaying((prev) => !prev)}
-                title={isAutoPlaying ? "Tạm dừng tự động cuộn (Space)" : "Bật tự động cuộn (Space)"}
+                title={isAutoPlaying ? "Tạm dừng đọc tự động (phím cách)" : "Bật đọc tự động (phím cách)"}
                 className={cn(
                   "flex items-center justify-center h-8 w-8 rounded-[8px] border transition-colors cursor-pointer text-xs font-medium shrink-0",
                   isAutoPlaying
@@ -1839,7 +1840,7 @@ export default function PostDetailClient({
                           onClick={() => setAutoMode((m) => (m === 'scroll' ? 'flip' : 'scroll'))}
                           className="px-2 py-1 rounded-[6px] bg-secondary hover:bg-muted text-foreground text-[11px] font-bold transition-colors cursor-pointer"
                         >
-                          {autoMode === 'scroll' ? 'Cuộn' : 'Nhảy'}
+                          {autoMode === 'scroll' ? 'Cuộn' : 'Lật trang'}
                         </button>
                       </div>
                       <div className="flex items-center justify-between gap-3">
@@ -1860,7 +1861,7 @@ export default function PostDetailClient({
                       </div>
                       <div className="w-full h-[1px] bg-border my-0.5" />
                       <div className="flex items-center justify-between gap-3">
-                        <span className="text-[11px] font-semibold text-muted-foreground">Bảo vệ mắt</span>
+                        <span className="text-[11px] font-semibold text-muted-foreground">Màu ấm</span>
                         <button
                           type="button"
                           onClick={toggleEyeCareMode}

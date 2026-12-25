@@ -177,7 +177,7 @@ export function Pagination({
             submitJump();
           }}
         >
-          <label htmlFor={jumpId}>Đi tới trang</label>
+          <label htmlFor={jumpId}>Đến trang</label>
           <input
             id={jumpId}
             type="number"
@@ -195,7 +195,7 @@ export function Pagination({
             className="inline-flex"
           >
             <Button type="submit" variant="outline" size="sm" disabled={jumpValue === ''}>
-              Đi
+              Đến
             </Button>
           </motion.div>
         </form>

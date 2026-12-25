@@ -105,7 +105,7 @@ export function canViewPost(
     return {
       allowed: false,
       reason: 'ACCESS_DENIED',
-      message: 'Bạn không có quyền truy cập truyện này. Vui lòng liên hệ quản trị viên để được cấp quyền.',
+      message: 'Bạn không có quyền đọc truyện này. Hãy liên hệ quản trị viên để xin quyền đọc.',
     };
   }
 
@@ -213,11 +213,11 @@ export function canViewChapter(
         message: 'Vui lòng đăng nhập để đọc chương này',
       };
     }
-    const translatorName = chapter.translator || post.translator || 'Dịch giả';
+    const translatorName = chapter.translator || post.translator || 'Chưa cập nhật';
     return {
       allowed: false,
       reason: 'ACCESS_DENIED',
-      message: `Chương ${chapter.chapterNumber || ''} do ${translatorName} dịch đang được giới hạn quyền xem.`,
+      message: `Chương ${chapter.chapterNumber || ''} cần quyền đọc riêng. Dịch giả: ${translatorName}.`,
     };
   }
 
@@ -422,7 +422,7 @@ export function canModifyTargetUser(
   );
 
   if (isSelf && action === 'delete') {
-    return { allowed: false, error: 'Không thể tự xóa tài khoản của chính mình' };
+    return { allowed: false, error: 'Bạn không thể tự xóa tài khoản của mình.' };
   }
 
   const isRootAdmin = Boolean(
@@ -444,7 +444,7 @@ export function canModifyTargetUser(
       return { allowed: false, error: 'Vai trò không hợp lệ' };
     }
     if (isSelf && newRole !== 'admin') {
-      return { allowed: false, error: 'Không thể tự hạ quyền quản trị viên của chính mình' };
+      return { allowed: false, error: 'Bạn không thể tự hạ quyền quản trị viên.' };
     }
   }
 

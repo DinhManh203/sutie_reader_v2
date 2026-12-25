@@ -15,7 +15,7 @@ export async function GET(request: NextRequest) {
   try {
     if (!(await isAdmin(request))) {
       return NextResponse.json(
-        { error: 'Không có quyền truy cập. Chỉ Quản trị viên mới được xem danh sách này.' },
+        { error: 'Chỉ quản trị viên có thể xem danh sách này.' },
         { status: 403 }
       );
     }

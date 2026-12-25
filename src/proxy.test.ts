@@ -38,33 +38,37 @@ describe('proxy.ts (cổng PIN và trang quản trị) — chạy mã thật', (
   });
 
   it('KHÔNG chấp nhận cookie site_access_token là mã PIN plaintext (chống dò PIN không giới hạn)', async () => {
-    const res = await proxy(request('/anything', `site_access_token=${PIN}`));
+    const session = await sign({ id: 'u1', role: 'user' });
+    const res = await proxy(request('/products', `token=${session}; site_access_token=${PIN}`));
     assert.ok(isRedirectTo(res, '/unlock'), 'PIN plaintext phải bị chuyển về /unlock');
   });
 
   it('chấp nhận site_access_token là JWT hợp lệ có scope site_unlock và khớp UNLOCK_PIN', async () => {
+    const session = await sign({ id: 'u1', role: 'user' });
     const token = await createSiteAccessTokenValue({ pin: PIN, secret: SECRET });
-    const res = await proxy(request('/anything', `site_access_token=${token}`));
+    const res = await proxy(request('/products', `token=${session}; site_access_token=${token}`));
     assert.equal(res.status, 200);
   });
 
   it('từ chối site_access_token cũ khi UNLOCK_PIN đổi hoặc thiếu claim pv', async () => {
+    const session = await sign({ id: 'u1', role: 'user' });
     const oldPinToken = await createSiteAccessTokenValue({ pin: '999999', secret: SECRET });
     const noPinVerToken = await sign({ scope: 'site_unlock' });
 
-    assert.ok(isRedirectTo(await proxy(request('/anything', `site_access_token=${oldPinToken}`)), '/unlock'));
-    assert.ok(isRedirectTo(await proxy(request('/anything', `site_access_token=${noPinVerToken}`)), '/unlock'));
+    assert.ok(isRedirectTo(await proxy(request('/products', `token=${session}; site_access_token=${oldPinToken}`)), '/unlock'));
+    assert.ok(isRedirectTo(await proxy(request('/products', `token=${session}; site_access_token=${noPinVerToken}`)), '/unlock'));
   });
 
   it('khi tách SITE_UNLOCK_SECRET, token ký bằng JWT_SECRET không thể dùng làm site_access_token', async () => {
     const separateSecret = 'separate-site-unlock-secret-32-chars-minimum!';
+    const session = await sign({ id: 'u1', role: 'user' });
     process.env.SITE_UNLOCK_SECRET = separateSecret;
     try {
       const forgedWithJwtSecret = await createSiteAccessTokenValue({ pin: PIN, secret: SECRET });
-      assert.ok(isRedirectTo(await proxy(request('/anything', `site_access_token=${forgedWithJwtSecret}`)), '/unlock'));
+      assert.ok(isRedirectTo(await proxy(request('/products', `token=${session}; site_access_token=${forgedWithJwtSecret}`)), '/unlock'));
 
       const validWithSiteSecret = await createSiteAccessTokenValue({ pin: PIN, secret: separateSecret });
-      const ok = await proxy(request('/anything', `site_access_token=${validWithSiteSecret}`));
+      const ok = await proxy(request('/products', `token=${session}; site_access_token=${validWithSiteSecret}`));
       assert.equal(ok.status, 200);
     } finally {
       delete process.env.SITE_UNLOCK_SECRET;
@@ -72,9 +76,17 @@ describe('proxy.ts (cổng PIN và trang quản trị) — chạy mã thật', (
   });
 
   it('từ chối JWT sai scope (token phiên đăng nhập không dùng làm site token)', async () => {
+    const session = await sign({ id: 'u1', role: 'user' });
     const token = await sign({ id: 'u1', email: 'a@gmail.com', role: 'admin' });
-    const res = await proxy(request('/anything', `site_access_token=${token}`));
+    const res = await proxy(request('/products', `token=${session}; site_access_token=${token}`));
     assert.ok(isRedirectTo(res, '/unlock'));
+  });
+
+  it('đường dẫn không xác định đi qua proxy để Next.js trả HTTP 404 thật thay vì redirect /unlock', async () => {
+    for (const path of ['/anything', '/nonexistent-route', '/admin-other', '/products-other']) {
+      const res = await proxy(request(path));
+      assert.equal(res.status, 200, `${path} phải đi qua để Next.js render not-found (404)`);
+    }
   });
 
   it('/posts/*, /, /contact, /donate là trang công khai có chủ đích (không bị cổng PIN)', async () => {

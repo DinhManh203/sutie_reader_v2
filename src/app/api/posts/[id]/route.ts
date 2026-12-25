@@ -61,7 +61,7 @@ const normalizeChapter = (
       ? Math.floor(raw.chapterNumber)
       : index + 1;
   const chapterNumber = rawNumber > 0 ? rawNumber : index + 1;
-  const fallbackTitle = `Chuong ${chapterNumber}`;
+  const fallbackTitle = `Chương ${chapterNumber}`;
   const title =
     typeof raw.title === 'string' && raw.title.trim()
       ? raw.title.trim().slice(0, 120)
@@ -361,13 +361,13 @@ export async function GET(
   try {
     const { id } = await params;
     if (!ObjectId.isValid(id)) {
-      return NextResponse.json({ error: 'ID bài viết không hợp lệ' }, { status: 400 });
+      return NextResponse.json({ error: 'Mã truyện không hợp lệ.' }, { status: 400 });
     }
 
     await connectDB();
     const post = await Post.findById(id).lean();
     if (!post) {
-      return NextResponse.json({ error: 'Không tìm thấy bài viết' }, { status: 404 });
+      return NextResponse.json({ error: 'Không tìm thấy truyện.' }, { status: 404 });
     }
     const serialized = serializePost(post);
 
@@ -477,7 +477,7 @@ export async function GET(
       request,
       statusCode: 500,
     });
-    return NextResponse.json({ error: 'Tải bài viết không thành công' }, { status: 500 });
+    return NextResponse.json({ error: 'Không thể tải truyện. Hãy thử lại.' }, { status: 500 });
   }
 }
 
@@ -618,7 +618,7 @@ export async function PUT(
     await connectDB();
     const { id } = await params;
     if (!ObjectId.isValid(id)) {
-      return NextResponse.json({ error: 'ID bài viết không hợp lệ' }, { status: 400 });
+      return NextResponse.json({ error: 'Mã truyện không hợp lệ.' }, { status: 400 });
     }
 
     let payload;
@@ -631,7 +631,7 @@ export async function PUT(
 
     const parseResult = updatePostSchema.safeParse(payload);
     if (!parseResult.success) {
-      const firstError = parseResult.error.issues[0]?.message || 'Dữ liệu bài viết không hợp lệ';
+      const firstError = parseResult.error.issues[0]?.message || 'Thông tin truyện không hợp lệ.';
       return NextResponse.json({ error: firstError }, { status: 400 });
     }
     const data = parseResult.data;
@@ -639,7 +639,7 @@ export async function PUT(
 
     const existingPost = await Post.findById(id);
     if (!existingPost) {
-      return NextResponse.json({ error: 'Không tìm thấy bài viết' }, { status: 404 });
+      return NextResponse.json({ error: 'Không tìm thấy truyện.' }, { status: 404 });
     }
 
     // Phát hiện ghi đè: nếu client gửi `expectedUpdatedAt` mà bài đã bị sửa bởi người/tiến trình khác -> 409
@@ -647,7 +647,7 @@ export async function PUT(
       const expected = new Date(data.expectedUpdatedAt).getTime();
       if (!Number.isNaN(expected) && expected !== existingPost.updatedAt.getTime()) {
         return NextResponse.json(
-          { error: 'Bài viết đã được người khác cập nhật. Vui lòng tải lại trang rồi thử lại.' },
+          { error: 'Truyện đã được cập nhật. Hãy tải lại trang trước khi sửa tiếp.' },
           { status: 409 }
         );
       }
@@ -678,7 +678,7 @@ export async function PUT(
 
       if (normalizedIncoming.length === 0) {
         return NextResponse.json(
-          { error: 'Danh sách chương không hợp lệ hoặc không có nội dung.' },
+          { error: 'Kiểm tra danh sách chương. Mỗi chương cần có nội dung chữ hoặc ảnh.' },
           { status: 400 }
         );
       }
@@ -700,7 +700,7 @@ export async function PUT(
     if (hasLegacyPayload) {
       const existingFirstChapter = nextChapters[0];
       const firstChapterNumber = existingFirstChapter?.chapterNumber || 1;
-      const firstChapterTitle = existingFirstChapter?.title || `Chuong ${firstChapterNumber}`;
+      const firstChapterTitle = existingFirstChapter?.title || `Chương ${firstChapterNumber}`;
       const mergedFirstChapter = normalizeChapter(
         {
           ...(existingFirstChapter?._id ? { _id: existingFirstChapter._id } : {}),
@@ -726,7 +726,7 @@ export async function PUT(
 
       if (!mergedFirstChapter) {
         return NextResponse.json(
-          { error: 'Nội dung chương đầu và ảnh là bắt buộc.' },
+          { error: 'Chương đầu cần nội dung chữ hoặc ít nhất một ảnh.' },
           { status: 400 }
         );
       }
@@ -806,10 +806,10 @@ export async function PUT(
       const stillExists = await Post.exists({ _id: id });
       return stillExists
         ? NextResponse.json(
-            { error: 'Bài viết vừa được cập nhật bởi thao tác khác. Vui lòng thử lại.' },
+            { error: 'Truyện vừa được cập nhật. Hãy tải lại trang trước khi sửa tiếp.' },
             { status: 409 }
           )
-        : NextResponse.json({ error: 'Không tìm thấy bài viết' }, { status: 404 });
+        : NextResponse.json({ error: 'Không tìm thấy truyện.' }, { status: 404 });
     }
 
     // Gửi thông báo Telegram trực tiếp nếu không có tác vụ upload ảnh từ client (đảm bảo hoàn thành trước khi response kết thúc trên serverless)
@@ -927,7 +927,7 @@ export async function PUT(
       request,
       statusCode: 500,
     });
-    return NextResponse.json({ error: 'Cập nhật bài viết không thành công' }, { status: 500 });
+    return NextResponse.json({ error: 'Không thể cập nhật truyện.' }, { status: 500 });
   }
 }
 
@@ -943,11 +943,11 @@ export async function DELETE(
     await connectDB();
     const { id } = await params;
     if (!ObjectId.isValid(id)) {
-      return NextResponse.json({ error: 'ID bài viết không hợp lệ' }, { status: 400 });
+      return NextResponse.json({ error: 'Mã truyện không hợp lệ.' }, { status: 400 });
     }
     const deletedPost = await Post.findByIdAndDelete(id);
     if (!deletedPost) {
-      return NextResponse.json({ error: 'Không tìm thấy bài viết' }, { status: 404 });
+      return NextResponse.json({ error: 'Không tìm thấy truyện.' }, { status: 404 });
     }
     
     try {
@@ -997,7 +997,7 @@ export async function DELETE(
     } catch {
       // ignore
     }
-    return NextResponse.json({ message: 'Đã xóa bài viết thành công' });
+    return NextResponse.json({ message: 'Đã xóa truyện' });
   } catch (error) {
     console.error('Lỗi khi xóa bài viết:', error);
     void logApiError({
@@ -1006,6 +1006,6 @@ export async function DELETE(
       request,
       statusCode: 500,
     });
-    return NextResponse.json({ error: 'Xóa bài viết không thành công' }, { status: 500 });
+    return NextResponse.json({ error: 'Không thể xóa truyện.' }, { status: 500 });
   }
 }

@@ -215,22 +215,12 @@ export const sanitizeData = (data: unknown): unknown => {
     return data.map((item) => sanitizeData(item));
   }
 
-  const sensitiveKeys = new Set([
-    'password',
-    'pin',
-    'token',
-    'secret',
-    'authorization',
-    'cookie',
-    'jwt',
-    'key',
-    'verificationcode',
-    'email_pass',
-  ]);
+  const sensitivePattern = /(?:password|pin|token|secret|authorization|cookie|jwt|apikey|api_key|verificationcode|email_pass)/i;
 
   const sanitized: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(data as Record<string, unknown>)) {
-    if (sensitiveKeys.has(key.toLowerCase())) {
+    const normalizedKey = key.toLowerCase();
+    if (normalizedKey === 'key' || sensitivePattern.test(normalizedKey)) {
       sanitized[key] = '******';
     } else if (typeof value === 'object' && value !== null) {
       sanitized[key] = sanitizeData(value);

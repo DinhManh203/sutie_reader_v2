@@ -229,13 +229,13 @@ export const PostCard = React.memo(function PostCard({ post, onDelete, onUpdate,
       if (response.ok) {
         onDelete(post._id);
         setIsDeleteConfirmOpen(false);
-        notify.success('Đã xóa bài viết');
+        notify.success('Đã xóa truyện');
       } else {
-        notify.error('Xóa bài viết không thành công');
+        notify.error('Không thể xóa truyện. Hãy thử lại.');
       }
     } catch (error) {
       console.error('Lỗi khi xóa bài viết:', error);
-      notify.error('Lỗi khi xóa bài viết');
+      notify.error('Không thể xóa truyện. Hãy thử lại.');
     } finally {
       setIsDeleting(false);
     }
@@ -369,7 +369,7 @@ export const PostCard = React.memo(function PostCard({ post, onDelete, onUpdate,
                   className="relative z-10 px-2.5 py-1 min-h-6 text-[10px] font-semibold rounded-[6px] bg-primary text-primary-foreground hover:bg-primary/90 transition-colors flex items-center gap-1 shadow-xs cursor-pointer disabled:opacity-50"
                 >
                   <RefreshCw className={cn("w-3 h-3", isRetrying && "animate-spin")} />
-                  <span>{isRetrying ? 'Đang tải...' : 'Tải lại ảnh'}</span>
+                  <span>{isRetrying ? 'Đang tải…' : 'Tải lại bìa'}</span>
                 </motion.button>
               </div>
             ) : (
@@ -422,7 +422,7 @@ export const PostCard = React.memo(function PostCard({ post, onDelete, onUpdate,
             <div className="absolute inset-0 z-[5] bg-black pointer-events-none">
               <Image
                 src="/blurImg/blur.png"
-                alt="Thumbnail obscured"
+                alt="Ảnh bìa đã che"
                 fill
                 className="object-cover transition-transform duration-500 [@media(hover:hover)]:group-hover/card:scale-105"
                 unoptimized
@@ -434,7 +434,7 @@ export const PostCard = React.memo(function PostCard({ post, onDelete, onUpdate,
               type="button"
               whileTap={{ scale: 0.97 }}
               transition={TACTILE_SPRING}
-              aria-label={`Hiển thị ảnh bìa nội dung 18+ của ${post.title}`}
+              aria-label={`Xem ảnh bìa 18+ của ${post.title}`}
               className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-background/95 cursor-pointer transition-colors duration-200 border-0"
               onClick={(e) => {
                 e.preventDefault();
@@ -446,7 +446,7 @@ export const PostCard = React.memo(function PostCard({ post, onDelete, onUpdate,
               <ShieldAlert className="w-8 h-8 text-primary mb-2 drop-shadow-lg" />
               <span className="text-foreground dark:text-white font-bold text-sm tracking-wider drop-shadow-md">18+</span>
               <span className="text-muted-foreground text-sm mt-2 flex items-center gap-2 font-semibold">
-                <Eye className="w-5 h-5" /> Nhấn để hiển thị
+                <Eye className="w-5 h-5" /> Xem ảnh bìa
               </span>
             </motion.button>
           )}
@@ -475,7 +475,7 @@ export const PostCard = React.memo(function PostCard({ post, onDelete, onUpdate,
             {localAccessType === 'public' ? (
               <div
                 className="inline-flex items-center gap-1 rounded-[6px] px-1.5 py-0.5 bg-emerald-600/90 text-white border border-emerald-400/35 text-[9.5px] sm:text-[10px] font-semibold shadow-md select-none shrink-0"
-                title="Công khai — Mọi tài khoản (kể cả Khách) đều thấy và đọc được"
+                title="Truyện hiển thị công khai. Đăng nhập để đọc các chương được phép."
               >
                 <Globe className={cn("shrink-0", compact ? "w-2.5 h-2.5 sm:w-3 sm:h-3" : "w-3 h-3")} />
                 <span>Công khai</span>
@@ -483,7 +483,7 @@ export const PostCard = React.memo(function PostCard({ post, onDelete, onUpdate,
             ) : isAdmin ? (
               <div
                 className="inline-flex items-center gap-1 rounded-[6px] px-1.5 py-0.5 bg-black/75 text-amber-300 border border-amber-400/30 text-[9.5px] sm:text-[10px] font-semibold shadow-md select-none shrink-0"
-                title="Hạn chế — Chỉ thành viên và người được cấp quyền mới thấy"
+                title="Quyền xem tùy theo tài khoản và từng chương."
               >
                 <Lock className={cn("shrink-0", compact ? "w-2.5 h-2.5 sm:w-3 sm:h-3" : "w-3 h-3")} />
                 <span>Hạn chế</span>
@@ -573,7 +573,7 @@ export const PostCard = React.memo(function PostCard({ post, onDelete, onUpdate,
               </>
             ) : (
               <span className={cn("text-muted-foreground/60 italic truncate select-none", compact ? "text-[10px]" : "text-xs")}>
-                Chưa gắn tag
+                Chưa gắn thẻ
               </span>
             )}
           </div>
@@ -665,8 +665,8 @@ export const PostCard = React.memo(function PostCard({ post, onDelete, onUpdate,
                     transition={TACTILE_SPRING}
                     onClick={(e) => { e.preventDefault(); e.stopPropagation(); setIsEditOpen(true); }}
                     className={cn("inline-flex items-center justify-center text-muted-foreground hover:text-primary hover:bg-primary/10 rounded-[6px] sm:rounded-[8px] transition-colors cursor-pointer", compact ? "min-w-6 min-h-6 p-1" : "min-w-8 min-h-8 p-1.5 sm:p-2")}
-                    title="Chỉnh sửa"
-                    aria-label="Chỉnh sửa"
+                    title="Sửa truyện"
+                    aria-label="Sửa truyện"
                   >
                     <AnimatedEdit className={cn(compact ? "h-3 w-3 sm:h-3.5 sm:w-3.5" : "h-4 w-4")} />
                   </motion.button>
@@ -677,8 +677,8 @@ export const PostCard = React.memo(function PostCard({ post, onDelete, onUpdate,
                     onClick={(e) => { e.preventDefault(); e.stopPropagation(); setIsDeleteConfirmOpen(true); }}
                     disabled={isDeleting}
                     className={cn("inline-flex items-center justify-center text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-[6px] sm:rounded-[8px] transition-colors disabled:opacity-50 cursor-pointer", compact ? "min-w-6 min-h-6 p-1" : "min-w-8 min-h-8 p-1.5 sm:p-2")}
-                    title="Xóa"
-                    aria-label="Xóa"
+                    title="Xóa truyện"
+                    aria-label="Xóa truyện"
                   >
                     <AnimatedTrash className={cn(compact ? "h-3 w-3 sm:h-3.5 sm:w-3.5" : "h-4 w-4")} />
                   </motion.button>
@@ -705,9 +705,9 @@ export const PostCard = React.memo(function PostCard({ post, onDelete, onUpdate,
             onOpenChange={setIsDeleteConfirmOpen}
             onConfirm={handleDelete}
             isLoading={isDeleting}
-            title="Xóa bài viết?"
-            description={`Bạn có chắc chắn muốn xóa "${post.title}"? Hành động này không thể hoàn tác.`}
-            confirmLabel={isDeleting ? 'Đang xóa...' : 'Xóa'}
+            title="Xóa truyện?"
+            description={`Xóa truyện “${post.title}”? Bạn không thể hoàn tác thao tác này.`}
+            confirmLabel={isDeleting ? 'Đang xóa…' : 'Xóa'}
           />
           )}
         </>
@@ -740,13 +740,13 @@ export const PostCard = React.memo(function PostCard({ post, onDelete, onUpdate,
                   <div className="w-14 h-14 bg-secondary rounded-[8px] flex items-center justify-center mb-6 border border-border/50">
                     <ShieldAlert className="w-7 h-7 text-primary" />
                   </div>
-                  <h3 id={`nsfw-dialog-title-${post._id}`} className="text-2xl font-bold mb-4 text-foreground">Cảnh báo !</h3>
+                  <h3 id={`nsfw-dialog-title-${post._id}`} className="text-2xl font-bold mb-4 text-foreground">Xác nhận độ tuổi</h3>
                   <div className="inline-flex items-center gap-2 bg-secondary text-primary text-[10px] uppercase font-bold px-3 py-1 rounded-[8px] mb-6 border border-border/50">
                     <span className="w-1.5 h-1.5 bg-destructive rounded-full" />
                     Nội dung 18+
                   </div>
                   <p className="text-muted-foreground mb-8 text-sm leading-relaxed">
-                    Đây là nội dung nhạy cảm dành cho người trên 18 tuổi. Khám phá nội dung này?
+                    Ảnh bìa chỉ dành cho người từ 18 tuổi. Khi xem ảnh, bạn xác nhận mình đã đủ 18 tuổi.
                   </p>
                   <div className="flex gap-3 w-full">
                     <motion.button
@@ -756,7 +756,7 @@ export const PostCard = React.memo(function PostCard({ post, onDelete, onUpdate,
                       onClick={(e) => { e.stopPropagation(); setShowNsfwConfirm(false); setNsfwRevealed(true); }}
                       className="flex-1 py-3 bg-primary text-primary-foreground font-bold rounded-[8px] hover:bg-primary/90 transition-colors shadow-[0_4px_14px_var(--color-primary)] text-sm cursor-pointer"
                     >
-                      Hiển thị
+                      Xem ảnh bìa
                     </motion.button>
                     <motion.button
                       type="button"
@@ -823,7 +823,7 @@ function RemainingTagsBadge({
             compact ? "px-1.5 py-0.5 text-[9px] sm:text-[10px]" : "px-1.5 py-0.5 text-[10px] sm:text-[11px]",
             className
           )}
-          aria-label={`Còn ${remainingTags.length} tag khác`}
+          aria-label={`Còn ${remainingTags.length} thẻ khác`}
         >
           +{remainingTags.length}
         </button>
@@ -842,7 +842,7 @@ function RemainingTagsBadge({
         >
           <div className="flex items-center justify-between gap-2 mb-2 pb-1.5 border-b border-border/50 select-none">
             <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
-              Tag khác
+              Thẻ khác
             </span>
             <span className="inline-flex items-center justify-center text-[10px] font-bold text-primary bg-primary/15 border border-primary/20 px-1.5 py-0.5 rounded-full tabular-nums">
               +{remainingTags.length}

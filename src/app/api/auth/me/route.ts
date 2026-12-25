@@ -25,19 +25,19 @@ class AvatarValidationError extends Error {}
 function decodeAvatarDataUrl(dataUrl: string): { buffer: Buffer; type: DetectedImageType } {
   const match = dataUrl.match(DATA_URL_PATTERN);
   if (!match) {
-    throw new AvatarValidationError('Du lieu anh dai dien khong hop le');
+    throw new AvatarValidationError('Ảnh đại diện không hợp lệ. Hãy chọn ảnh khác.');
   }
 
   // Ước lượng kích thước trước khi giải mã để tránh cấp phát bộ nhớ lớn
   const estimatedBytes = Math.ceil((match[1].length * 3) / 4);
   if (estimatedBytes > MAX_AVATAR_BYTES) {
-    throw new AvatarValidationError('Anh dai dien sau khi cat vuot qua 2MB, vui long chon vung anh nho hon.');
+    throw new AvatarValidationError('Ảnh sau khi cắt vượt quá 2MB. Hãy chọn vùng nhỏ hơn.');
   }
 
   const buffer = Buffer.from(match[1], 'base64');
   const type = detectImageType(buffer);
   if (!type || type === 'gif') {
-    throw new AvatarValidationError('Du lieu anh dai dien khong hop le');
+    throw new AvatarValidationError('Ảnh đại diện không hợp lệ. Hãy chọn ảnh khác.');
   }
   return { buffer, type };
 }
@@ -54,7 +54,7 @@ async function uploadAvatarToCloudflareWorker(
   const uploadSecret = process.env.CLOUDFLARE_UPLOAD_SECRET;
 
   if (!workerUrl || !uploadSecret) {
-    throw new Error('Chua cau hinh luu tru anh dai dien');
+    throw new Error('Chưa cấu hình nơi lưu ảnh đại diện.');
   }
 
   const mimeType = IMAGE_MIME_BY_TYPE[image.type];
@@ -78,7 +78,7 @@ async function uploadAvatarToCloudflareWorker(
   if (!res.ok) {
     const errData = await res.json().catch(() => ({}));
     console.error('[AVATAR UPLOAD] Worker upload error:', errData);
-    throw new Error('Lỗi khi tải ảnh đại diện lên Cloudflare');
+    throw new Error('Không thể tải ảnh đại diện lên.');
   }
 
   const data = await res.json();
@@ -86,7 +86,7 @@ async function uploadAvatarToCloudflareWorker(
     return data.urls[0];
   }
 
-  throw new Error('Không nhận được URL ảnh từ máy chủ');
+  throw new Error('Chưa nhận được đường dẫn ảnh đại diện.');
 }
 
 export async function GET(request: NextRequest) {
@@ -152,7 +152,7 @@ export async function GET(request: NextRequest) {
 
     return response;
   } catch (error) {
-    console.error('Loi kiem tra phien dang nhap:', error);
+    console.error('Lỗi khi kiểm tra phiên đăng nhập:', error);
     return NextResponse.json({ user: null });
   }
 }
@@ -161,35 +161,35 @@ export async function PUT(request: NextRequest) {
   try {
     const token = request.cookies.get('token')?.value;
     if (!token) {
-      return NextResponse.json({ error: 'Chua xac thuc' }, { status: 401 });
+      return NextResponse.json({ error: 'Hãy đăng nhập để cập nhật hồ sơ.' }, { status: 401 });
     }
 
     let payload: Awaited<ReturnType<typeof jwtVerify>>['payload'];
     try {
       ({ payload } = await jwtVerify(token, getJwtSecret()));
     } catch {
-      return NextResponse.json({ error: 'Token khong hop le hoac da het han' }, { status: 401 });
+      return NextResponse.json({ error: 'Phiên đăng nhập không hợp lệ. Hãy đăng nhập lại.' }, { status: 401 });
     }
 
     if (!payload || typeof payload.id !== 'string' || !payload.id || payload.scope !== undefined) {
-      return NextResponse.json({ error: 'Token khong hop le' }, { status: 401 });
+      return NextResponse.json({ error: 'Phiên đăng nhập không hợp lệ. Hãy đăng nhập lại.' }, { status: 401 });
     }
 
     const lifetime = resolveSessionLifetime(payload);
     if (!lifetime) {
-      return NextResponse.json({ error: 'Phien dang nhap da het han' }, { status: 401 });
+      return NextResponse.json({ error: 'Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại.' }, { status: 401 });
     }
 
     // Token đã đăng xuất/bị thu hồi không được dùng để sửa hồ sơ hay đúc token mới
     if (await isTokenRevoked(token, { durable: true })) {
-      return NextResponse.json({ error: 'Phien dang nhap da het han' }, { status: 401 });
+      return NextResponse.json({ error: 'Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại.' }, { status: 401 });
     }
 
     // Mỗi lần đổi avatar có thể tải file lên Drive: giới hạn 10 lần / 10 phút cho mỗi tài khoản
     const profileLimit = await checkRateLimit(`profile-update:${String(payload.id)}`, 10, 10 * 60_000);
     if (!profileLimit.allowed) {
       return NextResponse.json(
-        { error: 'Ban thao tac qua nhanh, vui long thu lai sau.' },
+        { error: 'Bạn đã gửi nhiều yêu cầu. Hãy thử lại sau.' },
         { status: 429, headers: { 'Retry-After': String(profileLimit.retryAfter) } }
       );
     }
@@ -202,10 +202,10 @@ export async function PUT(request: NextRequest) {
     };
 
     if (typeof body.name !== 'string' || !body.name.trim()) {
-      return NextResponse.json({ error: 'Ten khong duoc de trong' }, { status: 400 });
+      return NextResponse.json({ error: 'Nhập tên hiển thị.' }, { status: 400 });
     }
     if (body.name.trim().length > MAX_NAME_LENGTH) {
-      return NextResponse.json({ error: 'Ten khong duoc vuot qua 50 ky tu' }, { status: 400 });
+      return NextResponse.json({ error: 'Tên hiển thị tối đa 50 ký tự.' }, { status: 400 });
     }
 
     if (
@@ -214,17 +214,17 @@ export async function PUT(request: NextRequest) {
       typeof body.avatar !== 'string'
     ) {
       return NextResponse.json(
-        { error: 'Du lieu anh dai dien khong hop le' },
+        { error: 'Ảnh đại diện không hợp lệ. Hãy chọn ảnh khác.' },
         { status: 400 }
       );
     }
 
     const user = await User.findById(payload.id);
     if (!user) {
-      return NextResponse.json({ error: 'Khong tim thay nguoi dung' }, { status: 404 });
+      return NextResponse.json({ error: 'Không tìm thấy tài khoản.' }, { status: 404 });
     }
     if (user.role !== 'admin' && user.isVerified !== true) {
-      return NextResponse.json({ error: 'Tai khoan chua duoc xac thuc' }, { status: 403 });
+      return NextResponse.json({ error: 'Hãy xác thực tài khoản trước khi sửa hồ sơ.' }, { status: 403 });
     }
 
     user.name = body.name.trim();
@@ -245,12 +245,12 @@ export async function PUT(request: NextRequest) {
             user: { email: user.email, id: user._id.toString(), role: user.role, name: user.name },
             statusCode: 500,
           });
-          return NextResponse.json({ error: 'Không thể tải ảnh lên Cloudflare' }, { status: 500 });
+          return NextResponse.json({ error: 'Không thể tải ảnh đại diện lên. Hãy thử lại.' }, { status: 500 });
         }
       } else if (nextAvatar === '' || nextAvatar === user.avatar || isAllowedAvatarUrl(nextAvatar)) {
         user.avatar = nextAvatar;
       } else {
-        return NextResponse.json({ error: 'Du lieu anh dai dien khong hop le' }, { status: 400 });
+        return NextResponse.json({ error: 'Ảnh đại diện không hợp lệ. Hãy chọn ảnh khác.' }, { status: 400 });
       }
     }
 
@@ -262,7 +262,7 @@ export async function PUT(request: NextRequest) {
     ]);
 
     const response = NextResponse.json({
-      message: 'Cap nhat thanh cong',
+      message: 'Đã lưu hồ sơ',
       user: {
         id: user._id,
         email: user.email,
@@ -300,7 +300,7 @@ export async function PUT(request: NextRequest) {
       user: { email: user.email, id: user._id.toString(), role: user.role, name: user.name },
       details: {
         'Tên mới': user.name,
-        'Cập nhật avatar': body.avatar !== undefined ? 'Có' : 'Không',
+        'Cập nhật ảnh đại diện': body.avatar !== undefined ? 'Có' : 'Không',
       },
       level: 'info',
     });
@@ -311,7 +311,7 @@ export async function PUT(request: NextRequest) {
       const status = error.message.includes('2MB') ? 413 : 400;
       return NextResponse.json({ error: error.message }, { status });
     }
-    console.error('Loi cap nhat ho so:', error);
+    console.error('Lỗi khi cập nhật hồ sơ:', error);
     void logApiError({
       module: '[PUT] /api/auth/me',
       error,
@@ -319,7 +319,7 @@ export async function PUT(request: NextRequest) {
       statusCode: 500,
     });
     return NextResponse.json(
-      { error: 'Cap nhat khong thanh cong' },
+      { error: 'Chưa lưu được hồ sơ. Hãy thử lại.' },
       { status: 500 }
     );
   }

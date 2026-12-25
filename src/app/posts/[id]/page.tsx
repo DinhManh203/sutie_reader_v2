@@ -13,7 +13,7 @@ import { canViewChapter, canViewPost, type PostContext } from '@/lib/permissions
 export const maxDuration = 60;
 export const dynamic = 'force-dynamic';
 
-const SITE_NAME = 'Lubu Corp';
+const SITE_NAME = 'Sutie Reader';
 
 type RawSummaryChapter = {
   _id?: { toString: () => string } | string;
@@ -147,7 +147,7 @@ export async function generateMetadata({
   const title = post.title || SITE_NAME;
   const description =
     post.description ||
-    `Đọc ${title} trên ${SITE_NAME}`;
+    `Đọc ${title} theo từng chương trên ${SITE_NAME}.`;
 
   // Dùng route /api/og-image/[postId] — public, không cần auth
   const baseUrl = getSiteUrl();
@@ -241,7 +241,7 @@ function serializePostSummary(post: PostSummaryDoc) {
         .sort((a, b) => a.chapterNumber - b.chapterNumber)
     : [
         {
-          title: 'Oneshot',
+          title: 'Truyện một chương',
           chapterNumber: 1,
           content: typeof post.content === 'string' ? post.content : '',
           translator: typeof post.translator === 'string' ? post.translator.trim() : '',

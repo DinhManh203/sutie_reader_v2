@@ -57,7 +57,7 @@ export async function extractImagesFromZip(
     zip = await JSZip.loadAsync(zipSource);
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
-    throw new Error(`Không thể đọc file zip: ${message}`);
+    throw new Error(`Không thể đọc tệp ZIP. Hãy kiểm tra lại tệp. ${message}`);
   }
 
   const validEntries: Array<{ relativePath: string; baseName: string; ext: string; entry: JSZip.JSZipObject }> = [];
@@ -91,7 +91,7 @@ export async function extractImagesFromZip(
   });
 
   if (validEntries.length === 0) {
-    throw new Error('Tệp zip không chứa hình ảnh hợp lệ nào (.png, .jpg, .jpeg, .webp, .gif, .avif)');
+    throw new Error('Tệp zip không chứa hình ảnh hợp lệ nào. Hãy dùng PNG, JPG, JPEG, WebP, GIF hoặc AVIF.');
   }
 
   // Sắp xếp tự nhiên theo đường dẫn tương đối (ví dụ: page_1.jpg, page_2.jpg, page_10.jpg)

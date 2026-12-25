@@ -19,7 +19,7 @@ const fetchUploadToken = async (): Promise<string> => {
   const tokenRes = await fetch('/api/auth/token');
   if (!tokenRes.ok) {
     const errData = await tokenRes.json().catch(() => ({}));
-    throw new Error(errData?.error || 'Không lấy được phiên đăng nhập Admin');
+    throw new Error(errData?.error || 'Không thể xác nhận phiên quản trị. Hãy đăng nhập lại.');
   }
   const { token } = await tokenRes.json();
   return token as string;
@@ -171,7 +171,7 @@ export const uploadImages = async (
     if (!res.ok) {
       const data = await res.json().catch(() => ({}));
       throw new UploadHttpError(
-        data?.details || data?.error || `Upload thất bại ở nhóm ảnh ${batchNumber}`,
+        data?.details || data?.error || `Không thể tải nhóm ảnh ${batchNumber} lên.`,
         res.status
       );
     }
@@ -179,7 +179,7 @@ export const uploadImages = async (
     const { urls } = await res.json();
     // Số URL phải khớp số ảnh gửi lên, nếu không thứ tự trang trong chương sẽ bị lệch âm thầm
     if (!Array.isArray(urls) || urls.length !== batch.length) {
-      throw new UploadHttpError(`Server trả về sai số lượng ảnh ở nhóm ${batchNumber}`, 502);
+      throw new UploadHttpError(`Số ảnh nhận được ở nhóm ${batchNumber} không khớp. Hãy thử lại.`, 502);
     }
     return urls as string[];
   };
@@ -277,14 +277,14 @@ export const processBackgroundChapterSave = async (
 
     if (!response.ok) {
       const data = await response.json().catch(() => ({}));
-      throw new Error(data?.details || data?.error || `Server error ${response.status}`);
+      throw new Error(data?.details || data?.error || `Không thể lưu chương (mã ${response.status}).`);
     }
 
     updateProgress(taskId, files.length, files.length, 'success');
     onPostCreated();
   } catch (err) {
-    const message = err instanceof Error ? err.message : 'Unknown error';
-    notifyError(`Lưu ${chapTitle} không thành công`, message);
+    const message = err instanceof Error ? err.message : 'Hãy kiểm tra kết nối rồi thử lại.';
+    notifyError(`Chưa lưu được ${chapTitle}`, message);
     console.error(`Lỗi khi lưu ${chapTitle}:`, err);
 
     updateProgress(taskId, 0, files.length, 'error', message);
@@ -317,7 +317,7 @@ export const syncDriveImages = async (
 
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
-    throw new Error(data?.details || data?.error || 'Đồng bộ thất bại');
+    throw new Error(data?.details || data?.error || 'Không thể đồng bộ ảnh từ Google Drive.');
   }
 
   const { urls } = await res.json();

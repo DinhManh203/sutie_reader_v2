@@ -49,7 +49,7 @@ export function SiteNav() {
 
   const navItems = [
     { href: '/', label: 'Trang chủ', Icon: AnimatedHome },
-    ...(isAdmin ? [{ href: '/products', label: 'Quản lý danh sách', Icon: AnimatedNewspaper }] : []),
+    ...(isAdmin ? [{ href: '/products', label: 'Quản lý truyện', Icon: AnimatedNewspaper }] : []),
     { href: '/contact', label: 'Liên hệ', Icon: AnimatedMail },
     { href: '/donate', label: 'Ủng hộ', Icon: AnimatedHeart },
   ];
@@ -61,6 +61,17 @@ export function SiteNav() {
       document.body.classList.remove('overflow-hidden');
     }
     return () => document.body.classList.remove('overflow-hidden');
+  }, [isMobileMenuOpen]);
+
+  useEffect(() => {
+    if (!isMobileMenuOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setIsMobileMenuOpen(false);
+      }
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
   }, [isMobileMenuOpen]);
 
   useEffect(() => {
@@ -76,7 +87,7 @@ export function SiteNav() {
         <div className="max-w-7xl mx-auto h-full flex items-center justify-between px-4 sm:px-6 lg:px-8">
           
           {/* Logo / Brand */}
-          <Link href="/" prefetch={false} className="sutie-logo-link flex items-center gap-2 h-full select-none" aria-label="Sutie Trang chủ">
+          <Link href="/" prefetch={false} className="sutie-logo-link flex items-center gap-2 h-full select-none" aria-label="Sutie Reader – Trang chủ">
             <motion.span
               whileTap={{ scale: 0.96 }}
               transition={INDICATOR_SPRING}
@@ -128,7 +139,7 @@ export function SiteNav() {
             {user ? (
               <AnimatedMenu.Root>
                 <AnimatedMenu.Trigger
-                  aria-label="Menu tài khoản"
+                  aria-label="Trình đơn tài khoản"
                   className="w-8 h-8 rounded-full overflow-hidden border border-border bg-secondary flex items-center justify-center cursor-pointer transition-[border-color,box-shadow,transform] duration-150 hover:border-primary/70 active:scale-[0.93] data-[popup-open]:border-primary data-[popup-open]:ring-2 data-[popup-open]:ring-primary/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60"
                 >
                   {user.avatar ? (
@@ -240,7 +251,7 @@ export function SiteNav() {
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
               aria-expanded={isMobileMenuOpen}
               className="w-8 h-8 flex md:hidden items-center justify-center rounded-full border border-border text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors cursor-pointer bg-transparent"
-              aria-label="Toggle Navigation Menu"
+              aria-label="Mở hoặc đóng trình đơn"
             >
               <AnimatePresence mode="wait" initial={false}>
                 {isMobileMenuOpen ? (
@@ -272,7 +283,7 @@ export function SiteNav() {
           </div>
         </div>
         <ScrollProgressProvider global>
-          <ScrollProgress mode="scaleX" className="absolute bottom-0 left-0 right-0 h-[2.5px] bg-primary z-50 origin-left" />
+          <ScrollProgress mode="scaleX" className="pointer-events-none absolute bottom-0 left-0 right-0 h-[2.5px] bg-primary z-50 origin-left" />
         </ScrollProgressProvider>
       </header>
 
@@ -288,7 +299,7 @@ export function SiteNav() {
             data-lenis-prevent=""
             className="fixed inset-0 top-14 z-40 md:hidden bg-background/95 backdrop-blur-md flex flex-col p-6 overflow-y-auto"
           >
-            <nav className="flex flex-col gap-4 mt-6" aria-label="Điều hướng di động">
+            <nav className="flex flex-col gap-4 mt-6" aria-label="Điều hướng trên điện thoại">
               {navItems.map(({ href, label, Icon }, idx) => {
                 const isActive = pathname === href;
                 return (

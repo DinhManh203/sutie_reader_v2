@@ -54,7 +54,7 @@ export async function GET(request: NextRequest) {
       statusCode: 500,
     });
     return NextResponse.json(
-      { error: 'Không thể lấy dữ liệu tài khoản đã xóa tự động' },
+      { error: 'Không thể tải lịch sử xóa tài khoản.' },
       { status: 500 }
     );
   }

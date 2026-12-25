@@ -5,7 +5,7 @@
 const CACHE_NAME = 'sutie-reader-images-v3';
 const MAX_IMAGE_ENTRIES = 800; // Giữ tối đa 800 ảnh truyện gần nhất trên máy
 
-self.addEventListener('install', (event) => {
+self.addEventListener('install', () => {
   // Kích hoạt ngay lập tức mà không cần chờ người dùng đóng tab
   self.skipWaiting();
 });

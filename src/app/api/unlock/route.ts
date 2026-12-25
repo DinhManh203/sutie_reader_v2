@@ -47,6 +47,6 @@ export async function POST(request: Request) {
       request,
       statusCode: 500,
     });
-    return NextResponse.json({ success: false, error: 'Đã xảy ra lỗi' }, { status: 500 });
+    return NextResponse.json({ success: false, error: 'Không thể mở khóa. Hãy thử lại sau.' }, { status: 500 });
   }
 }

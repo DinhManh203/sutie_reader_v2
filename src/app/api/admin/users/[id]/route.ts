@@ -60,7 +60,7 @@ export async function DELETE(
             level: 'warn',
         });
 
-        return NextResponse.json({ message: 'Đã xóa người dùng thành công' });
+        return NextResponse.json({ message: 'Đã xóa tài khoản' });
     } catch (error) {
         console.error('Lỗi xóa người dùng:', error);
         void logApiError({
@@ -69,7 +69,7 @@ export async function DELETE(
             request,
             statusCode: 500,
         });
-        return NextResponse.json({ error: 'Không thể xóa người dùng' }, { status: 500 });
+        return NextResponse.json({ error: 'Không thể xóa tài khoản.' }, { status: 500 });
     }
 }
 
@@ -136,7 +136,7 @@ export async function PATCH(
         });
 
         return NextResponse.json({
-            message: 'Đã cập nhật vai trò thành công',
+            message: 'Đã cập nhật vai trò',
             user: {
                 _id: targetUser._id,
                 email: targetUser.email,
@@ -153,6 +153,6 @@ export async function PATCH(
             request,
             statusCode: 500,
         });
-        return NextResponse.json({ error: 'Không thể cập nhật vai trò' }, { status: 500 });
+        return NextResponse.json({ error: 'Không thể đổi vai trò.' }, { status: 500 });
     }
 }

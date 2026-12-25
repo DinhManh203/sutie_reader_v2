@@ -11,7 +11,7 @@ export async function POST(request: NextRequest) {
       siteAccessToken ? revokeToken(siteAccessToken, 7 * 24 * 60 * 60) : Promise.resolve(),
     ]);
 
-    const response = NextResponse.json({ message: 'Đăng xuất thành công' });
+    const response = NextResponse.json({ message: 'Đã đăng xuất' });
     const clearOptions = {
       path: '/',
       maxAge: 0,
@@ -30,6 +30,6 @@ export async function POST(request: NextRequest) {
       request,
       statusCode: 500,
     });
-    return NextResponse.json({ error: 'Đăng xuất không thành công' }, { status: 500 });
+    return NextResponse.json({ error: 'Chưa đăng xuất được. Hãy thử lại.' }, { status: 500 });
   }
 }

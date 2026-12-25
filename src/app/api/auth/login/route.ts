@@ -38,7 +38,7 @@ export async function POST(request: NextRequest) {
     const pwdAttempt = await consumeAttempt(pwdRateLimitKey);
     if (!pwdAttempt.allowed) {
       return NextResponse.json(
-        { error: `Bạn đã nhập sai mật khẩu quá nhiều lần. Vui lòng thử lại sau ${pwdAttempt.retryAfterMinutes} phút.` },
+        { error: `Đã hết lượt đăng nhập. Hãy thử lại sau ${pwdAttempt.retryAfterMinutes} phút.` },
         { status: 429 }
       );
     }
@@ -47,7 +47,7 @@ export async function POST(request: NextRequest) {
     const pwdAcctAttempt = await consumeAttempt(pwdAcctRateLimitKey);
     if (!pwdAcctAttempt.allowed) {
       return NextResponse.json(
-        { error: `Bạn đã nhập sai mật khẩu quá nhiều lần. Vui lòng thử lại sau ${pwdAcctAttempt.retryAfterMinutes} phút.` },
+        { error: `Đã hết lượt đăng nhập. Hãy thử lại sau ${pwdAcctAttempt.retryAfterMinutes} phút.` },
         { status: 429 }
       );
     }
@@ -67,13 +67,13 @@ export async function POST(request: NextRequest) {
         });
 
         return NextResponse.json(
-          { error: 'Bạn đã nhập sai mật khẩu quá 5 lần. Vui lòng thử lại sau 15 phút.' },
+          { error: 'Bạn đã nhập sai 5 lần. Hãy thử lại sau 15 phút.' },
           { status: 429 }
         );
       }
       const remaining = Math.min(pwdAttempt.remaining, pwdAcctAttempt.remaining);
       return NextResponse.json(
-        { error: `Email hoặc mật khẩu không đúng (còn ${remaining} lần thử)` },
+        { error: `Tài khoản hoặc mật khẩu chưa đúng. Còn ${remaining} lần thử.` },
         { status: 401 }
       );
     };
@@ -90,7 +90,7 @@ export async function POST(request: NextRequest) {
     const isTestInput = isTestAccount && Boolean(testPassword) && safeEqual(password, testPassword);
 
     if (!isAdminAccount && !isTestAccount && !normalizedEmail.endsWith('@gmail.com')) {
-      return NextResponse.json({ error: 'Vui lòng sử dụng tài khoản Gmail hợp lệ' }, { status: 400 });
+      return NextResponse.json({ error: 'Hãy dùng địa chỉ email có đuôi @gmail.com.' }, { status: 400 });
     }
 
     let user = await User.findOne({ email: normalizedEmail }).select('+password');
@@ -179,14 +179,14 @@ export async function POST(request: NextRequest) {
           return NextResponse.json(
             {
               error:
-                'Tài khoản chưa xác thực đã hết hạn và đã được dọn dẹp. Vui lòng đăng ký lại.',
+                'Đã hết hạn xác thực tài khoản. Hãy đăng ký lại.',
             },
             { status: 410 }
           );
         }
 
         return NextResponse.json(
-          { error: 'Tài khoản chưa được xác thực. Vui lòng kiểm tra email.' },
+          { error: 'Tài khoản chưa được xác thực. Hãy kiểm tra email.' },
           { status: 403 }
         );
       }
@@ -206,7 +206,7 @@ export async function POST(request: NextRequest) {
       if (!pin) {
         return NextResponse.json({
           requirePin: true,
-          message: 'Tài khoản của bạn yêu cầu mã PIN bảo mật để hoàn tất đăng nhập',
+          message: 'Nhập mã PIN để hoàn tất đăng nhập.',
         });
       }
 
@@ -215,7 +215,7 @@ export async function POST(request: NextRequest) {
 
       if (!pinAttempt.allowed) {
         return NextResponse.json(
-          { error: `Bạn đã nhập sai mã PIN quá nhiều lần. Vui lòng thử lại sau ${pinAttempt.retryAfterMinutes} phút.` },
+          { error: `Đã hết lượt nhập mã PIN. Hãy thử lại sau ${pinAttempt.retryAfterMinutes} phút.` },
           { status: 429 }
         );
       }
@@ -235,13 +235,13 @@ export async function POST(request: NextRequest) {
           });
 
           return NextResponse.json(
-            { error: 'Bạn đã nhập sai mã PIN quá 5 lần. Vui lòng thử lại sau 15 phút.' },
+            { error: 'Bạn đã nhập sai mã PIN 5 lần. Hãy thử lại sau 15 phút.' },
             { status: 429 }
           );
         }
 
         return NextResponse.json(
-          { error: `Mã PIN bảo mật không chính xác (còn ${pinAttempt.remaining} lần thử)` },
+          { error: `Mã PIN chưa đúng. Còn ${pinAttempt.remaining} lần thử.` },
           { status: 401 }
         );
       }
@@ -269,7 +269,7 @@ export async function POST(request: NextRequest) {
       .sign(getJwtSecret());
 
     const response = NextResponse.json({
-      message: 'Đăng nhập thành công',
+      message: 'Đã đăng nhập',
       user: {
         id: user._id,
         email: user.email,
@@ -328,6 +328,6 @@ export async function POST(request: NextRequest) {
       request,
       statusCode: 500,
     });
-    return NextResponse.json({ error: 'Đăng nhập không thành công' }, { status: 500 });
+    return NextResponse.json({ error: 'Chưa đăng nhập được. Hãy thử lại sau.' }, { status: 500 });
   }
 }

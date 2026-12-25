@@ -38,7 +38,15 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    const body: ProgressPayload = await req.json();
+    let body: ProgressPayload;
+    try {
+      body = (await req.json()) as ProgressPayload;
+    } catch {
+      return NextResponse.json({ success: false, error: 'Dữ liệu JSON không hợp lệ' }, { status: 400 });
+    }
+    if (!body || typeof body !== 'object') {
+      return NextResponse.json({ success: false, error: 'Dữ liệu yêu cầu không hợp lệ' }, { status: 400 });
+    }
     const { action, messageId, title, completed = 0, total = 0, status = 'uploading', errorMessage, details, author } = body;
 
     const safeTitle = (title || 'Chương truyện').trim();
@@ -111,6 +119,6 @@ export async function POST(req: NextRequest) {
       request: req,
       statusCode: 500,
     });
-    return NextResponse.json({ success: false, error: errorMsg }, { status: 200 });
+    return NextResponse.json({ success: false, error: 'Không thể gửi thông báo tiến độ' }, { status: 500 });
   }
 }

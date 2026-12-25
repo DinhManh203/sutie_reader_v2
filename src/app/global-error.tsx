@@ -41,9 +41,9 @@ export default function GlobalError({
               <line x1="12" x2="12.01" y1="16" y2="16" />
             </svg>
           </div>
-          <h1 className="text-xl font-bold mb-2">Đã xảy ra sự cố hệ thống</h1>
+          <h1 className="text-xl font-bold mb-2">Sutie Reader gặp sự cố</h1>
           <p className="text-neutral-400 text-sm mb-6">
-            Lỗi nghiêm trọng đã được báo trực tiếp về Telegram Bot của Quản trị viên.
+            Hãy tải lại trang. Nếu sự cố vẫn tiếp diễn, vui lòng thử lại sau.
           </p>
           <button
             onClick={() => reset()}

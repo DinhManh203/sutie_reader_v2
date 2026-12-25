@@ -32,7 +32,7 @@ function TabLoadingFallback() {
     return (
         <div className="min-h-[340px] flex flex-col items-center justify-center px-4 py-16 text-center text-muted-foreground">
             <Loader2 className="w-6 h-6 animate-spin mb-2.5 text-foreground/70" />
-            <p className="text-xs">Đang tải giao diện...</p>
+            <p className="text-xs">Đang tải trang quản trị…</p>
         </div>
     );
 }
@@ -69,9 +69,9 @@ interface AdminClientProps {
 }
 
 const TAB_PANEL_LABELS: Record<AdminTabKey, string> = {
-    posts: 'Nội dung mục Bài viết',
+    posts: 'Nội dung mục Truyện',
     shares: 'Nội dung mục Chia sẻ',
-    tags: 'Nội dung mục Thẻ Tag',
+    tags: 'Nội dung mục Thẻ',
     users: 'Nội dung mục Người dùng',
     donations: 'Nội dung mục Ủng hộ',
 };
@@ -174,6 +174,8 @@ export default function AdminClient({
         | null
     >(null);
     const [isDeletingTarget, setIsDeletingTarget] = useState(false);
+    const [resetPasswordTarget, setResetPasswordTarget] = useState<AdminUser | null>(null);
+    const [isSendingResetPassword, setIsSendingResetPassword] = useState(false);
     const [selectedSharePost, setSelectedSharePost] = useState<{ id: string; title: string } | null>(null);
     const [isShareDialogOpen, setIsShareDialogOpen] = useState(false);
 
@@ -263,11 +265,11 @@ export default function AdminClient({
                 setPosts(data);
                 lastFetchRef.current['posts'] = Date.now();
             } else {
-                notify.error('Không thể tải danh sách bài viết');
+                notify.error('Không thể tải danh sách truyện.');
             }
         } catch (error) {
             console.error('Error fetching posts:', error);
-            notify.error('Lỗi kết nối khi tải bài viết');
+            notify.error('Không thể tải truyện. Hãy kiểm tra kết nối.');
         } finally {
             setIsLoadingPosts(false);
         }
@@ -304,11 +306,11 @@ export default function AdminClient({
                 lastFetchRef.current['shares'] = Date.now();
             } else {
                 const err = await res.json().catch(() => ({}));
-                notify.error(err.error || 'Không thể tải danh sách chia sẻ');
+                notify.error(err.error || 'Không thể tải danh sách chia sẻ.');
             }
         } catch (error) {
             console.error('Error fetching shares:', error);
-            notify.error('Lỗi kết nối khi tải danh sách chia sẻ');
+            notify.error('Không thể tải danh sách chia sẻ. Hãy kiểm tra kết nối.');
         } finally {
             setIsSharesLoading(false);
         }
@@ -335,7 +337,7 @@ export default function AdminClient({
             notify.error(msg);
         } catch (error) {
             console.error('Error fetching users:', error);
-            const msg = 'Không thể tải danh sách người dùng do lỗi mạng.';
+            const msg = 'Không thể tải người dùng. Hãy kiểm tra kết nối.';
             setUsersLoadError(msg);
             notify.error(msg);
         } finally {
@@ -388,7 +390,7 @@ export default function AdminClient({
                 notify.error(msg);
             } catch (error) {
                 console.error('Error fetching donations:', error);
-                const msg = 'Lỗi kết nối khi tải dữ liệu ủng hộ.';
+                const msg = 'Không thể tải dữ liệu ủng hộ. Hãy kiểm tra kết nối.';
                 setDonationsLoadError(msg);
                 notify.error(msg);
             } finally {
@@ -453,11 +455,11 @@ export default function AdminClient({
                     }
                 } else if (!cancelled) {
                     const err = await res.json().catch(() => ({}));
-                    notify.error(err.error || 'Không thể tải danh sách chia sẻ');
+                    notify.error(err.error || 'Không thể tải danh sách chia sẻ.');
                 }
             } catch (error) {
                 console.error('Error fetching shares:', error);
-                if (!cancelled) notify.error('Lỗi kết nối khi tải danh sách chia sẻ');
+                if (!cancelled) notify.error('Không thể tải danh sách chia sẻ. Hãy kiểm tra kết nối.');
             } finally {
                 if (!cancelled) setIsSharesLoading(false);
             }
@@ -486,7 +488,7 @@ export default function AdminClient({
             } catch (error) {
                 console.error('Error fetching users:', error);
                 if (!cancelled) {
-                    const msg = 'Không thể tải danh sách người dùng do lỗi mạng.';
+                    const msg = 'Không thể tải người dùng. Hãy kiểm tra kết nối.';
                     setUsersLoadError(msg);
                     notify.error(msg);
                 }
@@ -539,7 +541,7 @@ export default function AdminClient({
             } catch (error) {
                 console.error('Error fetching donations:', error);
                 if (!cancelled) {
-                    const msg = 'Lỗi kết nối khi tải dữ liệu ủng hộ.';
+                    const msg = 'Không thể tải dữ liệu ủng hộ. Hãy kiểm tra kết nối.';
                     setDonationsLoadError(msg);
                     notify.error(msg);
                 }
@@ -703,10 +705,46 @@ export default function AdminClient({
         [user?.email]
     );
 
+    const handleResetPassword = useCallback(
+        (targetUser: AdminUser) => {
+            if (targetUser.email === user?.email) {
+                notify.warning('Không thể gửi đặt lại mật khẩu cho chính tài khoản của bạn.');
+                return;
+            }
+            if (targetUser.role !== 'admin' && !targetUser.isVerified) {
+                notify.warning('Tài khoản chưa xác thực email.');
+                return;
+            }
+            setResetPasswordTarget(targetUser);
+        },
+        [user?.email]
+    );
+
+    const handleConfirmResetPassword = useCallback(async () => {
+        if (!resetPasswordTarget) return;
+        setIsSendingResetPassword(true);
+        try {
+            const res = await fetch(`/api/admin/users/${resetPasswordTarget._id}/reset-password`, {
+                method: 'POST',
+            });
+            const data = await res.json().catch(() => ({}));
+            if (res.ok) {
+                notify.success(data.message || `Đã gửi email đặt lại mật khẩu đến ${resetPasswordTarget.email}.`);
+                setResetPasswordTarget(null);
+            } else {
+                notify.error(data.error || 'Chưa gửi được email đặt lại mật khẩu.');
+            }
+        } catch {
+            notify.error('Chưa kết nối được máy chủ. Hãy kiểm tra mạng.');
+        } finally {
+            setIsSendingResetPassword(false);
+        }
+    }, [resetPasswordTarget]);
+
     const handleChangeRole = useCallback(
         async (targetUser: AdminUser, newRole: 'guest' | 'user' | 'admin') => {
             if (targetUser.email === user?.email) {
-                notify.warning('Không thể thay đổi vai trò của chính mình.');
+                notify.warning('Bạn không thể tự đổi vai trò.');
                 return;
             }
             setUpdatingRoleId(targetUser._id);
@@ -720,13 +758,13 @@ export default function AdminClient({
                     setUsersList((prev) =>
                         prev.map((u) => (u._id === targetUser._id ? { ...u, role: newRole } : u))
                     );
-                    notify.success(`Cập nhật vai trò cho ${targetUser.email} thành công`);
+                    notify.success(`Đã đổi vai trò của ${targetUser.email}`);
                 } else {
                     const data = await res.json().catch(() => ({}));
-                    notify.error(data.error || 'Cập nhật vai trò thất bại');
+                    notify.error(data.error || 'Không thể đổi vai trò.');
                 }
             } catch {
-                notify.error('Lỗi kết nối khi cập nhật vai trò');
+                notify.error('Chưa đổi được vai trò. Hãy kiểm tra kết nối.');
             } finally {
                 setUpdatingRoleId(null);
             }
@@ -743,31 +781,31 @@ export default function AdminClient({
                 if (res.ok) {
                     setPosts((prev) => prev.filter((p) => p._id !== deleteTarget.id));
                     delete lastFetchRef.current['posts'];
-                    notify.success('Đã xóa bài viết');
+                    notify.success('Đã xóa truyện');
                     setDeleteTarget(null);
                 } else {
-                    notify.error('Xóa thất bại');
+                    notify.error('Không thể xóa truyện.');
                 }
             } else if (deleteTarget.type === 'user') {
                 const res = await fetch(`/api/admin/users/${deleteTarget.id}`, { method: 'DELETE' });
                 if (res.ok) {
                     setUsersList((prev) => prev.filter((u) => u._id !== deleteTarget.id));
                     delete lastFetchRef.current['users'];
-                    notify.success('Đã xóa người dùng');
+                    notify.success('Đã xóa tài khoản');
                     setDeleteTarget(null);
                 } else {
                     const data = await res.json().catch(() => ({}));
-                    notify.error(data.error || 'Xóa thất bại');
+                    notify.error(data.error || 'Không thể xóa tài khoản.');
                 }
             } else if (deleteTarget.type === 'tag') {
                 const res = await fetch(`/api/tags?tag=${encodeURIComponent(deleteTarget.id)}`, { method: 'DELETE' });
                 if (res.ok) {
                     await Promise.all([fetchPosts(true), fetchTags(true)]);
-                    notify.success(`Đã xóa tag #${deleteTarget.name}`);
+                    notify.success(`Đã xóa thẻ #${deleteTarget.name}`);
                     setDeleteTarget(null);
                 } else {
                     const data = await res.json().catch(() => ({}));
-                    notify.error(data.error || 'Xóa tag thất bại');
+                    notify.error(data.error || 'Không thể xóa thẻ.');
                 }
             } else if (deleteTarget.type === 'donations') {
                 const res = await fetch('/api/admin/donations', {
@@ -789,12 +827,12 @@ export default function AdminClient({
                     setDeleteTarget(null);
                 } else {
                     const data = await res.json().catch(() => ({}));
-                    notify.error(data.error || 'Xóa giao dịch thất bại');
+                    notify.error(data.error || 'Không thể xóa giao dịch.');
                 }
             }
         } catch (error) {
             console.error('Error deleting target:', error);
-            notify.error('Đã xảy ra lỗi mạng');
+            notify.error('Không thể kết nối. Hãy thử lại.');
         } finally {
             setIsDeletingTarget(false);
         }
@@ -818,15 +856,15 @@ export default function AdminClient({
             });
             if (res.ok) {
                 await Promise.all([fetchPosts(true), fetchTags(true)]);
-                notify.success(`Đã đổi tag #${editingTag.oldName} → #${editingTag.newName.trim()}`);
+                notify.success(`Đã đổi thẻ #${editingTag.oldName} thành #${editingTag.newName.trim()}`);
                 setEditingTag(null);
             } else {
                 const data = await res.json().catch(() => ({}));
-                notify.error(data.error || 'Cập nhật tag thất bại');
+                notify.error(data.error || 'Không thể đổi tên thẻ.');
             }
         } catch (error) {
             console.error('Error updating tag:', error);
-            notify.error('Đã xảy ra lỗi mạng');
+            notify.error('Không thể kết nối. Hãy thử lại.');
         } finally {
             setIsUpdatingTag(false);
         }
@@ -847,14 +885,14 @@ export default function AdminClient({
                 if (res.ok) {
                     setNewTagName('');
                     await fetchTags(true);
-                    notify.success(`Đã tạo tag #${tagValue.toLowerCase()}`);
+                    notify.success(`Đã tạo thẻ #${tagValue.toLowerCase()}`);
                 } else {
                     const data = await res.json().catch(() => ({}));
-                    notify.error(data.error || 'Tạo tag thất bại');
+                    notify.error(data.error || 'Không thể tạo thẻ.');
                 }
             } catch (error) {
                 console.error('Error creating tag:', error);
-                notify.error('Đã xảy ra lỗi mạng');
+                notify.error('Không thể kết nối. Hãy thử lại.');
             } finally {
                 setIsCreatingTag(false);
             }
@@ -988,7 +1026,9 @@ export default function AdminClient({
                                         isUsersLoading={isUsersLoading}
                                         usersLoadError={usersLoadError}
                                         updatingRoleId={updatingRoleId}
+                                        resettingPasswordId={isSendingResetPassword ? (resetPasswordTarget?._id ?? null) : null}
                                         onChangeRole={handleChangeRole}
+                                        onResetPassword={handleResetPassword}
                                         onDeleteUser={handleDeleteUser}
                                         deletedAccounts={deletedAccounts}
                                         isDeletedAccountsLoading={isDeletedAccountsLoading}
@@ -1055,23 +1095,38 @@ export default function AdminClient({
                     isLoading={isDeletingTarget}
                     title={
                         deleteTarget.type === 'user'
-                            ? 'Xóa người dùng?'
+                            ? 'Xóa tài khoản?'
                             : deleteTarget.type === 'post'
-                                ? 'Xóa bài viết?'
+                                ? 'Xóa truyện?'
                                 : deleteTarget.type === 'donations'
                                     ? 'Xóa giao dịch ủng hộ?'
-                                    : 'Xóa thẻ tag?'
+                                    : 'Xóa thẻ?'
                     }
                     description={
                         deleteTarget.type === 'user'
-                            ? `Bạn có chắc chắn muốn xóa người dùng "${deleteTarget.email}"? Hành động này không thể hoàn tác.`
+                            ? `Xóa tài khoản ${deleteTarget.email} và các dấu trang đã lưu? Bạn không thể hoàn tác thao tác này.`
                             : deleteTarget.type === 'post'
-                                ? `Bạn có chắc chắn muốn xóa bài viết "${deleteTarget.title}"? Hành động này không thể hoàn tác.`
+                                ? `Xóa truyện “${deleteTarget.title}”? Bạn không thể hoàn tác thao tác này.`
                                 : deleteTarget.type === 'donations'
-                                    ? `Bạn có chắc chắn muốn xóa ${deleteTarget.label} (tổng ${formatVnd(deleteTarget.totalAmount)})? Liên kết trên hóa đơn sẽ được gỡ nhưng trạng thái đã thanh toán vẫn giữ nguyên. Hành động này không thể hoàn tác.`
-                                    : `Bạn có chắc muốn xóa thẻ tag "#${deleteTarget.name}" khỏi toàn bộ ${tagCounts[deleteTarget.name] || 0} bài viết? Hành động này không thể hoàn tác.`
+                                    ? `Xóa ${deleteTarget.label} với tổng số tiền ${formatVnd(deleteTarget.totalAmount)}? Hóa đơn sẽ mất liên kết với giao dịch nhưng vẫn giữ trạng thái đã thanh toán. Bạn không thể hoàn tác thao tác này.`
+                                    : `Xóa thẻ #${deleteTarget.name} và gỡ thẻ khỏi ${tagCounts[deleteTarget.name] || 0} truyện? Bạn không thể hoàn tác thao tác này.`
                     }
-                    confirmLabel={isDeletingTarget ? 'Đang xóa...' : 'Xóa'}
+                    confirmLabel={isDeletingTarget ? 'Đang xóa…' : 'Xóa'}
+                />
+            )}
+            {resetPasswordTarget && (
+                <DeleteConfirmDialog
+                    open={!!resetPasswordTarget}
+                    onOpenChange={(open) => {
+                        if (!open && !isSendingResetPassword) setResetPasswordTarget(null);
+                    }}
+                    onConfirm={handleConfirmResetPassword}
+                    isLoading={isSendingResetPassword}
+                    icon="key"
+                    confirmVariant="default"
+                    title="Gửi email đặt lại mật khẩu?"
+                    description={`Gửi liên kết đặt lại mật khẩu (hiệu lực 30 phút, chỉ dùng một lần) kèm trang giới thiệu https://project-su.vercel.app/ đến ${resetPasswordTarget.email}?`}
+                    confirmLabel={isSendingResetPassword ? 'Đang gửi…' : 'Gửi email'}
                 />
             )}
             {selectedSharePost && isShareDialogOpen && (

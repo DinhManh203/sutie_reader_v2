@@ -37,7 +37,7 @@ export default function ErrorBoundary({
   }, [error]);
 
   return (
-    <div className="min-h-[70vh] flex flex-col items-center justify-center p-6 text-center">
+    <main id="main-content" className="min-h-[70vh] flex flex-col items-center justify-center p-6 text-center">
       <motion.div
         initial={{ opacity: 0, scale: 0.88, y: 6 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -56,9 +56,9 @@ export default function ErrorBoundary({
         transition={{ duration: 0.24, delay: 0.05, ease: APPLE_EASE }}
         className="flex flex-col items-center"
       >
-        <h2 className="text-2xl font-bold tracking-tight mb-2">Đã xảy ra lỗi không mong muốn</h2>
+        <h2 className="text-2xl font-bold tracking-tight mb-2">Không thể hiển thị trang</h2>
         <p className="text-muted-foreground text-sm max-w-md mb-6 leading-relaxed">
-          Hệ thống đã tự động ghi nhận và gửi báo cáo chi tiết đến Quản trị viên qua Telegram Bot để xử lý ngay lập tức.
+          Hãy thử lại. Nếu vẫn gặp lỗi, bạn có thể về trang chủ và mở lại trang này.
         </p>
       </motion.div>
       <motion.div
@@ -84,6 +84,6 @@ export default function ErrorBoundary({
           </Link>
         </motion.div>
       </motion.div>
-    </div>
+    </main>
   );
 }
