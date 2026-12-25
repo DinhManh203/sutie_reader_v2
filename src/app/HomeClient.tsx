@@ -577,7 +577,7 @@ function HomeContent({ initialPosts = [], initialTags = [] }: HomeContentProps) 
                 <h2 className="text-xs font-bold uppercase tracking-wider text-foreground">Đang đọc dở</h2>
               </motion.div>
 
-              <div className="flex gap-4 overflow-x-auto pb-2 no-scrollbar">
+              <div className="flex gap-4 overflow-x-auto -mt-1 pt-1 pb-2 no-scrollbar">
                 <AnimatePresence initial={false}>
                 {bookmarks.map((bm, index) => {
                   const progress = bm.totalPages > 1 ? ((bm.currentPage) / (bm.totalPages - 1)) * 100 : 100;
@@ -591,7 +591,7 @@ function HomeContent({ initialPosts = [], initialTags = [] }: HomeContentProps) 
                       whileHover={{ y: -3 }}
                       whileTap={{ scale: 0.985 }}
                       transition={{ duration: 0.24, delay: Math.min(index, 6) * 0.03, ease: APPLE_EASE }}
-                      className="group relative flex-shrink-0 w-[240px] sm:w-[280px] bg-card border border-border rounded-[8px] overflow-hidden hover:border-primary/50 transition-[border-color,box-shadow] shadow-sm"
+                      className="group relative flex-shrink-0 w-[240px] sm:w-[280px] xl:w-[calc((100%-3rem)/4)] bg-card border border-border rounded-[8px] overflow-hidden hover:border-primary/50 transition-[border-color,box-shadow] shadow-sm"
                     >
                       <motion.button
                         type="button"
