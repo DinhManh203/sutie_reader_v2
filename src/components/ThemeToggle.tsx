@@ -4,7 +4,7 @@
 // Mask transition / マスクトランジション
 // Day scene -> night scene -> day scene.
 // The next scene is drawn on top of the current one, clipped to a shape expanding from the button (Sun/Moon).
-// Easing: cubic-bezier(0.65, 0, 0.35, 1) (cubic ease-in-out from #017 spec).
+// Easing: ease-in-out, đọc chú thích ở THEME_REVEAL.
 
 import { useTheme } from 'next-themes';
 import { Button } from '@/components/ui/button';
@@ -12,6 +12,12 @@ import { AnimatedSun, AnimatedMoon } from '@/components/animate-ui/icons/Animate
 import { useSyncExternalStore, useCallback } from 'react';
 import { flushSync } from 'react-dom';
 import { cn } from '@/lib/utils';
+
+/**
+ * Vòng tròn mở đều hai đầu. KHÔNG dùng đường cong bung nhanh kiểu expo-out (0.16, 1, 0.3, 1) với thời lượng ngắn:
+ * trên màn hình điện thoại nó phủ hơn nửa màn hình chỉ sau 2 khung hình, mắt thấy như nhảy màu.
+ */
+const THEME_REVEAL = { duration: 400, easing: 'cubic-bezier(0.45, 0, 0.55, 1)' } as const;
 
 export function ThemeToggle({
   className,
@@ -66,22 +72,24 @@ export function ThemeToggle({
           '*,*::before,*::after{transition:none!important;animation-play-state:running}'
         )
       );
-      document.head.appendChild(killTransitions);
 
       // Chuyển đổi trạng thái với View Transitions API.
       // QUAN TRỌNG: next-themes chỉ áp class trong useEffect (trễ 1 nhịp), nên phải
       // flushSync + gán class đồng bộ để snapshot "new" chụp đúng theme mới ngay lập tức.
+      // Thứ tự bên dưới cũng quan trọng: render React trước, rồi mới tắt transition và đổi class cùng lúc,
+      // để cả trang chỉ phải tính lại style một lần (trước đây 2-3 lần, bấm xong khựng lại trên điện thoại).
       const transition = (document as unknown as {
         startViewTransition: (cb: () => void) => {
           ready: Promise<void>;
           finished: Promise<void>;
         };
       }).startViewTransition(() => {
+        flushSync(() => setTheme(nextTheme));
+        document.head.appendChild(killTransitions);
         const root = document.documentElement;
         root.classList.remove('light', 'dark');
         root.classList.add(nextTheme);
         root.style.colorScheme = nextTheme;
-        flushSync(() => setTheme(nextTheme));
       });
 
       const cleanup = () => killTransitions.remove();
@@ -97,8 +105,7 @@ export function ThemeToggle({
             ],
           },
           {
-            duration: 260,
-            easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
+            ...THEME_REVEAL,
             pseudoElement: '::view-transition-new(root)',
           }
         );

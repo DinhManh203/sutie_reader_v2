@@ -8,7 +8,7 @@ Tài liệu đặc tả hệ thống thiết kế thực tế đang triển khai
 
 - **Quản lý theme**: `src/providers/ThemeProvider.tsx` bọc `<ThemeProvider attribute="class" defaultTheme="dark">`. `<html>` gắn `suppressHydrationWarning`.
 - **Tailwind CSS v4**: `src/app/globals.css` khai báo `@custom-variant dark (&:is(.dark *));` và ánh xạ biến qua `@theme inline`.
-- **Hiệu ứng chuyển theme**: `src/components/ThemeToggle.tsx` dùng View Transitions API (`::view-transition-new(root)`) phóng tròn từ tâm nút Sun/Moon (260ms, `cubic-bezier(0.16, 1, 0.3, 1)`), đồng bộ DOM class qua `flushSync` và tự động tắt hiệu ứng khi `prefers-reduced-motion: reduce`.
+- **Hiệu ứng chuyển theme**: `src/components/ThemeToggle.tsx` dùng View Transitions API (`::view-transition-new(root)`) phóng tròn từ tâm nút Sun/Moon (400ms, `cubic-bezier(0.45, 0, 0.55, 1)`; không dùng đường cong bung nhanh, trên điện thoại sẽ thấy như nhảy màu), đồng bộ DOM class qua `flushSync` và tự động tắt hiệu ứng khi `prefers-reduced-motion: reduce`.
 
 ### Bảng Token Màu Thực Tế (`src/app/globals.css`)
 
