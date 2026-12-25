@@ -48,7 +48,7 @@ MONGODB_TEST_URI=mongodb://127.0.0.1:27017/sutie_test REDIS_TEST_URL=redis://127
 > [!CAUTION]
 > **CẢNH BÁO DỮ LIỆU**: Nếu không thiết lập `MONGODB_TEST_URI`, toàn bộ các bài test tích hợp sẽ tự động `skip`. Khi chạy, mỗi file test sẽ tạo database theo hậu tố riêng (ví dụ `<tên>_p0fixes`, `<tên>_p1fixes`, `<tên>_donate`, `_adminperf`, `_lazy`, `_phaseb`, `_secdec`) và **DROP DATABASE** sau khi chạy xong. **Tuyệt đối không** truyền URI của database Production/Staging.
 
-### Danh sách 9 bộ kiểm thử tích hợp (`tests/integration/*.test.ts`)
+### Danh sách 10 bộ kiểm thử tích hợp (`tests/integration/*.test.ts`)
 
 | Tệp kiểm thử | Nội dung xác minh chính |
 | :--- | :--- |
@@ -57,6 +57,7 @@ MONGODB_TEST_URI=mongodb://127.0.0.1:27017/sutie_test REDIS_TEST_URL=redis://127
 | `admin-perf.test.ts` | Cache RAM thumbnail `thumb:<id>`, gộp request song song, vẫn kiểm quyền `guest` (RBAC/IDOR), `getInitialAdminData` SSR. |
 | `donate-security.test.ts` | Quy trình tạo hóa đơn `POST /api/donate/invoices`, xác thực webhook SePay HMAC-SHA256, chống replay, chống brute-force chữ ký, đối soát idempotent & trạng thái chuyển thiếu. |
 | `lazy-chapters.test.ts` | Tải ảnh lười theo chương (`GET /api/posts/[id]/chapters/[chapterNumber]`) và `GET /api/posts/[id]?lite=1`. |
+| `password-reset-status.test.ts` | Trạng thái đổi mật khẩu sau khi quản trị viên gửi email: `none` → `pending` → `expired` → `completed`, không lộ hash token. |
 | `phase-b.test.ts` | Tra ảnh theo multikey index `imageIds`, bookmark gọn, thu hồi token bền vững trên MongoDB, cập nhật tag bằng `updateMany`, xóa session cache theo từng user qua Redis index. |
 | `security-audit-dec.test.ts` | Các bản vá bảo mật đợt 2026-12: giới hạn & sanitize endpoint `/api/telegram/log`, xử lý JSON body lỗi ở route auth. |
 | `security-routes.test.ts` | Kiểm thử trực tiếp toàn bộ route handler nhạy cảm (auth, upload token, image route, admin users/posts) với Drive/Worker giả lập. |

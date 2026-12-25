@@ -7,11 +7,12 @@ import { hashPasswordResetToken } from '@/lib/passwordReset';
 import { getClientIp } from '@/lib/clientIp';
 import { consumeAttempt, resetAttempts } from '@/lib/rateLimit';
 import { clearUserCache } from '@/lib/server-auth';
+import { invalidateApiCache } from '@/lib/api-cache';
 import { logApiAction, logApiError } from '@/lib/telegramLogger';
 
 const CONFIRM_RESET_LIMIT = { max: 10, lockMs: 15 * 60 * 1000 };
 const INVALID_TOKEN_MESSAGE =
-  'Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn. Vui lòng liên hệ quản trị viên để nhận liên kết mới.';
+  'Liên kết này không còn dùng được. Hãy mở email mới nhất hoặc liên hệ quản trị viên để nhận liên kết mới.';
 
 export async function POST(request: NextRequest) {
   try {
@@ -28,10 +29,10 @@ export async function POST(request: NextRequest) {
     try {
       body = await request.json();
     } catch {
-      return NextResponse.json({ error: 'Dữ liệu JSON không hợp lệ' }, { status: 400 });
+      return NextResponse.json({ error: 'Không đọc được yêu cầu. Hãy tải lại trang và thử lại.' }, { status: 400 });
     }
     if (!body || typeof body !== 'object' || Array.isArray(body)) {
-      return NextResponse.json({ error: 'Dữ liệu JSON không hợp lệ' }, { status: 400 });
+      return NextResponse.json({ error: 'Không đọc được yêu cầu. Hãy tải lại trang và thử lại.' }, { status: 400 });
     }
 
     const parsed = resetPasswordSchema.safeParse(body);
@@ -81,6 +82,7 @@ export async function POST(request: NextRequest) {
         $set: {
           password: hashedPassword,
           passwordChangedAt: changedAt,
+          passwordResetCompletedAt: changedAt,
         },
         $unset: {
           passwordResetTokenHash: 1,
@@ -98,6 +100,7 @@ export async function POST(request: NextRequest) {
     await Promise.all([
       clearUserCache(userId),
       resetAttempts(`pwd-acct:${normalizedEmail}`),
+      invalidateApiCache('admin:users'),
     ]);
 
     void logApiAction({
@@ -118,7 +121,7 @@ export async function POST(request: NextRequest) {
     });
 
     return NextResponse.json({
-      message: 'Đã đặt lại mật khẩu thành công. Bạn có thể đăng nhập bằng mật khẩu mới.',
+      message: 'Đã đặt lại mật khẩu. Hãy đăng nhập lại bằng mật khẩu mới.',
     });
   } catch (error) {
     console.error('Lỗi đặt lại mật khẩu:', error);
@@ -129,7 +132,7 @@ export async function POST(request: NextRequest) {
       statusCode: 500,
     });
     return NextResponse.json(
-      { error: 'Không thể đặt lại mật khẩu. Hãy thử lại sau.' },
+      { error: 'Chưa lưu được mật khẩu mới. Hãy thử lại sau.' },
       { status: 500 }
     );
   }

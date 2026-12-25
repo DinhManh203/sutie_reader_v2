@@ -1,4 +1,5 @@
 'use client';
+import type { ReactNode } from 'react';
 import { motion } from 'motion/react';
 import { AlertTriangle, KeyRound } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -19,7 +20,7 @@ interface DeleteConfirmDialogProps {
   onConfirm: () => void;
   isLoading?: boolean;
   title?: string;
-  description: string;
+  description: ReactNode;
   confirmLabel?: string;
   cancelLabel?: string;
   confirmVariant?: 'destructive' | 'default';

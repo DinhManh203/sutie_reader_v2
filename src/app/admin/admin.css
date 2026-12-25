@@ -283,7 +283,7 @@
     gap: 0.625rem;
   }
 
-  @container users (width >= 60rem) {
+  @container users (width >= 68rem) {
     .admin-users-table {
       display: block;
     }

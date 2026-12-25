@@ -49,7 +49,11 @@ export default function ResetPasswordClient({
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState<{
+    target: 'password' | 'confirmPassword' | 'form';
+    message: string;
+    showContact?: boolean;
+  } | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
 
@@ -57,22 +61,28 @@ export default function ResetPasswordClient({
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setError('');
+    setError(null);
 
-    if (!password) {
-      setError('Vui lòng nhập mật khẩu mới.');
-      return;
-    }
-    if (password.length < 6) {
-      setError('Mật khẩu cần ít nhất 6 ký tự.');
-      return;
-    }
-    if (password.length > 72) {
-      setError('Mật khẩu tối đa 72 ký tự.');
+    if (!password || password.length < 6 || password.length > 72) {
+      setError({
+        target: 'password',
+        message: !password
+          ? 'Nhập mật khẩu mới.'
+          : password.length < 6
+            ? 'Mật khẩu cần ít nhất 6 ký tự.'
+            : 'Mật khẩu không được dài quá 72 ký tự.',
+      });
+      event.currentTarget.querySelector<HTMLInputElement>('#reset-new-password')?.focus();
       return;
     }
     if (password !== confirmPassword) {
-      setError('Mật khẩu xác nhận chưa khớp.');
+      setError({
+        target: 'confirmPassword',
+        message: confirmPassword
+          ? 'Hai mật khẩu chưa khớp. Hãy nhập lại mật khẩu mới.'
+          : 'Nhập lại mật khẩu mới để xác nhận.',
+      });
+      event.currentTarget.querySelector<HTMLInputElement>('#reset-confirm-password')?.focus();
       return;
     }
 
@@ -85,14 +95,21 @@ export default function ResetPasswordClient({
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(data.error || 'Không thể đặt lại mật khẩu. Hãy thử lại.');
+        setError({
+          target: 'form',
+          message: data.error || 'Chưa lưu được mật khẩu mới. Hãy thử lại.',
+          showContact: res.status === 400,
+        });
         return;
       }
       setIsSuccess(true);
       setPassword('');
       setConfirmPassword('');
     } catch {
-      setError('Chưa kết nối được máy chủ. Hãy kiểm tra mạng và thử lại.');
+      setError({
+        target: 'form',
+        message: 'Chưa kết nối được với máy chủ. Hãy kiểm tra kết nối mạng và thử lại.',
+      });
     } finally {
       setIsSubmitting(false);
     }
@@ -116,11 +133,11 @@ export default function ResetPasswordClient({
             </div>
             <div className="space-y-2">
               <h1 className="text-xl sm:text-2xl font-bold text-foreground text-balance">
-                Liên kết không hợp lệ hoặc đã hết hạn
+                Không thể dùng liên kết này
               </h1>
               <p className="text-sm text-muted-foreground leading-relaxed">
-                Liên kết đặt lại mật khẩu chỉ có hiệu lực trong 30 phút và dùng được một lần.
-                Vui lòng liên hệ quản trị viên để nhận liên kết mới.
+                Liên kết đặt lại mật khẩu chỉ dùng được một lần và hết hạn sau 30 phút.
+                Hãy mở email mới nhất hoặc liên hệ quản trị viên để nhận liên kết mới.
               </p>
             </div>
             <div className="flex flex-col sm:flex-row gap-2.5 justify-center pt-1">
@@ -145,11 +162,10 @@ export default function ResetPasswordClient({
             </div>
             <div className="space-y-2">
               <h1 className="text-xl sm:text-2xl font-bold text-foreground">
-                Đã cập nhật mật khẩu mới
+                Đã đặt lại mật khẩu
               </h1>
               <p className="text-sm text-muted-foreground leading-relaxed">
-                Các phiên đăng nhập cũ đã được đăng xuất để bảo vệ tài khoản của bạn.
-                Bạn có thể đăng nhập lại ngay bằng mật khẩu mới.
+                Các phiên đăng nhập cũ đã kết thúc. Hãy đăng nhập lại bằng mật khẩu mới.
               </p>
             </div>
             <div className="flex flex-col gap-2.5 pt-1">
@@ -159,18 +175,6 @@ export default function ResetPasswordClient({
               >
                 Về trang chủ để đăng nhập
               </Link>
-              <a
-                href={INTRO_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={cn(
-                  buttonVariants({ variant: 'outline' }),
-                  'w-full rounded-[10px] gap-1.5'
-                )}
-              >
-                <span>Khám phá Sutie Reader</span>
-                <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-              </a>
             </div>
           </div>
         ) : (
@@ -183,21 +187,11 @@ export default function ResetPasswordClient({
                 Đặt lại mật khẩu
               </h1>
               <p className="text-sm text-muted-foreground leading-relaxed">
-                Nhập mật khẩu mới cho tài khoản Sutie Reader của bạn (6–72 ký tự).
+                Sau khi lưu, bạn cần đăng nhập lại trên các thiết bị của mình.
               </p>
             </div>
 
-            {error && (
-              <p
-                role="alert"
-                aria-live="assertive"
-                className="rounded-[10px] border border-destructive/25 bg-destructive/10 px-3 py-2 text-sm font-medium text-red-600 dark:text-red-400 text-center"
-              >
-                {error}
-              </p>
-            )}
-
-            <form onSubmit={handleSubmit} noValidate autoComplete="off" className="space-y-4">
+            <form onSubmit={handleSubmit} noValidate autoComplete="off" className="space-y-5">
               <div className="space-y-1.5">
                 <label
                   htmlFor="reset-new-password"
@@ -215,14 +209,16 @@ export default function ResetPasswordClient({
                     name="password"
                     type={showPassword ? 'text' : 'password'}
                     autoComplete="new-password"
-                    placeholder="Ít nhất 6 ký tự"
+                    placeholder="Nhập mật khẩu mới"
+                    aria-invalid={error?.target === 'password'}
+                    aria-describedby={error?.target === 'password' ? 'reset-password-error' : 'reset-password-hint'}
                     value={password}
                     onChange={(e) => {
                       setPassword(e.target.value);
-                      if (error) setError('');
+                      if (error) setError(null);
                     }}
                     disabled={isSubmitting}
-                    className="pl-10 pr-10 bg-background/80"
+                    className="h-11 pl-10 pr-10 bg-background/80"
                     required
                   />
                   {password.length > 0 && (
@@ -242,9 +238,19 @@ export default function ResetPasswordClient({
                   )}
                 </div>
 
-                {password.length > 0 && (
-                  <div className="space-y-1 pt-1">
-                    <div className="flex gap-1.5 h-1.5">
+                {error?.target === 'password' ? (
+                  <p id="reset-password-error" role="alert" className="text-xs text-destructive">
+                    {error.message}
+                  </p>
+                ) : (
+                  <p id="reset-password-hint" className="text-xs text-muted-foreground">
+                    Dùng từ 6 đến 72 ký tự.
+                  </p>
+                )}
+
+                {password.length >= 6 && password.length <= 72 && (
+                  <div className="flex items-center gap-3 pt-1">
+                    <div aria-hidden="true" className="flex flex-1 gap-1.5 h-1.5">
                       {[1, 2, 3, 4].map((level) => (
                         <div
                           key={level}
@@ -259,8 +265,8 @@ export default function ResetPasswordClient({
                         </div>
                       ))}
                     </div>
-                    <p className="text-[11px] font-medium text-right text-muted-foreground">
-                      {STRENGTH_LABELS[strength]}
+                    <p className="text-xs font-medium text-muted-foreground">
+                      Mật khẩu {STRENGTH_LABELS[strength].toLowerCase()}
                     </p>
                   </div>
                 )}
@@ -284,13 +290,15 @@ export default function ResetPasswordClient({
                     type={showConfirmPassword ? 'text' : 'password'}
                     autoComplete="new-password"
                     placeholder="Nhập lại mật khẩu mới"
+                    aria-invalid={error?.target === 'confirmPassword'}
+                    aria-describedby={error?.target === 'confirmPassword' ? 'reset-confirm-error' : undefined}
                     value={confirmPassword}
                     onChange={(e) => {
                       setConfirmPassword(e.target.value);
-                      if (error) setError('');
+                      if (error && error.target !== 'password') setError(null);
                     }}
                     disabled={isSubmitting}
-                    className="pl-10 pr-10 bg-background/80"
+                    className="h-11 pl-10 pr-10 bg-background/80"
                     required
                   />
                   {confirmPassword.length > 0 && (
@@ -298,7 +306,7 @@ export default function ResetPasswordClient({
                       type="button"
                       onClick={() => setShowConfirmPassword((prev) => !prev)}
                       aria-label={
-                        showConfirmPassword ? 'Ẩn xác nhận mật khẩu' : 'Hiện xác nhận mật khẩu'
+                        showConfirmPassword ? 'Ẩn mật khẩu đã nhập lại' : 'Hiện mật khẩu đã nhập lại'
                       }
                       aria-pressed={showConfirmPassword}
                       className="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-[8px] text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors"
@@ -311,7 +319,23 @@ export default function ResetPasswordClient({
                     </button>
                   )}
                 </div>
+                {error?.target === 'confirmPassword' && (
+                  <p id="reset-confirm-error" role="alert" className="text-xs text-destructive">
+                    {error.message}
+                  </p>
+                )}
               </div>
+
+              {error?.target === 'form' && (
+                <div role="alert" className="space-y-2 rounded-[10px] border border-destructive/25 bg-destructive/10 px-3 py-2 text-sm">
+                  <p className="text-destructive">{error.message}</p>
+                  {error.showContact && (
+                    <Link href="/contact" className="inline-block font-medium underline underline-offset-4">
+                      Liên hệ quản trị viên
+                    </Link>
+                  )}
+                </div>
+              )}
 
               <Button
                 type="submit"
@@ -321,25 +345,27 @@ export default function ResetPasswordClient({
                 {isSubmitting ? (
                   <>
                     <Loader2 className="h-4 w-4 mr-2 animate-spin" aria-hidden="true" />
-                    Đang cập nhật…
+                    Đang lưu mật khẩu…
                   </>
                 ) : (
                   'Lưu mật khẩu mới'
                 )}
               </Button>
             </form>
-
-            <div className="border-t border-border/60 pt-4 text-center text-xs text-muted-foreground">
-              <span>Trang chủ Sutie Reader: </span>
-              <a
-                href={INTRO_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-medium text-foreground underline underline-offset-4 hover:opacity-80"
-              >
-                {INTRO_URL}
-              </a>
-            </div>
+          </div>
+        )}
+        {isValid && (
+          <div className="mt-5 border-t border-border/60 pt-4 text-center">
+            <a
+              href={INTRO_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-6 items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground"
+            >
+              Trang chủ Sutie Reader
+              <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+              <span className="sr-only">(mở trong thẻ mới)</span>
+            </a>
           </div>
         )}
       </motion.div>

@@ -107,7 +107,7 @@ Tài liệu chi tiết toàn bộ **32 API Route Handlers** (`src/app/api/**/rou
 ### 2.1. `GET /api/admin/users`
 - **Source:** [`src/app/api/admin/users/route.ts`](../src/app/api/admin/users/route.ts)
 - **Cache:** RAM/Redis key `admin:users` (TTL 30s, header `X-Sutie-Cache: HIT|MISS`).
-- **Response & Status Codes:** `200` danh sách user (`-password -verificationCode`, sort `createdAt: -1`), đồng thời chạy nền dọn tài khoản chưa xác thực quá hạn 24h qua `after()`; `403`, `500`.
+- **Response & Status Codes:** `200` danh sách user (`-password -verificationCode`, sort `createdAt: -1`), mỗi user kèm `passwordReset: { status, sentAt, expiresAt, completedAt, changedAt }` với `status` = `none` (chưa gửi liên kết) / `pending` (chưa đổi, còn hạn) / `expired` (chưa đổi, hết hạn) / `completed` (đã đổi); không bao giờ trả hash token. Đồng thời chạy nền dọn tài khoản chưa xác thực quá hạn 24h qua `after()`; `403`, `500`.
 
 ### 2.2. `PATCH /api/admin/users/[id]` & `DELETE /api/admin/users/[id]`
 - **Source:** [`src/app/api/admin/users/[id]/route.ts`](../src/app/api/admin/users/%5Bid%5D/route.ts)

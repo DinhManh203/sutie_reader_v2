@@ -60,43 +60,42 @@ export const sendPasswordResetEmail = async ({
         const mailOptions = {
             from: process.env.EMAIL_USER,
             to: email,
-            subject: 'Đặt lại mật khẩu tài khoản Sutie Reader',
-            text: [
-                `Xin chào ${displayName},`,
-                '',
-                'Quản trị viên đã gửi yêu cầu đặt lại mật khẩu cho tài khoản Sutie Reader của bạn.',
-                `Mở liên kết dưới đây để nhập mật khẩu mới (hiệu lực ${expiresMinutes} phút, chỉ dùng một lần):`,
-                resetUrl,
-                '',
-                `Trang chủ giới thiệu Sutie Reader: ${introUrl}`,
-                '',
-                'Đừng chia sẻ liên kết này với bất kỳ ai. Nếu bạn không yêu cầu đặt lại mật khẩu, hãy bỏ qua email này.',
-            ].join('\n'),
+      subject: 'Đặt lại mật khẩu Sutie Reader',
+      text: [
+        `Xin chào ${displayName},`,
+        '',
+        'Quản trị viên đã gửi cho bạn liên kết đặt lại mật khẩu Sutie Reader.',
+        `Liên kết chỉ dùng được một lần và hết hạn sau ${expiresMinutes} phút.`,
+        '',
+        'Mở liên kết sau để đặt mật khẩu mới.',
+        resetUrl,
+        '',
+        'Đừng chia sẻ liên kết này với bất kỳ ai. Nếu bạn không yêu cầu đặt lại mật khẩu, hãy bỏ qua email này. Mật khẩu hiện tại của bạn vẫn giữ nguyên.',
+        '',
+        `Trang chủ Sutie Reader · ${introUrl}`,
+      ].join('\n'),
             html: `
         <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 28px 24px; border: 1px solid #e5e5e5; border-radius: 12px; background-color: #ffffff; color: #171717;">
           <h2 style="margin: 0 0 12px; font-size: 22px; font-weight: 700; color: #171717; text-align: center;">Đặt lại mật khẩu Sutie Reader</h2>
-          <p style="margin: 0 0 14px; font-size: 15px; line-height: 1.6; color: #404040;">Xin chào <strong>${safeName}</strong>,</p>
+          <p style="margin: 0 0 14px; font-size: 15px; line-height: 1.6; color: #404040; overflow-wrap: anywhere;">Xin chào <strong>${safeName}</strong>,</p>
           <p style="margin: 0 0 20px; font-size: 15px; line-height: 1.6; color: #404040;">
-            Quản trị viên đã gửi cho bạn liên kết để thiết lập mật khẩu mới cho tài khoản <strong>Sutie Reader</strong>. Liên kết có hiệu lực trong <strong>${expiresMinutes} phút</strong> và chỉ dùng được một lần.
+            Quản trị viên đã gửi cho bạn liên kết đặt lại mật khẩu Sutie Reader.
+            Liên kết chỉ dùng được một lần và hết hạn sau <strong>${expiresMinutes} phút</strong>.
           </p>
           <div style="text-align: center; margin: 24px 0;">
             <a href="${safeResetUrl}" style="display: inline-block; background-color: #171717; color: #ffffff; text-decoration: none; font-size: 15px; font-weight: 600; padding: 12px 28px; border-radius: 10px;">
               Đặt lại mật khẩu
             </a>
           </div>
-          <p style="margin: 0 0 16px; font-size: 13px; line-height: 1.6; color: #525252; word-break: break-all;">
-            Nếu nút không hoạt động, hãy sao chép và mở liên kết này:<br />
-            <a href="${safeResetUrl}" style="color: #171717; text-decoration: underline;">${safeResetUrl}</a>
+          <p style="margin: 0 0 18px; font-size: 14px; line-height: 1.6; color: #404040;">
+            Đừng chia sẻ liên kết này với bất kỳ ai. Nếu bạn không yêu cầu đặt lại mật khẩu, hãy bỏ qua email này. Mật khẩu hiện tại của bạn vẫn giữ nguyên.
           </p>
-          <div style="margin: 22px 0 0; padding: 14px 16px; background-color: #f5f5f5; border: 1px solid #e5e5e5; border-radius: 10px;">
-            <p style="margin: 0 0 6px; font-size: 13px; font-weight: 600; color: #171717;">Ghé thăm Sutie Reader</p>
-            <p style="margin: 0; font-size: 13px; line-height: 1.5; color: #525252;">
-              Khám phá truyện trực tuyến và lưu lại vị trí đọc của bạn tại:
-              <a href="${safeIntroUrl}" style="color: #171717; font-weight: 600; text-decoration: underline;">${safeIntroUrl}</a>
-            </p>
-          </div>
-          <p style="margin: 20px 0 0; font-size: 12px; line-height: 1.6; color: #737373; text-align: center;">
-            Đừng chia sẻ liên kết đặt lại mật khẩu này với bất kỳ ai. Nếu bạn không yêu cầu thao tác này, hãy bỏ qua email.
+          <p style="margin: 0; font-size: 13px; line-height: 1.6; color: #525252;">
+            Nếu nút trên không hoạt động, hãy sao chép liên kết bên dưới và dán vào trình duyệt.<br />
+            <a href="${safeResetUrl}" style="color: #171717; text-decoration: underline; word-break: break-all;">${safeResetUrl}</a>
+          </p>
+          <p style="margin: 22px 0 0; padding-top: 16px; border-top: 1px solid #e5e5e5; text-align: center; font-size: 13px;">
+            <a href="${safeIntroUrl}" style="color: #525252; text-decoration: underline;">Trang chủ Sutie Reader</a>
           </p>
         </div>
       `,

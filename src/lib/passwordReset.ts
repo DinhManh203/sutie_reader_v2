@@ -24,6 +24,61 @@ export function generatePasswordResetToken(nowMs = Date.now()): {
   };
 }
 
+export type PasswordResetStatus = 'none' | 'pending' | 'expired' | 'completed';
+
+export interface PasswordResetStatusInfo {
+  status: PasswordResetStatus;
+  sentAt: string | null;
+  expiresAt: string | null;
+  completedAt: string | null;
+  changedAt: string | null;
+}
+
+function toValidDate(value?: Date | string | null): Date | null {
+  if (!value) return null;
+  const date = value instanceof Date ? value : new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+/**
+ * Suy ra trạng thái đổi mật khẩu sau khi quản trị viên gửi liên kết reset.
+ * Tuyệt đối không trả hay lưu hash token ở đầu ra.
+ */
+export function getPasswordResetStatusInfo(
+  input: {
+    passwordResetSentAt?: Date | string | null;
+    passwordResetExpiresAt?: Date | string | null;
+    passwordResetCompletedAt?: Date | string | null;
+    passwordChangedAt?: Date | string | null;
+    hasActiveToken?: boolean;
+  },
+  nowMs = Date.now()
+): PasswordResetStatusInfo {
+  const sent = toValidDate(input.passwordResetSentAt);
+  const expires = toValidDate(input.passwordResetExpiresAt);
+  const completed = toValidDate(input.passwordResetCompletedAt);
+  const changed = toValidDate(input.passwordChangedAt);
+
+  let status: PasswordResetStatus = 'none';
+  if (completed && (!sent || completed.getTime() >= sent.getTime())) {
+    status = 'completed';
+  } else if (input.hasActiveToken && expires && expires.getTime() > nowMs) {
+    status = 'pending';
+  } else if (sent && changed && changed.getTime() >= sent.getTime()) {
+    status = 'completed';
+  } else if (sent || (expires && expires.getTime() <= nowMs)) {
+    status = 'expired';
+  }
+
+  return {
+    status,
+    sentAt: sent ? sent.toISOString() : null,
+    expiresAt: expires ? expires.toISOString() : null,
+    completedAt: completed ? completed.toISOString() : null,
+    changedAt: changed ? changed.toISOString() : null,
+  };
+}
+
 export function isValidResetTokenFormat(value: unknown): value is string {
   return typeof value === 'string' && RESET_TOKEN_PATTERN.test(value.trim());
 }
@@ -101,7 +156,7 @@ export function canAdminSendPasswordReset(
     (currentUser.id && targetUser.id && String(currentUser.id) === String(targetUser.id)) ||
     currentUser.email.toLowerCase().trim() === targetEmail
   ) {
-    return { allowed: false, error: 'Không thể gửi đặt lại mật khẩu cho chính tài khoản đang đăng nhập.' };
+    return { allowed: false, error: 'Bạn không thể gửi liên kết đặt lại mật khẩu cho chính mình.' };
   }
 
   if (rootEmail && targetEmail === rootEmail) {
@@ -115,7 +170,7 @@ export function canAdminSendPasswordReset(
   if (targetUser.role !== 'admin' && !targetUser.isVerified) {
     return {
       allowed: false,
-      error: 'Tài khoản chưa xác thực email. Người dùng cần hoàn tất xác thực trước khi đặt lại mật khẩu.',
+      error: 'Người dùng cần xác thực email trước khi nhận liên kết.',
     };
   }
 

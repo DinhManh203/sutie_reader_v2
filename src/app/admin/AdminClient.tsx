@@ -708,11 +708,11 @@ export default function AdminClient({
     const handleResetPassword = useCallback(
         (targetUser: AdminUser) => {
             if (targetUser.email === user?.email) {
-                notify.warning('Không thể gửi đặt lại mật khẩu cho chính tài khoản của bạn.');
+                notify.warning('Bạn không thể gửi liên kết đặt lại mật khẩu cho chính mình.');
                 return;
             }
             if (targetUser.role !== 'admin' && !targetUser.isVerified) {
-                notify.warning('Tài khoản chưa xác thực email.');
+                notify.warning('Người dùng cần xác thực email trước khi nhận liên kết.');
                 return;
             }
             setResetPasswordTarget(targetUser);
@@ -729,13 +729,23 @@ export default function AdminClient({
             });
             const data = await res.json().catch(() => ({}));
             if (res.ok) {
-                notify.success(data.message || `Đã gửi email đặt lại mật khẩu đến ${resetPasswordTarget.email}.`);
+                if (data.passwordReset) {
+                    setUsersList((prev) =>
+                        prev.map((u) =>
+                            u._id === resetPasswordTarget._id
+                                ? { ...u, passwordReset: data.passwordReset }
+                                : u
+                        )
+                    );
+                }
+                delete lastFetchRef.current['users'];
+                notify.success(data.message || `Đã gửi liên kết đặt lại mật khẩu đến ${resetPasswordTarget.email}.`);
                 setResetPasswordTarget(null);
             } else {
-                notify.error(data.error || 'Chưa gửi được email đặt lại mật khẩu.');
+                notify.error(data.error || 'Chưa gửi được liên kết. Hãy thử lại sau.');
             }
         } catch {
-            notify.error('Chưa kết nối được máy chủ. Hãy kiểm tra mạng.');
+            notify.error('Chưa kết nối được với máy chủ. Hãy kiểm tra kết nối mạng và thử lại.');
         } finally {
             setIsSendingResetPassword(false);
         }
@@ -1124,8 +1134,16 @@ export default function AdminClient({
                     isLoading={isSendingResetPassword}
                     icon="key"
                     confirmVariant="default"
-                    title="Gửi email đặt lại mật khẩu?"
-                    description={`Gửi liên kết đặt lại mật khẩu (hiệu lực 30 phút, chỉ dùng một lần) kèm trang giới thiệu https://project-su.vercel.app/ đến ${resetPasswordTarget.email}?`}
+                    title="Gửi liên kết đặt lại mật khẩu?"
+                    description={
+                        <>
+                            Gửi đến <strong className="font-medium text-foreground [overflow-wrap:anywhere]">{resetPasswordTarget.email}</strong>
+                            <span className="mt-2 block">
+                                Liên kết chỉ dùng được một lần và hết hạn sau 30 phút.
+                                Mật khẩu hiện tại vẫn có hiệu lực cho đến khi người dùng lưu mật khẩu mới.
+                            </span>
+                        </>
+                    }
                     confirmLabel={isSendingResetPassword ? 'Đang gửi…' : 'Gửi email'}
                 />
             )}

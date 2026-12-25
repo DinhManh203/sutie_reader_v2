@@ -17,7 +17,7 @@ Tài liệu theo dõi bức tranh tổng thể về **tiến độ hoàn thiện
 | **Cloudflare Worker (`cloudflare-worker/`)** | 4 endpoints (`/upload`, `/sync`, `/image/:fileId`, `/avatar/:fileId`) | Hoàn chỉnh |
 | **Mongoose Models (`src/models/`)** | **10** models (`Post`, `User`, `Bookmark`, `Tag`, `Role`, `Donation`, `DonationInvoice`, `DeletedAccount`, `RateLimit`, `RevokedToken`) | Hoàn chỉnh |
 | **Unit & Security Tests (`npm test`)** | **280/280** tests pass (**84** suites, **27** files `*.test.ts`) | Đạt 100% |
-| **Integration Tests (`tests/integration/`)** | **9** bộ test tích hợp (`p0-fixes`, `p1-fixes`, `admin-perf`, `donate-security`, `lazy-chapters`, `phase-b`, `security-audit-dec`, `security-routes`, `session-revocation`) | Sẵn sàng (cần `MONGODB_TEST_URI`) |
+| **Integration Tests (`tests/integration/`)** | **10** bộ test tích hợp (`password-reset-status`, `p0-fixes`, `p1-fixes`, `admin-perf`, `donate-security`, `lazy-chapters`, `phase-b`, `security-audit-dec`, `security-routes`, `session-revocation`) | Sẵn sàng (cần `MONGODB_TEST_URI`) |
 | **Chất lượng Build & Static Checks** | `tsc --noEmit`, `eslint src`, `check-mojibake.mjs`, `next build` | 0 lỗi |
 
 ---
@@ -78,7 +78,7 @@ Các hạng mục chưa ảnh hưởng vận hành ngay nhưng nên xử lý khi
 - **Kiểm tra `TRUSTED_PROXY_COUNT`**: Đảm bảo khớp đúng số lớp proxy thực tế trước Next.js (mặc định `1` trên Vercel; nếu đi qua thêm Cloudflare Proxy cần tăng lên `2` để chống giả mạo IP / khóa oan).
 - **Nếu cần chống giả mạo phiên kể cả khi lộ `JWT_SECRET`**: Nâng cấp phiên đăng nhập sang mô hình Session ID (`sid`) allowlist lưu trên Redis/MongoDB thay vì chỉ kiểm tra `User.findById(payload.id)` + blacklist.
 - **Nếu cần truy vết nguồn leak ảnh**: Cân nhắc nhúng watermark ẩn hoặc watermark nhẹ theo `user.id` cho tài khoản `guest`/`user`, vì ảnh vẽ ra `<canvas>` phía trình duyệt về nguyên lý luôn chụp/lưu lại được.
-- **Chạy `npm run test:integration` định kỳ**: Môi trường cục bộ không có `MONGODB_TEST_URI` sẽ skip 9 bộ test tích hợp — cần đảm bảo chạy đầy đủ trên CI hoặc Docker MongoDB + Redis cục bộ trước khi release lớn.
+- **Chạy `npm run test:integration` định kỳ**: Môi trường cục bộ không có `MONGODB_TEST_URI` sẽ skip 10 bộ test tích hợp — cần đảm bảo chạy đầy đủ trên CI hoặc Docker MongoDB + Redis cục bộ trước khi release lớn.
 
 ---
 

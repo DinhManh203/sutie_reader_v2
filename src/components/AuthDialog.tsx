@@ -1413,7 +1413,7 @@ export function AuthDialog({ open, onOpenChange, initialMode = 'login', showClos
                             <DialogDescription className="text-xs sm:text-sm text-center text-neutral-600 dark:text-neutral-100">
                                 {mode === 'login' && 'Đăng nhập để đọc truyện và lưu vị trí đọc.'}
                                 {mode === 'register' && 'Dùng địa chỉ Gmail để nhận mã xác thực.'}
-                                {mode === 'forgot-password' && 'Bạn có thể gửi yêu cầu hỗ trợ qua trang Liên hệ.'}
+                                {mode === 'forgot-password' && 'Liên hệ quản trị viên để nhận liên kết đặt lại mật khẩu qua email.'}
                                 {mode === 'verify' && 'Nhập mã gồm 6 chữ số trong email. Mã có hiệu lực 15 phút.'}
                                 {mode === 'pin' && 'Mã PIN sẽ được kiểm tra khi bạn nhập đủ 6 chữ số.'}
                             </DialogDescription>
@@ -1489,18 +1489,23 @@ export function AuthDialog({ open, onOpenChange, initialMode = 'login', showClos
                             initial={{ opacity: 0, y: 6 }}
                             animate={{ opacity: 1, y: 0 }}
                             transition={{ duration: 0.2, ease: APPLE_EASE }}
-                            className="rounded-[10px] border border-border bg-secondary/50 p-4 text-center space-y-3"
+                            className="space-y-4 text-center"
                         >
-                            <p className="text-xs sm:text-sm text-foreground leading-relaxed">
-                                Hãy cho quản trị viên biết email bạn dùng để đăng nhập. Đừng gửi mật khẩu hoặc mã xác thực.
-                            </p>
+                            <div className="space-y-2 rounded-[10px] border border-border bg-secondary/50 p-4 text-left">
+                                <p className="text-sm leading-relaxed text-foreground">
+                                    Trên trang Liên hệ, nhập email bạn dùng để đăng nhập. Trong phần tin nhắn, hãy ghi “Tôi muốn đặt lại mật khẩu”.
+                                </p>
+                                <p className="text-xs leading-relaxed text-muted-foreground">
+                                    Đừng gửi mật khẩu, mã PIN hoặc mã xác thực.
+                                </p>
+                            </div>
                             <motion.div whileTap={{ scale: 0.96 }} transition={TACTILE_SPRING} className="inline-block">
                                 <Link
                                     href="/contact"
                                     onClick={() => onOpenChange(false)}
                                     className="inline-flex items-center justify-center rounded-[8px] bg-primary px-4 py-2 text-xs sm:text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors"
                                 >
-                                    Liên hệ quản trị viên
+                                    Mở trang Liên hệ
                                 </Link>
                             </motion.div>
                         </motion.div>
@@ -2005,7 +2010,7 @@ export function AuthDialog({ open, onOpenChange, initialMode = 'login', showClos
                                 exit={{ opacity: 0, y: -4 }}
                                 transition={{ duration: 0.16, ease: APPLE_EASE }}
                             >
-                                Đã có tài khoản?{' '}
+                                {mode !== 'forgot-password' && 'Đã có tài khoản? '}
                                 <motion.button
                                     whileTap={{ scale: 0.96 }}
                                     transition={TACTILE_SPRING}
@@ -2013,7 +2018,7 @@ export function AuthDialog({ open, onOpenChange, initialMode = 'login', showClos
                                     onClick={() => switchMode('login')}
                                     className="text-primary font-semibold hover:underline decoration-2"
                                 >
-                                    Đăng nhập
+                                    {mode === 'forgot-password' ? 'Quay lại đăng nhập' : 'Đăng nhập'}
                                 </motion.button>
                             </motion.p>
                         )}

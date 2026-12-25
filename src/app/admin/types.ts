@@ -1,3 +1,5 @@
+import type { PasswordResetStatusInfo } from '@/lib/passwordReset';
+
 export type AdminTabKey = 'posts' | 'shares' | 'tags' | 'users' | 'donations';
 
 export const ADMIN_TAB_KEYS: readonly AdminTabKey[] = [
@@ -35,6 +37,7 @@ export interface AdminUser {
     role?: string;
     avatar?: string;
     isVerified?: boolean;
+    passwordReset?: PasswordResetStatusInfo;
     createdAt: string;
 }
 

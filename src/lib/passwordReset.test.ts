@@ -8,6 +8,7 @@ import {
   escapeHtml,
   generatePasswordResetToken,
   getPasswordResetBaseUrl,
+  getPasswordResetStatusInfo,
   hashPasswordResetToken,
   isValidResetTokenFormat,
 } from './passwordReset';
@@ -130,5 +131,71 @@ describe('passwordReset — sinh token, URL, thoát HTML và phân quyền quả
     assert.equal(resetPasswordSchema.safeParse({ token: 'bad', password: 'secret' }).success, false);
     assert.equal(resetPasswordSchema.safeParse({ token: validToken, password: '123' }).success, false);
     assert.equal(resetPasswordSchema.safeParse({ token: validToken, password: 'x'.repeat(73) }).success, false);
+  });
+
+  it('getPasswordResetStatusInfo suy ra đúng 4 trạng thái none, pending, expired, completed', () => {
+    const now = Date.UTC(2026, 11, 25, 9, 0, 0);
+    const sentAt = new Date(now - 5 * 60 * 1000);
+    const futureExpiry = new Date(now + 25 * 60 * 1000);
+    const pastExpiry = new Date(now - 1 * 60 * 1000);
+    const completedAt = new Date(now - 2 * 60 * 1000);
+
+    assert.equal(getPasswordResetStatusInfo({}, now).status, 'none');
+
+    assert.equal(
+      getPasswordResetStatusInfo(
+        { passwordResetSentAt: sentAt, passwordResetExpiresAt: futureExpiry, hasActiveToken: true },
+        now
+      ).status,
+      'pending'
+    );
+
+    // Gửi liên kết mới trong cùng giây sau khi từng đổi mật khẩu vẫn phải là pending
+    assert.equal(
+      getPasswordResetStatusInfo(
+        {
+          passwordResetSentAt: sentAt,
+          passwordResetExpiresAt: futureExpiry,
+          passwordChangedAt: sentAt,
+          hasActiveToken: true,
+        },
+        now
+      ).status,
+      'pending'
+    );
+
+    assert.equal(
+      getPasswordResetStatusInfo(
+        { passwordResetSentAt: sentAt, passwordResetExpiresAt: pastExpiry, hasActiveToken: true },
+        now
+      ).status,
+      'expired'
+    );
+
+    assert.equal(
+      getPasswordResetStatusInfo(
+        {
+          passwordResetSentAt: sentAt,
+          passwordResetCompletedAt: completedAt,
+          passwordChangedAt: completedAt,
+          hasActiveToken: false,
+        },
+        now
+      ).status,
+      'completed'
+    );
+
+    // Tương thích dữ liệu cũ chưa có passwordResetCompletedAt
+    assert.equal(
+      getPasswordResetStatusInfo(
+        {
+          passwordResetSentAt: sentAt,
+          passwordChangedAt: completedAt,
+          hasActiveToken: false,
+        },
+        now
+      ).status,
+      'completed'
+    );
   });
 });

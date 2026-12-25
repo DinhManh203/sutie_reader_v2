@@ -41,6 +41,17 @@ const ROLE_FILTER_LABELS: Record<RoleFilter, string> = {
     guest: 'Khách',
 };
 
+type PasswordResetStatus = NonNullable<AdminUser['passwordReset']>['status'];
+type ResetFilter = 'all' | PasswordResetStatus;
+
+const RESET_FILTER_LABELS: Record<ResetFilter, string> = {
+    all: 'Mọi trạng thái mật khẩu',
+    pending: 'Chưa đổi · còn hạn',
+    expired: 'Chưa đổi · hết hạn',
+    completed: 'Đã đổi mật khẩu',
+    none: 'Chưa gửi liên kết',
+};
+
 const ROWS_PER_PAGE = 8;
 
 interface UsersTabProps {
@@ -86,6 +97,115 @@ function VerificationBadge({ isAdminUser, isVerified }: { isAdminUser: boolean; 
     );
 }
 
+function getPasswordResetSearchLabel(passwordReset?: AdminUser['passwordReset']): string {
+    switch (passwordReset?.status) {
+        case 'completed':
+            return 'đã đổi mật khẩu';
+        case 'pending':
+            return 'chưa đổi mật khẩu còn hạn';
+        case 'expired':
+            return 'chưa đổi mật khẩu hết hạn';
+        default:
+            return '';
+    }
+}
+
+function PasswordResetStatusBadge({
+    passwordReset,
+    compact = false,
+}: {
+    passwordReset?: AdminUser['passwordReset'];
+    compact?: boolean;
+}) {
+    const status = passwordReset?.status || 'none';
+    const sentLabel = passwordReset?.sentAt ? formatDateTime(passwordReset.sentAt) : null;
+    const expiresLabel = passwordReset?.expiresAt ? formatDateTime(passwordReset.expiresAt) : null;
+    const changedLabel = formatDateTime(passwordReset?.completedAt || passwordReset?.changedAt || undefined);
+
+    if (status === 'completed') {
+        const title = [
+            sentLabel ? `Đã gửi: ${sentLabel}` : null,
+            changedLabel !== '--' ? `Đã đổi: ${changedLabel}` : null,
+        ]
+            .filter(Boolean)
+            .join(' · ');
+        return (
+            <div className={compact ? 'inline-flex flex-wrap items-center gap-1.5' : 'flex flex-col items-start gap-0.5'} title={title || 'Người dùng đã đổi mật khẩu'}>
+                <span className="inline-flex min-h-6 items-center rounded-[6px] border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-400 whitespace-nowrap">
+                    Đã đổi mật khẩu
+                </span>
+                {changedLabel !== '--' && (
+                    <span className="text-[11px] text-muted-foreground tabular-nums whitespace-nowrap">
+                        {changedLabel}
+                    </span>
+                )}
+            </div>
+        );
+    }
+
+    if (status === 'pending') {
+        const title = [
+            sentLabel ? `Đã gửi: ${sentLabel}` : null,
+            expiresLabel ? `Hết hạn: ${expiresLabel}` : null,
+        ]
+            .filter(Boolean)
+            .join(' · ');
+        return (
+            <div className={compact ? 'inline-flex flex-wrap items-center gap-1.5' : 'flex flex-col items-start gap-0.5'} title={title || 'Người dùng chưa đổi mật khẩu, liên kết còn hiệu lực'}>
+                <span className="inline-flex min-h-6 items-center rounded-[6px] border border-amber-500/25 bg-amber-500/10 px-2 py-0.5 text-[11px] font-medium text-amber-700 dark:text-amber-400 whitespace-nowrap">
+                    Chưa đổi · còn hạn
+                </span>
+                {sentLabel && (
+                    <span className="text-[11px] text-muted-foreground tabular-nums whitespace-nowrap">
+                        Gửi {sentLabel}
+                    </span>
+                )}
+                {expiresLabel && (
+                    <span className="text-[11px] text-muted-foreground tabular-nums whitespace-nowrap">
+                        Hạn {expiresLabel}
+                    </span>
+                )}
+            </div>
+        );
+    }
+
+    if (status === 'expired') {
+        const title = [
+            sentLabel ? `Đã gửi: ${sentLabel}` : null,
+            expiresLabel ? `Hết hạn: ${expiresLabel}` : null,
+        ]
+            .filter(Boolean)
+            .join(' · ');
+        return (
+            <div className={compact ? 'inline-flex flex-wrap items-center gap-1.5' : 'flex flex-col items-start gap-0.5'} title={title || 'Người dùng chưa đổi mật khẩu, liên kết không còn dùng được'}>
+                <span className="inline-flex min-h-6 items-center rounded-[6px] border border-rose-500/25 bg-rose-500/10 px-2 py-0.5 text-[11px] font-medium text-rose-700 dark:text-rose-400 whitespace-nowrap">
+                    Chưa đổi · hết hạn
+                </span>
+                {sentLabel && (
+                    <span className="text-[11px] text-muted-foreground tabular-nums whitespace-nowrap">
+                        Gửi {sentLabel}
+                    </span>
+                )}
+            </div>
+        );
+    }
+
+    if (compact) return null;
+
+    return (
+        <span
+            className="text-xs text-muted-foreground"
+            title={
+                passwordReset?.changedAt
+                    ? `Đổi mật khẩu gần nhất: ${formatDateTime(passwordReset.changedAt)}`
+                    : 'Chưa gửi liên kết đặt lại mật khẩu'
+            }
+        >
+            —
+        </span>
+    );
+}
+
 const UserTableRow = memo(function UserTableRow({
     user,
     index,
@@ -114,10 +234,12 @@ const UserTableRow = memo(function UserTableRow({
     const isUnverifiedNonAdmin = user.role !== 'admin' && !user.isVerified;
     const isResetDisabled = isCurrentUser || isUnverifiedNonAdmin || isResettingPassword;
     const resetTitle = isCurrentUser
-        ? 'Không thể gửi đặt lại mật khẩu cho chính tài khoản của bạn'
+        ? 'Bạn không thể gửi liên kết đặt lại mật khẩu cho chính mình'
         : isUnverifiedNonAdmin
-            ? 'Tài khoản chưa xác thực email'
-            : 'Gửi email đặt lại mật khẩu';
+            ? 'Người dùng cần xác thực email trước khi nhận liên kết'
+            : isResettingPassword
+                ? 'Đang gửi liên kết đặt lại mật khẩu…'
+                : `Gửi liên kết đặt lại mật khẩu đến ${user.email}`;
 
     return (
         <motion.tr
@@ -174,6 +296,9 @@ const UserTableRow = memo(function UserTableRow({
             <td className="py-3 px-3 whitespace-nowrap">
                 <VerificationBadge isAdminUser={user.role === 'admin'} isVerified={Boolean(user.isVerified)} />
             </td>
+            <td className="py-3 px-3 whitespace-nowrap">
+                <PasswordResetStatusBadge passwordReset={user.passwordReset} />
+            </td>
             <td className="py-3 px-3 whitespace-nowrap text-xs">
                 {isCurrentUser ? (
                     <span className="inline-flex min-h-6 items-center gap-1.5 rounded-[6px] border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 font-mono text-[11px] font-medium text-emerald-700 dark:text-emerald-400 tabular-nums">
@@ -194,7 +319,7 @@ const UserTableRow = memo(function UserTableRow({
                         size="sm"
                         disabled={isResetDisabled}
                         onClick={handleResetPassword}
-                        aria-label={isResetDisabled ? resetTitle : `Đặt lại mật khẩu cho ${user.email}`}
+                        aria-label={resetTitle}
                         title={resetTitle}
                         className="h-8 rounded-[7px] px-2.5 text-xs font-medium whitespace-nowrap disabled:opacity-40"
                     >
@@ -203,7 +328,7 @@ const UserTableRow = memo(function UserTableRow({
                         ) : (
                             <KeyRound className="w-3.5 h-3.5 mr-1.5" aria-hidden="true" />
                         )}
-                        Đặt lại mật khẩu
+                        {isResettingPassword ? 'Đang gửi…' : 'Đặt lại mật khẩu'}
                     </Button>
                     <motion.button
                         type="button"
@@ -251,10 +376,12 @@ const UserMobileCard = memo(function UserMobileCard({
     const isUnverifiedNonAdmin = user.role !== 'admin' && !user.isVerified;
     const isResetDisabled = isCurrentUser || isUnverifiedNonAdmin || isResettingPassword;
     const resetTitle = isCurrentUser
-        ? 'Không thể gửi đặt lại mật khẩu cho chính tài khoản của bạn'
+        ? 'Bạn không thể gửi liên kết đặt lại mật khẩu cho chính mình'
         : isUnverifiedNonAdmin
-            ? 'Tài khoản chưa xác thực email'
-            : 'Gửi email đặt lại mật khẩu';
+            ? 'Người dùng cần xác thực email trước khi nhận liên kết'
+            : isResettingPassword
+                ? 'Đang gửi liên kết đặt lại mật khẩu…'
+                : `Gửi liên kết đặt lại mật khẩu đến ${user.email}`;
 
     return (
         <motion.article
@@ -300,6 +427,7 @@ const UserMobileCard = memo(function UserMobileCard({
                             onChange={handleRoleChange}
                         />
                         <VerificationBadge isAdminUser={user.role === 'admin'} isVerified={Boolean(user.isVerified)} />
+                        <PasswordResetStatusBadge passwordReset={user.passwordReset} compact />
                     </div>
                 </div>
             </div>
@@ -320,7 +448,7 @@ const UserMobileCard = memo(function UserMobileCard({
                         size="sm"
                         disabled={isResetDisabled}
                         onClick={handleResetPassword}
-                        aria-label={isResetDisabled ? resetTitle : `Đặt lại mật khẩu cho ${user.email}`}
+                        aria-label={resetTitle}
                         title={resetTitle}
                         className="admin-touch-row-btn h-8 rounded-[7px] text-xs whitespace-nowrap disabled:opacity-40"
                     >
@@ -329,7 +457,7 @@ const UserMobileCard = memo(function UserMobileCard({
                         ) : (
                             <KeyRound className="w-3.5 h-3.5 mr-1" aria-hidden="true" />
                         )}
-                        Đặt lại mật khẩu
+                        {isResettingPassword ? 'Đang gửi…' : 'Đặt lại mật khẩu'}
                     </Button>
                     <Button
                         type="button"
@@ -371,6 +499,7 @@ export const UsersTab = memo(function UsersTab({
 }: UsersTabProps) {
     const [subTab, setSubTab] = useState<UsersSubTab>('active');
     const [roleFilter, setRoleFilter] = useState<RoleFilter>('all');
+    const [resetFilter, setResetFilter] = useState<ResetFilter>('all');
 
     const lowercaseSearch = useMemo(() => searchQuery.trim().toLowerCase(), [searchQuery]);
 
@@ -405,6 +534,18 @@ export const UsersTab = memo(function UsersTab({
         [usersList.length, roleStats]
     );
 
+    const resetCounts = useMemo(() => {
+        const counts: Record<ResetFilter, number> = {
+            all: usersList.length,
+            pending: 0,
+            expired: 0,
+            completed: 0,
+            none: 0,
+        };
+        for (const u of usersList) counts[u.passwordReset?.status || 'none'] += 1;
+        return counts;
+    }, [usersList]);
+
     const indexedUsers = useMemo(
         () =>
             usersList.map((u) => {
@@ -416,7 +557,7 @@ export const UsersTab = memo(function UsersTab({
                             : 'chưa xác thực';
                 return {
                     user: u,
-                    searchText: `${u.name || ''} ${u.email || ''} ${verificationLabel}`.toLowerCase(),
+                    searchText: `${u.name || ''} ${u.email || ''} ${verificationLabel} ${getPasswordResetSearchLabel(u.passwordReset)}`.toLowerCase(),
                 };
             }),
         [usersList]
@@ -427,11 +568,12 @@ export const UsersTab = memo(function UsersTab({
             .filter(({ user, searchText }) => {
                 const normalizedRole = user.role === 'admin' ? 'admin' : user.role === 'user' ? 'user' : 'guest';
                 if (roleFilter !== 'all' && normalizedRole !== roleFilter) return false;
+                if (resetFilter !== 'all' && (user.passwordReset?.status || 'none') !== resetFilter) return false;
                 if (lowercaseSearch && !searchText.includes(lowercaseSearch)) return false;
                 return true;
             })
             .map(({ user }) => user);
-    }, [indexedUsers, roleFilter, lowercaseSearch]);
+    }, [indexedUsers, roleFilter, resetFilter, lowercaseSearch]);
 
     const indexedDeleted = useMemo(
         () =>
@@ -472,7 +614,7 @@ export const UsersTab = memo(function UsersTab({
         [filteredDeleted, activeDeletedPage]
     );
 
-    const hasUserFilter = Boolean(lowercaseSearch) || roleFilter !== 'all';
+    const hasUserFilter = Boolean(lowercaseSearch) || roleFilter !== 'all' || resetFilter !== 'all';
 
     return (
         <div className="min-w-0">
@@ -535,6 +677,32 @@ export const UsersTab = memo(function UsersTab({
                         </SelectContent>
                     </Select>
                 )}
+
+                {subTab === 'active' && (
+                    <Select
+                        value={resetFilter}
+                        onValueChange={(val) => {
+                            if (val && val in RESET_FILTER_LABELS) {
+                                setResetFilter(val as ResetFilter);
+                                onUsersPageChange(1);
+                            }
+                        }}
+                    >
+                        <SelectTrigger
+                            aria-label="Lọc theo trạng thái đổi mật khẩu"
+                            className="h-9 w-full sm:w-auto min-w-[188px] rounded-[8px] border-border/80 bg-background/80 text-xs"
+                        >
+                            <SelectValue>{() => RESET_FILTER_LABELS[resetFilter]}</SelectValue>
+                        </SelectTrigger>
+                        <SelectContent align="end" sideOffset={6} className="z-50 rounded-[8px]">
+                            {(Object.keys(RESET_FILTER_LABELS) as ResetFilter[]).map((key) => (
+                                <SelectItem key={key} value={key} className="text-xs rounded-[6px]">
+                                    {RESET_FILTER_LABELS[key]} ({resetCounts[key]})
+                                </SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                )}
             </div>
 
             {/* Active Users Sub-tab */}
@@ -556,7 +724,7 @@ export const UsersTab = memo(function UsersTab({
                                             ? 'Không tìm thấy người dùng phù hợp'
                                             : 'Chưa có người dùng'
                                 }
-                                description={usersLoadError || (hasUserFilter ? 'Hãy thử từ khóa khác hoặc đổi bộ lọc vai trò.' : undefined)}
+                                description={usersLoadError || (hasUserFilter ? 'Hãy thử từ khóa khác hoặc đổi bộ lọc.' : undefined)}
                                 action={
                                     hasUserFilter ? (
                                         <Button
@@ -566,6 +734,7 @@ export const UsersTab = memo(function UsersTab({
                                             onClick={() => {
                                                 onSearchChange('');
                                                 setRoleFilter('all');
+                                                setResetFilter('all');
                                                 onUsersPageChange(1);
                                             }}
                                             className="rounded-[8px] text-xs"
@@ -584,6 +753,7 @@ export const UsersTab = memo(function UsersTab({
                                                 <th className="py-2.5 pr-4 pl-2 font-medium">Người dùng</th>
                                                 <th className="py-2.5 px-3 font-medium whitespace-nowrap">Vai trò</th>
                                                 <th className="py-2.5 px-3 font-medium whitespace-nowrap">Xác thực</th>
+                                                <th className="py-2.5 px-3 font-medium whitespace-nowrap">Đổi mật khẩu</th>
                                                 <th className="py-2.5 px-3 font-medium whitespace-nowrap">Thời gian mở mục</th>
                                                 <th className="py-2.5 px-3 font-medium text-right whitespace-nowrap">Tham gia</th>
                                                 <th className="py-2.5 pl-3 pr-2 font-medium text-right whitespace-nowrap">Hành động</th>
