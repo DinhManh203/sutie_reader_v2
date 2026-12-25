@@ -35,11 +35,34 @@ describe('passwordReset — sinh token, URL, thoát HTML và phân quyền quả
     assert.equal(isValidResetTokenFormat('a'.repeat(64)), true);
   });
 
-  it('ưu tiên domain production và rơi về https://project-su.vercel.app (không dùng VERCEL_URL preview hay localhost)', () => {
+  it('ưu tiên domain https công khai và loại bỏ localhost / http / VERCEL_URL preview', () => {
     assert.equal(SITE_INTRO_URL, 'https://project-su.vercel.app/');
     assert.equal(
       getPasswordResetBaseUrl({ NEXT_PUBLIC_SITE_URL: 'https://reader.example.com/' }),
       'https://reader.example.com'
+    );
+    assert.equal(
+      getPasswordResetBaseUrl({ NEXT_PUBLIC_SITE_URL: 'https://reader.example.com/subpath' }),
+      'https://reader.example.com'
+    );
+    assert.equal(
+      getPasswordResetBaseUrl({
+        NEXT_PUBLIC_SITE_URL: 'http://localhost:3000',
+        VERCEL_PROJECT_PRODUCTION_URL: 'project-su.vercel.app',
+      }),
+      'https://project-su.vercel.app'
+    );
+    assert.equal(
+      getPasswordResetBaseUrl({ NEXT_PUBLIC_SITE_URL: 'https://localhost:3000' }),
+      'https://project-su.vercel.app'
+    );
+    assert.equal(
+      getPasswordResetBaseUrl({ NEXT_PUBLIC_SITE_URL: 'http://127.0.0.1:3000' }),
+      'https://project-su.vercel.app'
+    );
+    assert.equal(
+      getPasswordResetBaseUrl({ NEXT_PUBLIC_SITE_URL: 'http://[::1]:3000' }),
+      'https://project-su.vercel.app'
     );
     assert.equal(
       getPasswordResetBaseUrl({ VERCEL_PROJECT_PRODUCTION_URL: 'project-su.vercel.app' }),
@@ -52,7 +75,7 @@ describe('passwordReset — sinh token, URL, thoát HTML và phân quyền quả
     assert.equal(getPasswordResetBaseUrl({}), 'https://project-su.vercel.app');
 
     const { rawToken } = generatePasswordResetToken();
-    const url = buildPasswordResetUrl(rawToken, {});
+    const url = buildPasswordResetUrl(rawToken, { NEXT_PUBLIC_SITE_URL: 'http://localhost:3000' });
     assert.equal(url, `https://project-su.vercel.app/reset-password?token=${rawToken}`);
   });
 

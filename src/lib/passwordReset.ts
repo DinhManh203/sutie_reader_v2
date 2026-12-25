@@ -28,21 +28,43 @@ export function isValidResetTokenFormat(value: unknown): value is string {
   return typeof value === 'string' && RESET_TOKEN_PATTERN.test(value.trim());
 }
 
+function normalizePublicHttpsBaseUrl(raw?: string): string | null {
+  const trimmed = raw?.trim();
+  if (!trimmed) return null;
+  try {
+    const parsed = new URL(trimmed.includes('://') ? trimmed : `https://${trimmed}`);
+    if (parsed.protocol !== 'https:') return null;
+    const host = parsed.hostname.toLowerCase();
+    if (
+      host === 'localhost' ||
+      host === '127.0.0.1' ||
+      host === '0.0.0.0' ||
+      host === '[::1]' ||
+      host === '::1' ||
+      host.endsWith('.localhost') ||
+      host.endsWith('.local')
+    ) {
+      return null;
+    }
+    return parsed.origin;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * URL gốc dùng trong liên kết đặt lại mật khẩu gửi qua email.
- * Không dùng VERCEL_URL (bản preview bị Deployment Protection chặn) hay localhost
- * để tránh gửi liên kết hỏng vào hộp thư người dùng.
+ * Chỉ chấp nhận URL https công khai (bỏ qua localhost/127.0.0.1/0.0.0.0/http và VERCEL_URL preview)
+ * để không bao giờ gửi liên kết hỏng vào hộp thư người dùng kể cả khi env đặt nhầm localhost.
  */
 export function getPasswordResetBaseUrl(
   env: Record<string, string | undefined> = process.env
 ): string {
-  const explicit = env.NEXT_PUBLIC_SITE_URL?.trim();
-  if (explicit) return explicit.replace(/\/+$/, '');
-
-  const production = env.VERCEL_PROJECT_PRODUCTION_URL?.trim();
-  if (production) return `https://${production.replace(/\/+$/, '')}`;
-
-  return SITE_INTRO_URL.replace(/\/+$/, '');
+  return (
+    normalizePublicHttpsBaseUrl(env.NEXT_PUBLIC_SITE_URL) ||
+    normalizePublicHttpsBaseUrl(env.VERCEL_PROJECT_PRODUCTION_URL) ||
+    SITE_INTRO_URL.replace(/\/+$/, '')
+  );
 }
 
 export function buildPasswordResetUrl(
