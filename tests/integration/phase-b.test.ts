@@ -165,7 +165,21 @@ describe('Tích hợp Phase B', { skip }, () => {
       assert.equal(await getImage('RESTRICTPAGE001', ''), 403);
       assert.equal(await getImage('PUBLICPAGE0001', ''), 200);
       assert.equal(await getImage('UNKNOWNIMAGE999', ''), 403, 'id không thuộc bài nào');
-      assert.ok(!queries.some((q) => q.includes('$regex')), `không được quét $regex:\n${queries.filter((q) => q.includes('$regex')).join('\n')}`);
+      // So khớp đúng toán tử truy vấn `$regex` (có dấu nháy): `$regexMatch` trong $project chỉ lọc ảnh của bài đã tìm thấy bằng index
+      const scans = queries.filter((q) => q.includes('"$regex"'));
+      assert.deepEqual(scans, [], `không được quét $regex:\n${scans.join('\n')}`);
+
+      // Chạy explain trên chính pipeline mà route đã gửi: phải dùng index, không quét collection
+      const prefix = 'comics.aggregate ';
+      const pipelines = queries
+        .filter((q) => q.startsWith(prefix))
+        .map((q) => (JSON.parse(q.slice(prefix.length)) as [Record<string, unknown>[]])[0]);
+      assert.equal(pipelines.length, 3, 'mỗi ảnh chỉ cần một lượt tra cứu');
+      for (const pipeline of pipelines) {
+        const plan = JSON.stringify(await Post.collection.aggregate(pipeline).explain('queryPlanner'));
+        assert.match(plan, /IXSCAN/);
+        assert.doesNotMatch(plan, /COLLSCAN/);
+      }
     });
 
     it('ảnh nằm trong nhiều bài: được phép nếu BẤT KỲ bài chứa nó cho phép', async () => {

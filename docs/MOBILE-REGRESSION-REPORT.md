@@ -2,13 +2,14 @@
 
 - **Ngày:** 2026-12-25
 - **Phạm vi:** code đang có trong thư mục làm việc, so với commit `7bf239d`
-- **Kết luận:** không phát hiện chức năng nào bị hỏng trong phạm vi đã kiểm tra. Còn 3 test tích hợp trượt, cả 3 cũng trượt trên code gốc. Chưa kiểm tra trên điện thoại thật.
+- **Kết luận:** không phát hiện chức năng nào bị hỏng trong phạm vi đã kiểm tra. 3 test tích hợp trượt sẵn trên code gốc cũng đã được sửa. Chưa kiểm tra trên điện thoại thật.
 
 ## PASS
 
 | Kiểm tra | Kết quả |
 |---|---|
 | `npm test` | 301/301 |
+| `npm run test:integration` (MongoDB và Redis tạm) | 96/96 |
 | `npx tsc --noEmit` | Không lỗi |
 | `npm run lint` | Không lỗi |
 | `node scripts/check-mojibake.mjs` | Đạt |
@@ -35,13 +36,13 @@ Bản gốc đạt 1/8. Đã kiểm tra: đọc tiếp cùng chương, đọc ti
 
 ## FAIL
 
-`npm run test:integration` đạt 89/92. Ba test sau trượt giống hệt trên code gốc. Nguyên nhân đã được tìm ra ở một nhánh riêng; bản sửa chưa có trong code này:
+Không còn. Lúc đầu 3 test tích hợp trượt, và cũng trượt giống hệt trên code gốc:
 
-| Test | Hiện tượng | Nguyên nhân |
+| Test | Nguyên nhân | Cách sửa |
 |---|---|---|
-| `security-routes.test.ts`: lỗi DB khi kiểm quyền phải trả 503 | Trả 200 | Test giả lập lỗi ở `Post.findById`, trong khi route đã chuyển sang `Post.aggregate`. Route vẫn trả 503 khi DB lỗi |
-| `password-reset-status.test.ts`: chuỗi trạng thái đổi mật khẩu | Trả 500 thay vì 200 | `after()` của Next.js báo lỗi khi test gọi thẳng route. Người dùng thật không bị ảnh hưởng |
-| `phase-b.test.ts`: không được có truy vấn `$regex` | Điều kiện kiểm tra không đạt | Test khớp nhầm `$regexMatch`, toán tử chỉ lọc ảnh trong bài đã tìm thấy |
+| `security-routes.test.ts`: lỗi DB khi kiểm quyền phải trả 503 | Test giả lập lỗi ở `Post.findById`, trong khi route đã chuyển sang `Post.aggregate`. Route vẫn trả 503 khi DB lỗi | Test làm hỏng mọi cách đọc `Post` và kiểm tra lỗi thực sự xảy ra |
+| `password-reset-status.test.ts`: chuỗi trạng thái đổi mật khẩu | `after()` của Next.js báo lỗi khi test gọi thẳng route. Người dùng thật không bị ảnh hưởng | Bọc `after()` trong `try/catch` ở `src/app/api/admin/users/route.ts` |
+| `phase-b.test.ts`: không được có truy vấn `$regex` | Test khớp nhầm `$regexMatch`, toán tử chỉ lọc ảnh trong bài đã tìm thấy | Test khớp đúng `$regex` và xác nhận truy vấn có dùng index |
 
 ## Vấn đề còn lại
 

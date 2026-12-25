@@ -65,13 +65,17 @@ export async function GET(request: NextRequest) {
     await connectDB();
 
     // Chạy dọn dẹp tài khoản rác trong background qua after(), không làm chậm phản hồi cho client
-    after(async () => {
-      try {
-        await cleanupExpiredUnverifiedUsers('login');
-      } catch (cleanupError) {
-        console.error('Lỗi dọn tài khoản chưa xác thực quá hạn:', cleanupError);
-      }
-    });
+    try {
+      after(async () => {
+        try {
+          await cleanupExpiredUnverifiedUsers('login');
+        } catch (cleanupError) {
+          console.error('Lỗi dọn tài khoản chưa xác thực quá hạn:', cleanupError);
+        }
+      });
+    } catch {
+      // after() ném lỗi khi route được gọi trực tiếp ngoài request scope của Next (test tích hợp): bỏ qua việc dọn nền
+    }
 
     const users = await User.find()
       .select('-password -verificationCode +passwordResetTokenHash +passwordResetExpiresAt')

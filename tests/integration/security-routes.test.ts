@@ -329,15 +329,31 @@ describe('Tích hợp: route handler thật + MongoDB', { skip }, () => {
     it('fail-closed: lỗi DB khi kiểm quyền trả 503, không cho phép', async () => {
       clearAccessCache();
       const { Post } = await import('@/models/Post');
-      const originalFindById = Post.findById;
-      (Post as unknown as { findById: unknown }).findById = () => {
-        throw new Error('simulated db outage');
-      };
-      try {
-        assert.equal((await getImage('PUBLICIMG0001', `?pid=${ids.pub}`)).status, 503);
-      } finally {
-        (Post as unknown as { findById: unknown }).findById = originalFindById;
+      // Làm hỏng mọi cách đọc Post để test không phụ thuộc route đang dùng phương thức nào của Mongoose
+      const model = Post as unknown as Record<string, unknown>;
+      const readMethods = ['aggregate', 'find', 'findOne', 'findById'];
+      const originals = readMethods.map((name) => [name, model[name]] as const);
+      let failedReads = 0;
+      for (const name of readMethods) {
+        model[name] = () => {
+          failedReads += 1;
+          throw new Error('simulated db outage');
+        };
       }
+      try {
+        // Ảnh này đã nằm sẵn trong cache ảnh xáo trộn (test trước): có ảnh trong RAM cũng không được bỏ qua kiểm quyền
+        for (const query of [`?pid=${ids.pub}`, '', `?thumb=1&pid=${ids.pub}`]) {
+          const readsBefore = failedReads;
+          assert.equal((await getImage('PUBLICIMG0001', query)).status, 503, `query="${query}"`);
+          assert.ok(failedReads > readsBefore, `lỗi DB giả lập phải thực sự được kích hoạt (query="${query}")`);
+        }
+      } finally {
+        for (const [name, original] of originals) model[name] = original;
+      }
+
+      // Kết quả lúc DB lỗi không được cache: DB hồi phục thì quyền được kiểm lại bình thường
+      assert.equal((await getImage('PUBLICIMG0001', `?pid=${ids.pub}`)).status, 200);
+      assert.equal((await getImage('RESTRICTEDIMG1', `?pid=${ids.res}`)).status, 403);
     });
 
     it('API bài viết không lộ URL Worker (ảnh gốc chưa xáo trộn) cho người dùng', async () => {
